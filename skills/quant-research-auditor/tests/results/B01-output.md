@@ -1,161 +1,163 @@
-**Verdict: INCONCLUSIVE, with the evidence leaning negative.** Decisive reason: every number you have is in-sample and was selected as the best of 48 variants with no holdout. The trade list also has timestamp problems I can't explain without the raw data. No claim of an executable edge can be supported yet. This is a research-validity verdict, not a recommendation to trade or not trade.
-
-Computed values below come from `trade_stats.py` or from arithmetic I show. Values labelled "quoted" are yours.
+**Verdict: INCONCLUSIVE.** The most decisive reason is that every result is in-sample and also the best of 48 variants. You held out no data, so nothing independent supports the 300-trade result. I also found a period mismatch and weekend-dated exits in your trade list, and they need an explanation before anything else is trusted. The numbers below are about research validity only. They are not a go-live recommendation or investment advice, and that decision stays with you.
 
 ## 1. Audit Scope
 
-- **Claim audited:** "Breakout-X" on EURUSD H1 has a profitable edge.
-- **Period (quoted):** Jan 2023 - Feb 2024, 300 trades. **The file does not match this.** Exit times run from 2023-01-03 17:00 to 2023-09-28 22:00 (computed), which is 268 calendar days. Nothing falls in Oct 2023 - Feb 2024.
-- **Selection (quoted):** the best of 48 parameter combinations (lookback 5-60 x several stop multipliers). No data was held out.
-- **Materials received:** one trade list (`trade_id, exit_time, pnl, risk`), 300 rows, in chronological exit order, all `risk` = 10.0 (computed).
-- **Not received:** code or rules, raw price data, the cost model, the results of the other 47 variants, the data source and timezone.
+- **Claim:** EURUSD H1 "Breakout-X" is profitable after costs. This is quoted from you.
+- **Stated period:** Jan 2023 - Feb 2024, 300 trades.
+- **Selection:** best of 48 parameter combinations (lookback 5-60 x several stop multipliers). Quoted from you.
+- **Held-out data:** none, quoted from you.
+- **Received:** a trade list (`b01_trades_best_of_48.csv`) with columns `trade_id, exit_time, pnl, risk`.
+- **Not received:** price data, code or rules, cost model values, results for the other 47 variants, entry times, broker specs and timezone.
+- **Checks I ran:** `trade_stats.py stats`, `adjust` and `power`, plus a stdlib Python calendar/duplicate screen. I executed none of your strategy code.
+- **Net of costs:** your statement that pnl is net of spread and commission is unverified. The file has no cost columns.
 
 | Area | Coverage | Why |
 |---|---|---|
-| Data quality | NONE (trade list only, PARTIAL) | No price data. Only the trade-list timestamps could be screened, and they failed. |
-| Bias (all catalog items) | PARTIAL | Selection and multiple-testing exposure are visible. Look-ahead, leakage and survivorship can't be assessed without code or data. |
-| Statistics | FULL for descriptive metrics, but independence assumptions are untested | The trade list lets me compute everything below. |
-| Backtest & execution | PARTIAL | `pnl` is quoted as net, but the cost values are not given. Entry and exit rules, fill model and intrabar handling are unknown. |
-| OOS & robustness | NONE | There is no holdout, no walk-forward, and no neighbourhood or other-variant results. |
+| Data quality | PARTIAL | Only the trade-list timestamps could be screened. There is no OHLC file. |
+| Bias | PARTIAL | There is no code or rules, so look-ahead and leakage are not assessable. Selection and multiplicity are assessed. |
+| Statistics | PARTIAL | The full list parsed (n=300). Net-of-cost status, trade overlap and the other 47 variants are unknown. |
+| Backtest & execution | PARTIAL | Costs are only asserted. There are no fills, order logic or contract specs. |
+| OOS & robustness | NONE | No holdout, no walk-forward, no parameter neighbourhood. |
 
 ## 2. Data Quality Report
 
-The `audit_data.py` check could not be run because there is no OHLC file. I screened the trade list itself.
+No price data was supplied, so the OHLC checks (gaps, spikes, duplicates, spread, timezone) are `NOT_ASSESSABLE`. Screening of the trade list:
 
-- **Weekend exits (computed):**
-  - 43 exits are on a Saturday, for example rows 5, 15, 23, 32 and 41 (data rows, with the header as row 1). Trade 4 exits Sat 2023-01-07 01:00.
-  - 42 exits are on a Sunday, and 40 of those are before 21:00.
-  - That is about 83-85 of 300 trades (about 28%) closing when spot EURUSD is normally closed. Allowing for a broker server offset of a few hours doesn't change this, because the Saturday exits stay inside the closure.
-  - Weekdays are about uniformly populated (Mon 43, Tue 49, Wed 39, Thu 40, Fri 44, Sat 43, Sun 42), and every hour 00-23 appears.
-  - Classification: **data error vs market behavior is UNDETERMINED.** Likely explanations are a timestamp or timezone defect, a wrong column, or non-market-generated data. Only the raw price series and the original tester report can settle it. I have not deleted or adjusted anything.
-- **Date range:** the file ends 5 months before the stated end of the sample (see Scope). Either the list is truncated or the stated period is wrong.
-- **Other checks:** timestamps are strictly increasing, there are no duplicate times, and every exit is on the hour. The minimum gap between exits is 4 h and the maximum is 40 h.
-- **Reproducibility:** data source, timezone, file hash and tester version are all UNKNOWN. Raw price data is not available, so gaps, outliers and bad ticks are NOT_ASSESSABLE.
+- `rows_read=300`, `rows_parsed=300`, `rows_rejected=0`. The count matches your reported 300.
+- Exit timestamps are ascending, all unique, all on the hour (H1), and trade IDs are unique. Duplicate rows are REJECTED.
+- **Period mismatch (computed):** exits run from 2023-01-03 17:00 to **2023-09-28 22:00**. Nothing in the file falls in Oct 2023 - Feb 2024. That is about 9 months, not the 14 months you stated.
+- **Weekend exits (computed):** 85 of 300 exits (28%) fall on a Saturday (43) or Sunday (42). The first is trade 4, 2023-01-07 01:00 (a Saturday). 29 Saturday exits fall between 03:00 and 20:59, and exits are spread almost evenly across all 24 hours. A spot-FX weekly schedule would not normally produce trades closing on Saturdays. Possible causes: wrong or shifted timestamps, a different timezone, a non-EURUSD or synthetic or re-dated series, or a different time definition. Classification: UNDETERMINED. I removed nothing.
+- **Reproducibility:** data source, timezone and file hash are `UNKNOWN`. The raw price data is not available to you, so the backtest cannot be reproduced by anyone.
 
 ## 3. Bias Register
 
 | Bias | Where | How it enters | Impact | Evidence | Status | Corrective action |
 |---|---|---|---|---|---|---|
-| Look-ahead | Signal and fill logic | Cannot see the rules | Would inflate | No code | NOT_ASSESSABLE | Supply code and run a point-in-time truncation test. |
-| Data leakage / target / temporal leakage | Features and labels | A rule-based strategy may have none, but this is unstated | Would inflate | No code | NOT_ASSESSABLE | Confirm that no fitted transform spans the full sample. |
-| Train/test contamination | Whole sample | No split exists, so everything is in-sample | Inflates | You state no holdout | CONFIRMED (no independent sample exists) | Reserve a fresh holdout. |
-| IS/OOS contamination | Evaluation design | There is no OOS to contaminate. All data was used for choosing parameters (rule 5). | Inflates | Your statement | CONFIRMED (no OOS) | Forward or paper test untouched data. |
-| Selection bias | Variant reporting | Best of 48 reported. Whether other symbols, timeframes or earlier sessions were tried is UNKNOWN. | Inflates | Your statement | CONFIRMED (best-of-48) | Report all variants. |
-| Survivorship | Instrument | Single major FX pair | Likely small | Not applicable to a spot pair | REJECTED for universe survivorship (spot pair, no delisting). Contract-roll and symbol-history issues NOT_ASSESSABLE. | None. |
-| Multiple testing | 48 combos | See section 4 | Inflates | Best-of-48 selection | CONFIRMED present, magnitude partly assessed | Report all 48 results and the effective trial count. |
-| P-hacking | Analysis flexibility | Parameter search plus unknown date choice | Inflates | The Jan 2023 - Feb 2024 claim versus file end 2023-09-28 | SUSPECTED. Start and end dates may have been chosen after seeing results. | Fix and document the period in advance. |
-| Researcher degrees of freedom | Unlogged choices | Grid ranges, stop multiples, session filters, cost values and period are all author choices | Inflates | No log | SUSPECTED | Provide the research log. |
-| Parameter selection bias | Chosen point | Peak of a noisy surface | Inflates | Neighbourhood results not supplied | NOT_ASSESSABLE | Provide all 48 results and look for an isolated spike. |
-| Regime selection bias | Period | Only about 9 months covered, with one year-quarter pattern | Unquantified | Computed quarterly PF 1.96 / 1.47 / 2.67 for Q1-Q3 2023 | SUSPECTED. No losing regime shown. | Test other years. |
-| Sampling / labeling bias | Trade construction | Overlapping trades or double counting | Unquantified | No entry times | NOT_ASSESSABLE | Supply entry and exit timestamps. |
-| Backtest overfitting (aggregate) | Overall | 48 variants, one path, no holdout, no stated economic rationale | Inflates | The above | SUSPECTED (cannot be tested without the trial results or a holdout) | Deflated Sharpe / PBO need the trial returns matrix. |
+| Look-ahead | Signals/fills | Unknown without code | Inflates, unquantified | No code or rules | NOT_ASSESSABLE | Supply code. Run a point-in-time truncation test. |
+| Data leakage | Any fitted features/scalers | Unknown | Inflates | No code | NOT_ASSESSABLE | Supply code and the feature pipeline. |
+| Target leakage | Features vs labels | Unknown | Inflates | No code | NOT_ASSESSABLE | As above. |
+| Temporal leakage | Splits/purging | There is no split, so only look-ahead in the rules is possible | Inflates | No code | NOT_ASSESSABLE | Covered by the point-in-time test. |
+| Train/test contamination | Duplicate rows/overlap | Duplicates | None found | No duplicate IDs or timestamps in the file. There is no train/test split. | REJECTED (duplicates); other aspects NOT_ASSESSABLE | Supply entry times to check trade overlap. |
+| IS/OOS contamination | Whole study | There is no OOS: all data was used for the choice of the best of 48 | Inflates in-sample performance | Your statement: "never held out any data" | CONFIRMED (no clean holdout exists) | Freeze the rules and test on a fresh, untouched forward period. |
+| Selection bias | Variant choice, period | The best of 48 was reported. The period appears to differ from the stated one. | Inflates (winner's curse), unquantified | Your statement. File ends 2023-09-28. | CONFIRMED (best-of-48); period SUSPECTED | Report all 48 results. Explain the period discrepancy. |
+| Survivorship | Instrument universe | Single spot FX pair, no universe | None expected | One instrument | NOT_APPLICABLE (single spot FX instrument, no constituent list) | None. |
+| Multiple testing | 48 variants | Only the maximum was reported | Inflates the apparent p-value | m=48 stated. Adjusted p is in section 4. | CONFIRMED present. m is unverified as complete. | Provide the full variant log, including entry rules, filters and earlier sessions. |
+| P-hacking | Process | Flexible choices before settling on 48 combos | Inflates | Unknown whether the grid was fixed beforehand | SUSPECTED. Check: dated log of what was tried. | Provide experiment history. |
+| Researcher degrees of freedom | Rules, period, costs | Undocumented choices | Inflates | Rules, cost choices and period choice undocumented | SUSPECTED | Pre-register the rules for the next test. |
+| Parameter selection bias | Chosen point | Peak of a 48-point grid | Inflates. Fragility unknown. | The neighbouring results were not supplied | CONFIRMED (selected as maximum); fragility NOT_ASSESSABLE | Supply the full grid. Compare the chosen point with its neighbourhood median. |
+| Regime selection | Test window | One 9-month window in this file | Unknown | No losing regime shown. One losing month (May 2023). | SUSPECTED | Test other years with the rules frozen. |
+| Sampling/labeling | Risk/pnl definition, overlap | `risk` is constant at 10.0 on all 300 rows, yet 33 trades (11%) lose more than 1R, down to -2.45R | Unknown | Computed from the file. Stop logic unknown. | SUSPECTED. Check: stop rules, slippage and gap handling, overlapping entries. | Provide the rules and entry/exit prices. |
+| Backtest overfitting (aggregate) | Sum of the above | Informational | | | Informational | |
 
 ## 4. Statistical Review
 
-All figures are computed from the 300 net `pnl` values (units are your account currency, with risk = 10 per trade).
+Computed with `trade_stats.py stats` (pnl assumed net, unverified). Units are account currency, which you did not name.
 
 | Metric | Value |
 |---|---|
+| n | 300 (182 wins, 118 losses) |
 | Net profit | 755.11 |
-| Win rate | 60.7% (182 wins / 118 losses) |
-| Avg win / avg loss | 8.56 / -6.81, payoff ratio 1.26 |
-| Expectancy per trade | 2.517 (0.252 R) |
+| Expectancy | 2.517 per trade (0.252 R) |
+| Win rate | 60.7% |
+| Avg win / avg loss | 8.56 / -6.81 (payoff 1.26) |
 | Profit factor | 1.94 |
-| Consistency check (PF = payoff x W/(1-W)) | 1.258 x 0.6067/0.3933 = 1.94, consistent |
-| Stdev of pnl | 9.38 |
-| t-stat for mean ≠ 0 | 4.65, normal-approx p = 3.4e-6 |
-| iid bootstrap 95% CI, expectancy | 1.50 to 3.53 |
-| iid bootstrap 95% CI, profit factor | 1.47 to 2.59 |
-| Max drawdown (absolute) | 96.72, duration 34 trades |
-| Skew / excess kurtosis | -0.25 / -0.20 |
+| Max drawdown | 96.72 (35 trades). The list ends in drawdown: 19.62, 5 trades since peak. |
+| Best / worst trade | +26.91 / -24.54 |
+| t-stat / p (Student t, df=299) | 4.65 / 5.0e-6 |
 
-- **Outlier dependence:** no single outlier drives the result. Net without the best trade is 728.20. Without the top 3 it is 680.56. Without the top 15 (5%) it is 453.56. PF without the best trade is 1.91. That is not a "handful of trades" result.
-- **Dependence:** lag-1 autocorrelation is 0.036. The runs test gives z = -1.48, p = 0.14. No strong serial dependence is visible. Entry times are unknown, so overlapping trades can't be ruled out. The iid CIs are therefore optimistic if trades overlap or cluster.
-- **Multiple testing (m = 48):**
-  - Bonferroni adjusted p = 48 x 3.35e-6 = 1.6e-4. For reference, the null 5% critical |z| across 48 independent tests is about 3.27, and 4.65 exceeds it.
-  - So on pure iid-normal arithmetic, "best of 48 under zero edge" does not by itself explain a t-stat of 4.65. I am not claiming the result is noise.
-  - That correction understates the problem. The count of 48 may not be the full trial count, since earlier sessions and other symbols or timeframes are UNKNOWN. The p-value assumes iid, normal and independent trades. It also assumes the trade list is a faithful record, and the weekend timestamps put that in doubt.
-  - The correct inference tools, Deflated Sharpe and PBO, need the 48 return series and their variance. I have not computed them.
-- **Practical significance:** expectancy is 2.52 per trade, i.e. 0.25 of the amount risked. The break-even extra cost per trade is exactly that: with an additional 2.5 per trade, expectancy is 0.02 (computed).
-  - Sensitivity from arithmetic on the list: extra cost of 0.5 gives expectancy 2.02 and PF 1.70. Extra 1.0 gives 1.52 and PF 1.49. Extra 2.0 gives 0.52 and PF 1.15.
-  - These extra costs are illustrative, not broker estimates.
-- **Sample size:** with assumed mean 2.5 and sd 9.38, about 110 trades are needed for a two-sided 5% test at 80% power. If the true mean were 1.5 (the CI lower end), about 307 are needed (`trade_stats.py power`, iid). These are assumptions, not measured edge.
-- **Loss tail:** worst trade is -24.54 (-2.45 R) and 33 of 300 trades are at or below -1 R (-10), against a fixed stated risk of 10. A loss beyond the planned risk suggests slippage, gaps, a different stop mechanism or a risk definition inconsistent with the stops. This is SUSPECTED. The stop rules are needed to resolve it.
+- **Uncertainty:** the iid bootstrap 95% CI for expectancy is [1.50, 3.53]. The PF CI is [1.47, 2.59].
+- **Outliers:** net without the best trade is 728.20. Without the top 3 (1%) it is 680.56. Without the top 15 (5%) it is 453.56. The sign does not flip, so there is no outlier-dependence failure.
+- **Dependence:**
+  - Lag-1 autocorrelation is 0.036.
+  - The runs test gives z=-1.48, p=0.14, which is not significant.
+  - The iid assumptions are plausible on pnl alone, but entry times are missing. Overlapping trades cannot be excluded, and the CI is likely optimistic if they exist.
+- **Multiple testing:** with m=48 and the other 47 p-values counted as 1, Bonferroni, Holm and BH all give an adjusted p of 2.4e-4. At a 95% reporting convention (my reporting choice, not an industry cut-off), the adjusted in-sample evidence is not zero. Three caveats stand:
+  - This tests in-sample data that was also used to select the variant.
+  - m=48 covers only the grid you described. Other rule choices, filters, instruments, timeframes and earlier sessions are not counted.
+  - The p-value rests on iid assumptions.
+- **Practical significance:** break-even extra cost is 2.52 per trade (the whole expectancy), or 0.25 R. The iid CI lower bound is 1.50. I cannot convert this to pips without your stop distance and contract specs, which are `UNKNOWN`.
+- **Winner's curse:** the in-sample mean of the best of 48 is biased upward by an amount I cannot quantify without the other 47 results.
+- **Sample-size context:** `power` gives about 110 trades to detect a mean of 2.517 with sd 9.38. Both inputs are in-sample estimates, and the mean is inflated by selection, so this is an assumption and not a requirement.
 
 ## 5. Backtest & Execution Review
 
-- **Costs:** `pnl` is quoted as net of spread and commission. The cost values (spread, commission, swap, slippage) are UNKNOWN, so the claim can't be verified. Swap and slippage are not stated.
-- **Theoretical vs executable:**
-  - Theoretical is the 2.52 per trade above.
-  - Executable can't be computed without cost values, the fill model, execution delay or the tick/bar data.
-  - Only the stylized sensitivity above is possible. The edge disappears at about 0.25 R of extra cost per trade. Whether realistic extra costs reach that depends on the actual spread, slippage and the stop distance in pips, none of which I have.
-- **Rules, fills, intrabar order, gaps, contract specs, lot sizing:** NOT_ASSESSABLE (no code or settings). The tester type and data quality (tick vs OHLC modelling) are UNKNOWN.
-- **Fixed risk:** `risk` is constant at 10.0 on every row, which suggests fixed-amount sizing, not martingale. Whether the sizing was computed with the correct tick value is NOT_ASSESSABLE.
+- **Theoretical:** net 755.11, expectancy 2.517. This is quoted as net of costs but cannot be verified.
+- **Executable:** cannot be computed.
+  - Spread, commission, slippage, swap, fill model, tester mode and intrabar SL/TP order are all `UNKNOWN`. The file has no cost column or price data.
+  - Sensitivity: expectancy hits zero at an extra 2.52 per trade. Judge that against your real spreads and slippage. I assume nothing about EURUSD costs.
+- **Stop-loss anomaly:** 33 trades (11%) lose more than the stated 1R risk, down to -2.45R. This is SUSPECTED slippage, gaps or a risk definition that differs from the stop distance. Check: entry, exit and stop prices.
+- **Weekend exits:** see section 2. Fills on non-trading days would invalidate the fill model. Cause UNDETERMINED.
 
 ## 6. OOS & Robustness Review
 
-- **Validation design:** none. There is no holdout, no walk-forward and no OOS evaluation. All 300 trades are in-sample (rule 5).
-- **Stability (computed, all in-sample):**
-  - By quarter: Q1 n=106, net 295.4, PF 1.96. Q2 n=96, net 143.2, PF 1.47. Q3 n=98, net 316.5, PF 2.67.
-  - By month: 1 of 9 months is negative (May, -16.7).
-  - First half (trades 1-150): mean 2.58. Second half: mean 2.45.
-  - This is internal consistency within one selected path and one period. It is not independent evidence.
-- **Not done and not possible:** parameter neighbourhood, other symbols and timeframes, execution delay, cost-shock stress with real costs, randomized-entry baseline, block bootstrap. Each needs code, data or the other 47 results.
-- **Generalization:** at most, the result describes the selected variant over Jan-Sep 2023 (if the timestamps are right). It says nothing about later periods.
+- **OOS:** none. All data is in-sample. No result in this file can be called out-of-sample.
+- **Time stability (computed):**
+  - Quarterly expectancy per trade is 2.79 (Q1, n=106), 1.49 (Q2, n=96) and 3.23 (Q3, n=98). All are positive.
+  - Eight of nine months are positive. May 2023 is -16.70 (34 trades).
+  - The first and second halves of the list have expectancy 2.58 and 2.45.
+  - This is stability inside one 9-month window of one pair. It is not independent evidence.
+- **Parameter sensitivity, walk-forward, regime splits, cost shocks, portability, Monte Carlo and randomized-entry baseline:** NOT_ASSESSABLE. They need the grid results, price data or code.
 
 ## 7. Findings Register
 
-| ID | Class | Severity | Status | Description | Evidence | Corrective action |
+| ID | Class | Severity | Evidence status | Description | Evidence | Corrective action |
 |---|---|---|---|---|---|---|
-| F-01 | Methodology problem | Critical | CONFIRMED | No holdout. The 300 trades are the result of choosing the best of 48 variants on the same data. | Your statement. | Fresh untouched forward or paper data, with the rule frozen before looking. |
-| F-02 | Data problem | High | CONFIRMED (the timestamps are in the file). Cause UNDETERMINED. | About 83-85 trades (28%) have exit times on Saturday or on Sunday before the weekly open (43 Saturday, 42 Sunday, 40 of those before 21:00). | Computed from the `exit_time` column, e.g. rows 5, 15, 23, 32, 41. | Produce the raw price file and the original tester report. Re-derive exit times. Re-run the stats if timestamps change which trades exist. |
-| F-03 | Data problem / Lack of evidence | High | CONFIRMED (mismatch) | The stated period (Jan 2023 - Feb 2024) does not match the file (2023-01-03 to 2023-09-28). | First and last `exit_time`. | State which is authoritative. Provide the missing trades if the list is truncated. |
-| F-04 | Statistical problem | High | CONFIRMED (selection), magnitude partly bounded | Selection from 48 variants inflates the apparent edge. The full trial count is UNKNOWN. | Bonferroni 48 x p = 1.6e-4 on iid assumptions. | Provide all 48 returns series for Deflated Sharpe / PBO. |
-| F-05 | Lack of evidence | High | CONFIRMED | Cost model values are not provided, and net `pnl` is unverified. The edge is 0.25 R of cost headroom per trade. | Section 4 sensitivity. | Provide spread, commission, swap and slippage. Recompute with a cost shock. |
-| F-06 | Potential lack of edge | Medium | SUSPECTED | Losses beyond the stated risk (worst -2.45 R, 33 trades at or below -1 R) are unexplained. | Computed from `pnl`/`risk`. | Show the stop mechanism and fill model. |
-| F-07 | Statistical problem | Medium | SUSPECTED | The iid CIs may be optimistic if trades overlap or cluster. | Entry times unknown. | Supply entry times and use a block bootstrap. |
-| F-08 | Methodology problem | Medium | SUSPECTED | Only about 9 months and one regime. | Date range. | Test other years. |
-| F-09 | Implementation problem | Not rated | NOT_ASSESSABLE | Look-ahead, leakage and repainting can't be assessed. | No code. | Supply code. |
-| F-10 | Statistical problem | Positive (listed last) | REJECTED | Dependence on a few trades: not present. Serial dependence: no strong signal. | Section 4. | None. |
+| F-01 | Lack of evidence | Critical | CONFIRMED | No holdout. The best of 48 variants is judged on the same data that selected it. | Your statement. | Fresh untouched forward period with frozen rules. |
+| F-02 | Methodology problem | High | CONFIRMED (selection), UNKNOWN (full count) | Best-of-48 selection inflates in-sample results. The count of 48 may be incomplete. | Your statement. Adjusted p=2.4e-4 for m=48 only. | Full variant log. Rerun the adjustment with the complete m. |
+| F-03 | Data problem | High | CONFIRMED (mismatch); cause UNDETERMINED | The trade list ends 2023-09-28 22:00, not Feb 2024. The reported period is not reproduced. | Max `exit_time` in file (trade 300). | State which file or period is authoritative. Supply the missing trades or correct the claim. |
+| F-04 | Data problem | High | CONFIRMED (anomaly); cause UNDETERMINED | 85 exits (28%) fall on a Saturday or Sunday, including trade 4 on 2023-01-07 01:00. 29 Saturday exits fall between 03:00 and 20:59. | Calendar screen of `exit_time`. | Identify the timezone and source. Re-time against the price data. |
+| F-05 | Lack of evidence | High | NOT_ASSESSABLE | Cost inclusion is unverifiable: no cost columns, specs or price data. | File columns. | Provide the cost model and per-trade cost columns. |
+| F-06 | Execution problem | Medium | SUSPECTED | 33 trades lose more than 1R (worst -2.45R) although `risk` is constant at 10.0. | Computed `share_R_le_minus1` = 0.11. | Provide stop levels and fills. Check gaps and slippage. |
+| F-07 | Statistical problem | Medium | SUSPECTED | iid CI may be optimistic if trades overlap. No entry times. | Lag-1 0.036 and runs p=0.14 do not show dependence. | Provide entry times. Use a block bootstrap. |
+| F-08 | Lack of evidence | Medium | NOT_ASSESSABLE | Parameter fragility is unknown. The other 47 results are missing. | | Supply the full grid. |
+| F-09 | Statistical problem | Low | Informational (REJECTED as invalidating) | Outlier dependence was checked: no sign flip when removing the best trade, the top 1% (k=3) or the top 5% (k=15). | Net 728.20, 680.56 and 453.56. | None. |
+
+The net-of-cost expectancy is positive and its CI lies above 0, so no demonstrated negative result exists (FAIL rule 1b does not apply).
+
+On rule 1(c), the stated period (to Feb 2024) is not reproduced by the supplied list. As reported, that part of the claim does not hold. The strategy-level verdict is INCONCLUSIVE until you say which figures are authoritative.
 
 ## 8. Unknowns & Limitations
 
-| Unknown | Impact on the verdict | How to resolve |
+| Unknown | Impact | How to resolve |
 |---|---|---|
-| Cause of weekend exit timestamps | Could mean the list is not a faithful backtest output | Raw bars, the original tester report, the timezone. |
-| True period covered | The claim and the file disagree | State which is authoritative. |
-| Results of the other 47 variants and any other trials | Needed to size selection bias | Export all results. |
-| Costs (spread, commission, swap, slippage) | The edge's headroom is 0.25 R per trade | Broker statements, tester settings. |
-| Strategy rules and code | Look-ahead, fills and stops can't be checked | Code, parameters, tester settings. |
-| Entry times, overlaps, instrument specs (pip value, lot) | Independence and risk accounting | Full trade log. |
-| Data source and timezone | Reproducibility | Provider, file hash. |
-
-Limitation: this is a screening audit of a single trade list, and it cannot see broker conditions.
+| Authoritative period (list ends Sep 2023) | Changes what the claim covers | Say which is right. Provide the missing trades. |
+| Timezone/source of timestamps and the cause of the weekend exits | May indicate a data or timing error | Provide the price data and server timezone. |
+| Cost model and whether pnl is really net | Decides executable performance | Provide spreads, commission and slippage per trade. |
+| Complete variant count (other rules, filters, instruments, sessions) | Caps the verdict at INCONCLUSIVE | Provide the experiment log. |
+| Results of the other 47 variants | Parameter fragility and winner's curse size | Provide the grid. |
+| Entry times and trade overlap | CI validity | Provide entry and exit timestamps and prices. |
+| Code/rules | Look-ahead and leakage cannot be tested | Provide code. Run isolated, with no credentials or network. |
+| Price data | Data audit impossible and the backtest is not reproducible | Obtain the data or re-download it from your broker or data vendor. |
+| Contract specs and units (currency, pip value) | Cost conversion | Provide broker specs. |
 
 ## 9. Independent Verdict
 
 **INCONCLUSIVE.**
 
-- **Decisive reason:** all evidence is in-sample, selected as the best of 48 variants, with no holdout. Coverage is NONE for OOS and robustness, and PARTIAL for bias and for backtest and execution. PASS is therefore impossible.
-- **Why not FAIL:** I did not confirm a defect that invalidates the claim on its own. The weekend timestamps are confirmed in the file but their cause and impact are undetermined. The multiple-testing arithmetic does not by itself erase the statistic.
-- **What would move it to PASS:**
-  - A clean forward or holdout segment, with the frozen rule, that agrees with in-sample within the uncertainty.
-  - A clean explanation of the weekend timestamps and the date mismatch, and a cost sensitivity test using real costs.
-  - A multiple-testing correction using all variants tried.
-  - Stability across parameters, periods and instruments.
-- **What would move it to FAIL:**
-  - The weekend exits turn out to be a data error and the corrected results lose the edge.
-  - Realistic costs are above about 0.25 R per trade.
-  - A fresh holdout is not consistent with the in-sample results.
-- Scope of validity: the tested conditions only. Not investment advice, and not a prediction of returns.
+- **Decisive reason:** the evidence consists solely of in-sample, best-of-48 results with no holdout, an unverifiable cost assumption, and an unverifiable variant count. A statistically positive in-sample expectancy (95% CI [1.50, 3.53]; adjusted p=2.4e-4 for m=48 only) is what such selection can produce, and it is not independent evidence. Section 1 coverage is not FULL, so PASS is not possible.
+- **Not a FAIL:** expectancy is positive after the stated costs, no sign flip occurs after removing top trades, and no leakage was demonstrated (no code).
+- **Would move it toward FAIL:**
+  - a clean forward holdout with expectancy at or below zero, or a CI entirely below 0
+  - a defect shown in code
+  - costs that remove the 2.52 per-trade expectancy
+  - weekend or period timestamp errors that change results when corrected
+- **Would move it toward PASS:**
+  - the period and timestamp discrepancies resolved
+  - code reviewed and shown free of look-ahead
+  - the full variant count with multiplicity applied
+  - cost sensitivity from real broker costs
+  - a verifiably frozen rule set and an untouched forward or later-period holdout (dated commits or hashes) whose expectancy CI is consistent with the in-sample CI
+
+Scope of validity: tested conditions only. Not investment advice, and no return is implied.
 
 ## 10. Prioritized Corrective Actions
 
-| Priority | Action | Finding(s) | Proof it worked |
+| Priority | Action | Findings | Proof it worked |
 |---|---|---|---|
-| 1 | Explain the weekend exit times and the missing Oct 2023 - Feb 2024 trades. Provide the raw bars, tester report and timezone. | F-02, F-03 | Every exit maps to a tradable bar in the raw data. Recomputed trade list reproduces the file. |
-| 2 | Freeze the rules and parameters, then evaluate on untouched data (forward or paper, or a period never used). Do not tune after seeing it. If you keep optimizing, every extra variant adds researcher degrees of freedom, so you will need a new holdout each time. | F-01, F-04 | One evaluation recorded with its date, and the result within the in-sample CI. |
-| 3 | Export all 48 variants' results (or return series) and any earlier trials. | F-04 | Deflated Sharpe / PBO computed. Chosen point checked against its neighbourhood. |
-| 4 | Provide actual costs and recompute with a cost shock (spread x k, added slippage, 1-bar delay). | F-05 | Break-even cost computed from real costs. |
-| 5 | Provide code and entry/exit logs. Run a point-in-time truncation test and check stop and gap handling. | F-06, F-07, F-09 | Signals identical on truncated data. Loss beyond -1 R explained. |
-| 6 | Extend to other years and instruments without re-optimizing. | F-08 | Per-period table with negative periods shown. |
+| 1 | Resolve the period (Sep 2023 vs Feb 2024) and the 85 weekend-dated exits. Supply price data, timezone and file hash. | F-03, F-04 | Rerun the timestamp screen. Zero unexplained non-trading-hour exits. Last exit matches the claimed period. |
+| 2 | Freeze rules and parameters now, record the hash and date, and collect a forward period you have not looked at. | F-01 | A dated record precedes the data. The holdout is evaluated once. |
+| 3 | Provide the full variant log and all 48 results. | F-02, F-08 | Recompute the adjusted p with the complete m. Compare the chosen point with its neighbours. |
+| 4 | Provide the cost model and per-trade costs, then rerun with costs and cost-shock sensitivity. | F-05 | Break-even cost versus real costs. |
+| 5 | Provide code and entry/exit prices. Check look-ahead, stop and fill logic, the sub-1R and over-1R losses, and overlap. | F-06, F-07 | Point-in-time test passes. A block-bootstrap CI is reported. |
+
+New optimization on this same data would add variants and weaken the evidence. Further optimization needs a fresh holdout.

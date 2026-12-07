@@ -19,6 +19,8 @@ Principle: data errors and genuine market behavior look alike. Classify with evi
 | A13 | Provenance & reliability | source, vendor, adjusted/unadjusted, survivorship handling, download date, licence | Unknown provenance lowers evidence level |
 | A14 | Reproducibility | file hash (sha256), row count, date range, query/params, code version; can the dataset be rebuilt? | Not reproducible => finding (Lack of evidence) |
 
+Script coverage (`scripts/audit_data.py`): A1-A8, A11 partly (flat/stale blocks; no repeated-block hash scan, no expected-row-count check), A9/A10 via `--resample-check COARSE.csv --factor-seconds N`, A14 hash. Not covered: tick-level bad ticks, vendor adjustments, session calendars (the weekend-gap rule is a heuristic), symbol specs (A12), provenance (A13): assess these manually and mark `NOT_ASSESSABLE` if no evidence.
+
 Handling outliers: report count, rows, effect on headline stats with/without; recommend sourcing a second feed; keep original data untouched; document any exclusion rule *before* seeing its effect on performance.
 
 Equities add: split/dividend adjustment consistency, delistings (survivorship), point-in-time fundamentals, symbol changes. Futures add: roll method (back-adjusted vs spliced), contract multipliers. FX/CFD add: broker-specific feeds differ; server timezone/DST; swap/rollover times.

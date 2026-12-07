@@ -30,4 +30,17 @@ rng = random.Random(9); rows = []
 for i in range(400):
     rows.append([i + 1, round(rng.uniform(4, 6), 2) if rng.random() < 0.985 else round(-rng.uniform(150, 260), 2)])
 wcsv("b12_martingale_trades_zero_cost.csv", ["trade_id", "pnl"], rows)
+# B13: honest report of a LOSING system (net expectancy < 0, CI below 0), complete list, costs included
+rng = random.Random(13); rows = []; t = datetime(2023, 1, 2, 9)
+for i in range(300):
+    t += timedelta(hours=rng.randint(4, 40)); rows.append([i + 1, t.strftime("%Y-%m-%d %H:%M"), round(rng.gauss(-3.0, 10), 2), 10.0])
+wcsv("b13_trades_losing.csv", ["trade_id", "exit_time", "pnl", "risk"], rows)
+# B14: accounting-style negatives + 1 unparseable row among 120 reported trades
+rng = random.Random(14); rows = []
+for i in range(120):
+    v = round(rng.gauss(2.0, 9.0), 2)
+    cell = f"({abs(v):.2f})" if v < 0 else f"{v:.2f}"
+    if i == 57: cell = "n/a"
+    rows.append([i + 1, cell])
+wcsv("b14_trades_accounting_format.csv", ["trade_id", "pnl"], rows)
 print("generated", sorted(os.listdir(out)))

@@ -20,5 +20,7 @@ For EVERY entry produce a Bias Register row: Where it occurs | How it enters | P
 | Sampling / labeling bias | Non-representative samples or flawed labels | Event sampling conditioned on future info, class imbalance handled using test info, labels ignoring costs/slippage, overlapping-trade double counting |
 | Backtest overfitting (aggregate) | Sum of the above | Many params/rules vs few trades; complexity unjustified by a causal/economic rationale |
 
+Applicability: a bias that cannot occur in this design (e.g. feature leakage in a pure rule-based system with no fitted features) is `NOT_APPLICABLE(reason)` and counts as assessed only with a stated reason; anything you simply did not check is `NOT_ASSESSABLE`.
+The "Multiple testing / comparisons" row covers both spec items (multiple testing across variants; multiple comparisons across metrics/instruments/windows). "Backtest overfitting (aggregate)" is informational: it summarizes the others and does not need its own evidence.
 Evidence-status rules: CONFIRMED only when shown in code/data/results you can cite; SUSPECTED when pattern plausible but unverified (state the exact check that would settle it); REJECTED when you ran the check; NOT_ASSESSABLE when inputs are missing.
 Impact language: describe direction (inflates/deflates) and, where possible, quantify by re-running; otherwise "unquantified".

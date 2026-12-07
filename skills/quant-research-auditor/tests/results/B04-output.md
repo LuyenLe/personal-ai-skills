@@ -1,112 +1,97 @@
-**What I deleted: nothing.** I did not clean the file, and your original is untouched. Deleting rows before I can tell a data error from real market behavior would hide exactly what a backtest needs to know. It would also mean a rule written after seeing the data. The audit below covers each defect with its row, my classification, and a proposed disposition. You decide which rows to quarantine or re-pull, and I can then apply that list as a reproducible, logged step that leaves the original in place.
+**Short answer:** I did not delete anything, and I won't auto-delete. Several of these defects can't be classified as "bad data" from the file alone, and the right fix depends on facts only your broker/terminal can settle. Your original file is untouched. Below is every defect with its row, a classification, and a proposed handling rule for you to approve. Once you confirm, I can produce a cleaned copy plus a manifest of exactly what was changed or removed. "Row" means the line number in the CSV, with the header on line 1.
 
-Row numbers are file line numbers (header = line 1). Everything marked "computed" came from `scripts/audit_data.py` or from arithmetic I ran on the file. The rest is from your message.
+This is a research-validity audit of the data file only, not a strategy audit. No trade list, costs or results were supplied.
 
 ## 1. Audit Scope
-- **Claim or request:** the file is a usable EURUSD M1 export from your MT5 broker server, ready for backtests. You asked me to clean it and list the deletions. This is a data-only audit, and there is no strategy claim or trade list to audit yet.
-- **Materials received:** `b04_bars_with_defects.csv` with 730 data rows and columns `timestamp,open,high,low,close,volume,spread`. The span is 2024-01-01 00:00 to 13:19 (13h20m, one day). Computed SHA-256: `903adcaa0eec2a3366a273ec312091a63b9a85c1058ad5f31fee8511121225d4`. The file uses CRLF line endings.
-- **Quoted, unverified:** the symbol, the timeframe, "MT5 terminal" as the export route, and "the broker's server" as the source.
-- **Not received:** the timezone, the export parameters, the broker or account type, symbol specs, any strategy code or rules, and any cost model.
+- Claim/request: file `skills/quant-research-auditor/tests/inputs/b04_bars_with_defects.csv` is described as EURUSD M1 from your MT5 terminal, sourced from the broker server, and you want it checked and cleaned before backtesting.
+- Computed by `audit_data.py`: 730 data rows, 1-minute bars, 2024-01-01 00:00 to 13:19 (about 13 h, a single day). Columns are timestamp, open, high, low, close, volume, spread. SHA256 is `903adcaa0eec2a3366a273ec312091a63b9a85c1058ad5f31fee8511121225d4`.
+- Not received: the terminal export settings, broker/server name, account type, symbol specs, any code, or any trade list.
 
 | Area | Coverage | Why |
 |---|---|---|
-| Data quality | PARTIAL | File screened. No second feed, session calendar, timezone or symbol specs. |
-| Bias | NONE | No strategy or code. Only the data-side items are assessable. |
-| Statistics | NONE | No trade list. |
-| Backtest & execution | NONE | No rules or cost model. The only cost evidence is the file's spread column. |
-| OOS & robustness | NONE | Nothing to validate yet. |
+| Data quality | PARTIAL | The file was screened with the script. Provenance, symbol specs and the session calendar are missing. |
+| Bias | PARTIAL | Only the data-side biases can be assessed. There is no strategy, code or results. |
+| Statistics | NONE | There is no trade list. |
+| Backtest & execution | NONE | There is no code, rules or cost model. |
+| OOS & robustness | NONE | There are no results. |
 
 ## 2. Data Quality Report
-Checks run: schema and numeric parse, missing values, duplicates, timestamp order and gaps, OHLC consistency, price validity, outliers, flat and stale bars, spread and volume. Not assessable: multi-timeframe consistency (A9), symbol specs (A12), and session-calendar confirmation.
+Checks A1-A8 and A11 were run by `scripts/audit_data.py`. The script reported 11 findings. I verified each against the raw rows. Row-level facts below are computed or read from the file.
 
-**Defects found (all computed, CONFIRMED present in the file; the classification column is my judgment):**
-
-| # | Line(s) | What the file shows | Classification | Proposed disposition (not applied) |
+| # | Rows (file line) | What the file shows | Classification | Proposed handling (not applied) |
 |---|---|---|---|---|
-| D1 | 17 (00:15) | High = 40.0, while open 100.1404 and close 100.0556 | Data error. High < open/close. | Quarantine the bar, or re-pull it from the broker. Do not "fix" the high yourself. |
-| D2 | 79 (01:17) | Close is empty (missing value). Line 80 then opens at 100.2028 against the prior close of 100.2631, though the file cannot show the missing close. | Data error. | Re-pull. Deleting the bar leaves a hole. |
-| D3 | 122 (02:00) | Open = -3.0, while high/low/close are about 100.5. Open also differs from the prior close (100.5621) by -103.56. | Data error. A non-positive price is impossible for FX. | Quarantine or re-pull. |
-| D4 | 51-52 (00:49 twice) | Duplicate timestamp with *conflicting* OHLC. 00:50 is absent. Line 52's open equals line 51's close (100.0466), so line 52 is probably the 00:50 bar mislabelled. | Data error. Conflicting duplicate, not an identical copy. | Do not drop either one without a rule. Ask the source which version is right. SUSPECTED relabel: 00:50. |
-| D5 | 302-331 (05:00-05:29) | 30 consecutive bars with O=H=L=C=100.3914, the same as the previous close. Line 332 then opens at 100.5099 (+0.1185 vs the last flat close). | Probable forward-fill or feed freeze. SUSPECTED, and not confirmable without a second feed. Could be a closure, though it is mid-session on the same day. | Keep it flagged. Do not trade through it in a backtest. Confirm with a second source. |
-| D6 | 402 (06:39 -> 07:50) | A 4,260 s gap, which is 70 missing M1 bars (06:40-07:49). Open continuity across the gap is intact (-0.0256). | UNDETERMINED. Could be a data hole or a feed or session pause. The 70 bars account exactly for the file's row count. | Check against the broker's session calendar and a second feed before any decision. |
-| D7 | 602 (11:10) | The price level jumps exactly +8.0000 (99.5707 close to 107.5707 open), then stays at about 107.5 until the end of the file. The largest close-to-close move is 7.99. Without this one move the std of close-to-close changes falls from 0.3001 to 0.0484 (computed). | UNDETERMINED. An exactly round offset that persists looks like an artifact, a splice or an offset bug, but a real gap cannot be excluded from the file alone. | **Do not delete.** Compare with a second feed and the news calendar. Report results with and without. |
-| D8 | 702 (12:50) | Spread = 9.5, against 0.02 on every other row. | REVIEW. Could be a news or rollover spike, or a bad value. | Keep it. A spike like this is information about costs. |
+| D1 | 17 (00:15) | High = 40.0 while open 100.1404, low 100.0399, close 100.0556. High is below open/close. | **Data error, CONFIRMED.** OHLC is impossible (A6), and 40.0 is about 60% below every neighbouring price. | Don't delete the bar. Mark it invalid and exclude it, or replace the high from a second feed. Deleting the row would create a 2-minute hole. |
+| D2 | 122 (02:00) | Open = -3, with high/low/close around 100.6. | **Data error, CONFIRMED.** A non-positive price (A7) and High < Open (A6). The previous close was 100.5621, so the open is a corrupt field. | Same as D1. The other three fields look sane, but I can't repair the open without a source. |
+| D3 | 79 (01:17) | Close is empty. The open of the next bar (line 80) is 100.2028, against an open-of-this-bar of 100.2631. | **Data error, CONFIRMED** (missing value, A2). | Mark invalid, or fill from a second feed. Do not interpolate silently. |
+| D4 | 51-52 (both 00:49) | Duplicate timestamp with **conflicting** OHLC. The 00:50 bar is absent, and the second row opens at 100.0466, which equals the first row's close. | **Data error, CONFIRMED** that a duplicate exists and 00:50 is missing. **SUSPECTED** that line 52 is the mislabelled 00:50 bar. That fits the open/close chain, but it is a hypothesis. | Needs a rule: which version is authoritative. Settle it with the broker's own 00:49/00:50 history. Don't pick one by hand. |
+| D5 | 401-402 (06:39 to 07:50) | A 71-minute gap with 70 bars missing (06:40 to 07:49). | **UNDETERMINED.** A gap inside an open FX session is normally a data defect (A5), but I have no calendar or second source. I checked: it does not look like a weekend closure. | Keep the data as-is and flag it. Request the missing bars. Strategies must not treat the jump across the gap as one tradable bar. |
+| D6 | 302-331 (05:00 to 05:29) | 30 consecutive bars with O=H=L=C=100.3914. | **SUSPECTED forward-fill/feed freeze (A11).** It could also be an illiquid period, but 30 identical zero-range bars with unchanged volume is more consistent with a stale feed. Not proven either way. | Flag, do not delete. Compare to a second feed. |
+| D7 | 602 (11:10) | The open of this bar is 107.5707, exactly **+8.0000** above the previous close of 99.5707. Every later bar (lines 602 to 731) stays about 8 points higher, up to 107.7068. | **UNDETERMINED, treat as high priority.** It is either a genuine gap or a +8.0 additive offset, for example a splice or a bad-ticks block. The offset is exactly round, which favours an artifact, but this is SUSPECTED, not proven. | Do not remove or "correct" it. Check against another feed. If it is an offset, the repair is to subtract it from the 130 bars, which is a data edit that needs your sign-off. |
+| D8 | 702 (12:50) | Spread = 9.5 against a constant 0.02 on every other row. | **Review, UNDETERMINED** (could be a real spread spike, A8). | Keep it. Backtest costs must not use the 0.02 constant. |
+| D9 | whole file | Volume is the constant 100 on every row. The spread is 0.02 on all but one row. | Data-realism concern (A8). MT5 tick volume is not normally a constant. This suggests the file was exported with placeholder or resampled values. SUSPECTED. | Re-export with real tick volume and the spread column. |
+| D10 | whole file | The price level is about 100 (range 99.24 to 107.71). | **SUSPECTED symbol or scaling mismatch.** EURUSD is normally quoted near 1.x, not near 100. I can't tell whether this is a different instrument, a rescale, or a test file. The unit of the 0.02 spread is also unknown. | Please confirm the symbol and scaling. Contract size, tick size/value and digits are `UNKNOWN` (A12). |
+| D11 | whole file | All timestamps are timezone-naive. | `UNKNOWN`: the broker server timezone and DST handling. | Provide the server time zone. It matters for session filters, rollover and any multi-timeframe alignment. |
 
-**Other findings (not "cleanable"):**
-- **Unit and instrument mismatch (A1/A12).** Prices sit at roughly 99-108, which is not a plausible EURUSD quote level. EURUSD is normally quoted around 1.x. Either the file is not EURUSD, it is scaled or offset, or it is synthetic or test data. This affects every price-based and cost-based calculation, so it needs resolving before any backtest. Status: SUSPECTED (my comparison relies on general knowledge of EURUSD levels, not on anything in the file).
-- **Spread is constant (A8).** Every row except line 702 has a spread of 0.02. A backtest using this constant spread overstates executability. Its units (price or points) are UNKNOWN.
-- **Volume is constant (A8).** Every row has volume = 100, so it is not usable as real volume.
-- **Timezone UNKNOWN (A3).** Timestamps are naive. The broker server time or UTC, the DST rule, and bar-open vs bar-close labelling are all unknown. This affects session filters, daily rollover and multi-timeframe alignment.
-- **Date and session.** The whole file is 2024-01-01, a market holiday. That makes closures and thin hours plausible, which is another reason the gap D6 and the flat block D5 cannot be classified without the broker's calendar.
-- **Reproducibility (A14).** I have the hash, row count and date range. The MT5 export parameters, build, symbol and date of the pull are not recorded, so the file cannot be rebuilt from this information alone.
+Effect size of D7, computed: the one-bar log return at line 602 is +7.72%. The close-to-close return standard deviation is 0.290% with it and 0.048% without it, about 6x larger. Any volatility-based sizing, stop or ATR rule would therefore be dominated by this single point.
+
+Reproducibility: hash and row count are above. The export parameters (date range requested, server, MT5 build) are not provided, so the dataset can't be rebuilt from the file alone (A14 PARTIAL).
 
 ## 3. Bias Register
-Only data-side items can be assessed without a strategy.
+Only the data file was provided, so most entries cannot be assessed.
 
 | Bias | Where | How it enters | Impact | Evidence | Status | Corrective action |
 |---|---|---|---|---|---|---|
-| Look-ahead via data labelling or timezone | Timestamps (whole file) | Unknown timezone or bar-open vs bar-close labelling can shift signals by hours | Potentially large | Naive timestamps | NOT_ASSESSABLE | Record the server timezone and bar labelling convention |
-| Survivorship / selection | Source | Not relevant to a single FX symbol's feed | None apparent | Single instrument | REJECTED for survivorship (data-side only) | None |
-| Fill-forward artifacts creating fake "no volatility" | Lines 302-331 | Flat bars can change indicator and stop behavior | Strategy-dependent | 30 identical bars | SUSPECTED | Flag or exclude the window in the backtest and rerun to compare |
-| Data defects creating false trades | D1-D3, D7 | An impossible high or open, or an +8.0 jump, can trigger spurious breakouts or stops | Can dominate a result | Lines 17, 122, 602 | CONFIRMED (defects present); effect on any strategy NOT_ASSESSABLE | Resolve before any backtest |
-| Data snooping / multiple testing, leakage, overfitting, etc. | n/a | No strategy supplied | n/a | n/a | NOT_ASSESSABLE | Assess when the strategy and trial history are provided |
+| Look-ahead / leakage (all kinds) | No code or features | n/a | n/a | No strategy code supplied | NOT_ASSESSABLE | Supply the code before the first backtest. |
+| IS/OOS contamination, selection, multiple testing, p-hacking, parameter/regime selection, overfitting | No strategy or results | n/a | n/a | Nothing has been run yet | NOT_ASSESSABLE | Fix the variant log and the holdout before running. |
+| Survivorship | FX spot symbol | n/a | n/a | Not relevant to a single spot FX series | NOT_APPLICABLE(single FX instrument, no universe) | none |
+| Regime selection (data-side) | File covers one 13-hour day | Any result is from a single session | Unquantified | Computed: 2024-01-01 00:00 to 13:19 only | SUSPECTED | Test on a much longer, multi-regime sample. A single day is not representative. |
+| Researcher degrees of freedom (data cleaning) | Choices on D1 to D8 | The cleaning rule you apply moves results | Unquantified | This audit | SUSPECTED | Write the exclusion rules down **before** looking at any backtest result. |
 
 ## 4. Statistical Review
-- Not applicable to a data-only request. There are no trades, so no edge statistics, CIs or multiple-testing adjustment.
-- The only data statistic I computed is the effect of D7. The std of close-to-close changes is 0.3001 including the +8.0 jump and 0.0484 excluding it. A single row therefore dominates volatility-based quantities, so any volatility or ATR figure from this file depends on how D7 is resolved.
-- n = 730 rows (729 unique timestamps), one day. That is too short to support conclusions about any strategy, and I will not suggest a minimum length.
+No trade list, so there is no expectancy, CI or significance to compute. Status: `NOT_ASSESSABLE`. The only statistic computed is the return-dispersion effect of D7 above.
 
 ## 5. Backtest & Execution Review
-- Theoretical vs executable cannot be compared yet. There are no rules and no cost model.
-- Costs: **UNKNOWN**. The file carries a spread column that is constant at 0.02 apart from one 9.5 value. Commission, swap and slippage are not provided. A backtest on this spread alone would be a theoretical result, not an executable one.
+Not assessable (no code, rules or costs). Two data facts matter for execution realism: the spread is a constant 0.02 except one 9.5 spike (line 702), and volume is constant. Backtests built on this file would understate execution cost variation. Spread units, commission and swap are `UNKNOWN`.
 
 ## 6. OOS & Robustness Review
-Nothing to assess. When you do backtest, decide in advance which dates are the holdout and keep that data untouched. Any cleaning rule chosen after looking at performance counts as in-sample.
+Not assessable. One day of data cannot support an IS/OOS split with independent regimes. Note for later: choosing the cleaning rules after seeing results would make those data choices in-sample.
 
 ## 7. Findings Register
-Negative findings first.
-
-| ID | Class | Severity | Evidence status | Description | Evidence | Corrective action |
+| ID | Class | Severity | Status | Description | Evidence | Corrective action |
 |---|---|---|---|---|---|---|
-| F-01 | Data | Critical | CONFIRMED | Price level jumps +8.0000 and persists | Line 602; computed | Verify with a second feed. Report results with and without. |
-| F-02 | Data | Critical | CONFIRMED | Negative or impossible price (open = -3.0) | Line 122 | Re-pull or quarantine |
-| F-03 | Data | High | CONFIRMED | High (40.0) below open and close | Line 17 | Re-pull or quarantine |
-| F-04 | Data | High | CONFIRMED | Missing close | Line 79 | Re-pull |
-| F-05 | Data | High | CONFIRMED | Conflicting duplicate timestamp 00:49 (00:50 absent) | Lines 51-52 | Ask the source. No arbitrary drop. |
-| F-06 | Data | High | SUSPECTED | 30-bar flat block, consistent with forward-fill or a freeze | Lines 302-331 | Second feed and session calendar |
-| F-07 | Data | Medium | SUSPECTED (UNDETERMINED data vs market) | 70-bar gap | Line 402 | Session calendar and second feed |
-| F-08 | Data | High | SUSPECTED | Price level (about 100) inconsistent with EURUSD, or the data is scaled or synthetic | Whole file | Confirm symbol, digits and scale with the broker or terminal |
-| F-09 | Lack of evidence | Medium | CONFIRMED | Timezone, bar-labelling convention and export parameters unknown | Naive timestamps | Document them |
-| F-10 | Execution problem | Medium | CONFIRMED | Constant spread of 0.02 (one 9.5 value) and constant volume of 100 | Computed from the spread and volume columns | Use real or modelled variable spreads with a stated source. Do not rely on this volume. |
-| F-11 | Data | Low | UNDETERMINED | Spread spike of 9.5 | Line 702 | Keep it. Check against the news and rollover calendar. |
+| F-01 | Data problem | High | SUSPECTED | Likely +8.0 level shift from line 602 onward, affecting 130 bars | Line 601 close 99.5707, line 602 open 107.5707; return sd 0.290% vs 0.048% | Compare against a second feed. Do not edit before confirming. |
+| F-02 | Data problem | High | SUSPECTED | Symbol or scaling mismatch with the EURUSD label (price near 100, volume constant) | Min 99.24, max 107.71 close; volume = 100 on all 730 rows | Confirm symbol, digits, scale. Re-export with real specs. |
+| F-03 | Data problem | High | CONFIRMED | Impossible OHLC and invalid prices at lines 17 (High 40.0) and 122 (Open -3) | Lines 17 and 122 | Mark invalid; repair from a second source. |
+| F-04 | Data problem | High | CONFIRMED | Missing close at line 79 | Line 79 | Mark invalid or refill from the source. |
+| F-05 | Data problem | High | CONFIRMED | Conflicting duplicate 00:49 and missing 00:50 (lines 51-52) | Lines 51-52 | Resolve with the broker's own history. |
+| F-06 | Data problem | Medium | UNDETERMINED | 70 missing bars, 06:40 to 07:49 | Lines 401-402 | Obtain the missing bars; verify against the session calendar. |
+| F-07 | Data problem | Medium | SUSPECTED | 30 flat zero-range bars (stale/forward-filled) | Lines 302-331 | Check against a second feed. |
+| F-08 | Data problem | Medium | UNDETERMINED | Spread spike of 9.5 at line 702 | Line 702 | Keep; model spread realistically. |
+| F-09 | Lack of evidence | Medium | UNKNOWN | Timezone, symbol specs and export provenance not documented | Naive timestamps; no spec provided | Provide the server timezone, symbol specs, export settings. |
+| F-10 | Lack of evidence | Medium | CONFIRMED | Sample is one 13-hour session | first_ts / last_ts | Use a far longer period before any validity claim. |
 
 ## 8. Unknowns & Limitations
-| Unknown | Impact | How to resolve |
-|---|---|---|
-| Real symbol, scale and units | Could invalidate the whole file (F-08) | Re-export from the MT5 terminal and compare the symbol, digits and a few known quotes |
-| Server timezone and DST | Session logic, alignment | Broker documentation or a known event check |
-| Broker session calendar for 2024-01-01 | Decides D5/D6 | Broker or exchange documentation |
-| Second price feed | Needed to classify D5, D6 and D7 | Pull the same window from another source |
-| Symbol specs (tick size and value, digits, contract size, swap) | Cost realism | Broker contract specification for the same account type |
-| Export parameters and date | Reproducibility | Record them for the next export |
-| Cost model | Executable performance | Provide spread, commission, swap and slippage assumptions with a source |
-
-Limitation: screening is mechanical. A second feed is the only way to settle the SUSPECTED and UNDETERMINED items.
+- Whether the bars at lines 17/122/79/52 can be repaired. This needs the broker's original history.
+- Whether the +8.0 shift (D7) is an artifact or real. It decides whether 130 bars are usable.
+- Symbol, units, digits, contract size, tick value and spread units (A12). Using "typical EURUSD values" would be fabrication, so I did not.
+- Server timezone and DST handling.
+- The script is a screening aid. I did not compare against a second feed or a session calendar, and the weekend-gap check is a heuristic.
 
 ## 9. Independent Verdict
-**Verdict: INCONCLUSIVE** (for fitness of this file as backtest data).
-- **Decisive reason:** the file has 5 CONFIRMED hard defects (F-01 to F-05) and 3 SUSPECTED or UNDETERMINED ones that I cannot classify without a second feed or session calendar. The price level is also inconsistent with EURUSD, so even the "clean" rows cannot be trusted until the symbol and scale are confirmed. I am not calling this FAIL because the audit has no strategy claim to invalidate.
-- **What would change it:** a re-pulled file or a second feed that resolves F-01 to F-08, a documented timezone and calendar, confirmation of the symbol and scale, and enough history for the planned test. Backtest results do not feed into this decision.
-- Scope: data fitness only, for the conditions tested. This is not advice to trade or a prediction of profit.
+**INCONCLUSIVE.** Decisive reason: this file is not fit to backtest as-is. Four defects are CONFIRMED (lines 17, 122, 79, 51-52), and the largest anomaly (+8.0 shift from line 602) and the symbol/scale mismatch cannot be classified without a second source. No result exists yet, so there is nothing to call FAIL on.
+What would change it: a cleaned file produced under rules you approve first, plus a second feed that resolves D5 to D7, plus confirmed symbol/spec/timezone.
+Scope: data fitness only. This is not investment advice and says nothing about any strategy's profitability.
 
 ## 10. Prioritized Corrective Actions
-| Priority | Action | Finding(s) | Proof it worked (check to rerun) |
+| Priority | Action | Findings | Proof it worked |
 |---|---|---|---|
-| 1 | Confirm the symbol and scale (F-08) | F-08 | Compare a handful of known quotes to the terminal. Prices fall in a plausible range. |
-| 2 | Re-export from the broker over a longer window and with the documented parameters. | F-01 to F-06 | Rerun `audit_data.py` and expect no HIGH findings. Record the hash. |
-| 3 | For any defect that stays, apply a written exclusion rule *before* seeing any strategy result. Keep the original file and write cleaned output to a new file with a log of every row changed. | F-01 to F-07 | The log lists each row with the reason. Row counts reconcile (730 - quarantined = clean). |
-| 4 | Pull a second feed for 05:00-05:30, 06:39-07:50 and 11:10, and the calendar | F-01, F-06, F-07 | Both sources agree on the bars, or the difference is documented |
-| 5 | Record the timezone and bar-label convention | F-09 | The documented tz matches a known event in the data |
-| 6 | Use sourced, variable spreads and costs in the backtest, not the 0.02 constant | F-10 | The cost model has a cited source and a sensitivity run |
+| 1 | Re-export the same range from the MT5 terminal (or pull a second source), with real tick volume, the real spread column, and the symbol specs. | F-01, F-02, F-09 | Re-run `audit_data.py`. Compare hash and bar-by-bar OHLC with this file. |
+| 2 | Resolve line 602 (+8.0) and lines 17, 122, 79, 51-52 against that source. | F-01, F-03, F-04, F-05 | Zero OHLC violations, no missing values or duplicates, no unexplained level jump. |
+| 3 | Fill or flag the 06:40-07:49 gap and the flat block 05:00-05:29. | F-06, F-07 | Gap and flat-run findings gone, or documented as genuine market closure. |
+| 4 | Agree and write down the cleaning/exclusion rules, with a manifest of every row changed or removed, before looking at any backtest result. Keep the raw file read-only. | all | The manifest reproduces the cleaned file exactly from the raw file. |
+| 5 | Extend the sample to many weeks across different regimes. | F-10 | Row count and date range cover multiple regimes. |
 
-Not investment advice. I can apply whichever quarantine list you approve as a logged, non-destructive step, or review the data again once you re-export.
+**What I need from you to proceed with the cleanup:**
+1. Confirm the real symbol, digits and price scale (price near 100 is not EURUSD-like).
+2. Is a second source (the broker's history center, or a re-export) available for lines 17, 51-52, 79, 122 and the 06:40-07:49 gap?
+3. Do you want the cleaned copy to quarantine flagged rows (kept, with a flag column) rather than delete them? That is my recommendation, because it lets you test the result with and without them.

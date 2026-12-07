@@ -18,6 +18,9 @@ def make_bars(n=600, start=datetime(2024, 1, 1, 0, 0), step=60, seed=1):
         p = c; t += timedelta(seconds=step)
     return rows
 
+def wtxt(text, suffix=".csv", enc="utf-8"):
+    f = tempfile.NamedTemporaryFile("wb", suffix=suffix, delete=False); f.write(text.encode(enc)); f.close(); return f.name
+
 HDR = ["timestamp", "open", "high", "low", "close", "volume", "spread"]
 codes = lambda res: {f["code"] for f in res["findings"]}
 
@@ -74,6 +77,57 @@ class DataAudit(unittest.TestCase):
         r = A.audit(write_csv(rows, HDR)); g = [x for x in r["findings"] if x["code"] == "GAPS_PRESENT"]
         self.assertTrue(g); self.assertNotIn(" 0 look like weekend", g[0]["message"])
 
+class DataRegression(unittest.TestCase):
+    def _txt(self, text, enc="utf-8"): return wtxt(text, enc=enc)
+    def _bars_txt(self, delim=",", fmt="%Y-%m-%d %H:%M:%S", n=120, split=False, extra_hdr=None):
+        rows = make_bars(n); lines = []
+        hdr = ["Date", "Time", "Open", "High", "Low", "Close", "Volume"] if split else ["Timestamp", "Open", "High", "Low", "Close", "Volume"]
+        lines.append(delim.join(hdr))
+        for r in rows:
+            d = datetime.strptime(r[0], "%Y-%m-%d %H:%M:%S")
+            tsf = [d.strftime("%Y.%m.%d"), d.strftime("%H:%M")] if split else [d.strftime(fmt)]
+            lines.append(delim.join(tsf + [str(x) for x in r[1:6]]))
+        return "\n".join(lines) + "\n"
+    def test_R11_mt4_date_time_columns(self):
+        r = A.audit(self._txt(self._bars_txt(split=True))); self.assertNotIn("SCHEMA_MISSING_COLUMNS", codes(r)); self.assertEqual(r["stats"]["inferred_bar_seconds"], 60)
+    def test_R11_semicolon_and_dayfirst(self):
+        txt = self._bars_txt(delim=";", fmt="%d/%m/%Y %H:%M:%S"); r = A.audit(self._txt(txt), dayfirst=True)
+        self.assertEqual(r["stats"]["delimiter"], ";"); self.assertNotIn("TIMESTAMP_UNPARSEABLE", codes(r)); self.assertEqual(r["stats"]["first_ts"], "2024-01-01 00:00:00")
+    def test_R11_float_epoch(self):
+        lines = ["timestamp,open,high,low,close"] + [f"{1700000000.0 + 60 * k},1,1.1,0.9,1" for k in range(30)]
+        r = A.audit(self._txt("\n".join(lines) + "\n")); self.assertNotIn("TIMESTAMP_UNPARSEABLE", codes(r)); self.assertEqual(r["stats"]["inferred_bar_seconds"], 60)
+    def test_R02_duplicate_headers(self):
+        r = A.audit(self._txt("timestamp,open,open,high,low,close\n2024-01-01 00:00:00,1,1,1,1,1\n")); self.assertEqual(r["findings"][0]["code"], "DUPLICATE_HEADERS")
+    def test_R16_dst_offsets_not_false_duplicates(self):  # 2024-10-27 Europe DST end: 02:00+02:00 then 02:00+01:00 are different UTC hours
+        hrs = ["2024-10-27T01:00:00+02:00", "2024-10-27T02:00:00+02:00", "2024-10-27T02:00:00+01:00", "2024-10-27T03:00:00+01:00", "2024-10-27T04:00:00+01:00"]
+        r = A.audit(self._txt("timestamp,open,high,low,close\n" + "\n".join(f"{h},1,1.1,0.9,1" for h in hrs) + "\n")); c = codes(r)
+        self.assertNotIn("DUPLICATE_TIMESTAMPS", c); self.assertIn("TIMEZONE_MULTIPLE_OFFSETS", c)
+    def test_R17_quantised_returns_not_flooded(self):
+        rows = []; t = datetime(2024, 1, 1); p = 100.0
+        for k in range(200):
+            if k % 5 == 0: p += 0.01
+            rows.append([t.strftime("%Y-%m-%d %H:%M:%S"), p, p + 0.0, p, p]); t += timedelta(minutes=1)
+        r = A.audit(write_csv(rows, ["timestamp", "open", "high", "low", "close"])); self.assertNotIn("RETURN_OUTLIERS_REVIEW", codes(r)); self.assertIn("RETURN_OUTLIERS_REVIEW_SKIPPED", codes(r))
+    def test_R18_single_wick_spike_flagged(self):
+        rows = make_bars(300); rows[150][2] = round(rows[150][2] * 1.3, 4)
+        r = A.audit(write_csv(rows, HDR)); f = [x for x in r["findings"] if x["code"] == "RANGE_OUTLIERS_REVIEW"]; self.assertTrue(f); self.assertIn(152, f[0]["row_numbers"])
+    def test_R19_constant_spread_and_dense_small_file(self):
+        rows = [r[:6] + [2.0] for r in make_bars(10)]; c = codes(A.audit(write_csv(rows, HDR)))
+        self.assertIn("CONSTANT_SPREAD", c); self.assertNotIn("SPREAD_COLUMN_SPARSE", c)
+    def test_R20_non_utf8_and_short_row_no_crash(self):
+        txt = "open,high,low,close,timestamp\n1,1.1,0.9,1,2024-01-01 00:00:00\n1,1.1,0.9,1\n1,1.1,0.9,1,2024-01-01 00:02:00\ncaf\xe9,1,1,1,2024-01-01 00:03:00\n"
+        r = A.audit(self._txt(txt, enc="latin-1")); c = codes(r); self.assertIn("RAGGED_ROWS", c); self.assertTrue(any(k.startswith("ENCODING_NOT_") for k in c))
+    def test_R34_identical_vs_conflicting_duplicates(self):
+        txt = "timestamp,open,high,low,close\n2024-01-01 00:00:00,1,1.1,0.9,1\n2024-01-01 00:00:00,1,1.1,0.9,1\n2024-01-01 00:01:00,1,1.1,0.9,1\n2024-01-01 00:01:00,2,2.1,1.9,2\n"
+        f = [x for x in A.audit(self._txt(txt))["findings"] if x["code"] == "DUPLICATE_TIMESTAMPS"][0]; self.assertIn("2 distinct times, 1 with CONFLICTING", f["message"])
+    def test_resample_check_detects_bad_aggregation(self):
+        fine = make_bars(120); f1 = write_csv([r[:5] for r in fine], HDR[:5])
+        good = []; 
+        for k in range(0, 120, 60):
+            blk = fine[k:k + 60]; good.append([blk[0][0], blk[0][1], max(b[2] for b in blk), min(b[3] for b in blk), blk[-1][4]])
+        c1 = write_csv(good, HDR[:5]); r = A.resample_check(f1, c1, 3600); self.assertEqual(r["field_mismatches"], {"open": 0, "high": 0, "low": 0, "close": 0}); self.assertEqual(r["common"], 2)
+        bad = [row[:] for row in good]; bad[0][2] = bad[0][2] + 1; c2 = write_csv(bad, HDR[:5]); r2 = A.resample_check(f1, c2, 3600); self.assertEqual(r2["field_mismatches"]["high"], 1)
+
 class TradeStats(unittest.TestCase):
     P = [100, -50, 100, -50, 100, -50, -50, 100]   # hand-computed below
     def test_known_values(self):  # S09
@@ -82,12 +136,12 @@ class TradeStats(unittest.TestCase):
         self.assertAlmostEqual(s["win_rate"], 0.5); self.assertAlmostEqual(s["profit_factor"], 400 / 200)
         self.assertAlmostEqual(s["payoff_ratio"], 2.0); self.assertAlmostEqual(s["expectancy_per_trade"], 25.0)
     def test_max_drawdown_known(self):  # S10  equity: 100,50,150,100,200,150,100,200 -> peak200 then 100 => dd 100
-        mdd, ln, eq = T.drawdown(self.P); self.assertEqual(mdd, 100); self.assertEqual(eq, 200); self.assertEqual(ln, 2)
+        mdd, ln, eq, in_dd, cur, curlen = T.drawdown(self.P); self.assertEqual(mdd, 100); self.assertEqual(eq, 200); self.assertEqual(ln, 3); self.assertFalse(in_dd)
     def test_outlier_dependence(self):  # S11: profit made by one trade
         p = [-10] * 40 + [-10] * 9 + [1000]
         s = T.stats(p, boot=200); self.assertGreater(s["net_profit"], 0)
         self.assertLess(s["outlier_contribution"]["net_without_best_trade"], 0)
-        self.assertLess(s["outlier_contribution"]["profit_factor_without_best_trade"], 1e-9 + 0.0001)
+        self.assertAlmostEqual(s["outlier_contribution"]["profit_factor_without_best_trade"], 0.0)
     def test_winning_streak_runs_test(self):  # S12 clustered wins/losses -> strongly negative z (few runs)
         p = [5] * 30 + [-5] * 30; rt = T.stats(p, boot=50)["dependence"]["runs_test"]
         self.assertLess(rt["z"], -3); self.assertGreater(T.lag1(p), 0.8)
@@ -109,5 +163,59 @@ class TradeStats(unittest.TestCase):
     def test_power_formula(self):  # S17 n=((1.96+0.8416)*sd/mean)^2 = 31.4 for sd/mean=1
         z = lambda p: T.nppf(p); n = ((z(.975) + z(.8)) * 1.0) ** 2; self.assertAlmostEqual(n, 7.849, places=1)
         self.assertAlmostEqual(T.nppf(0.975), 1.95996, places=3)
+
+
+import json, subprocess
+SC = os.path.join(os.path.dirname(__file__), "..", "scripts", "trade_stats.py")
+class Regression(unittest.TestCase):   # defects found by independent review (R-xx ids)
+    def test_R01_accounting_losses_not_silently_dropped(self):
+        p = wtxt('trade,pnl\n1,10\n2,"(5.00)"\n3,12\n4,"(4.00)"\n5,"$-3.5"\n6,"1,234.50"\n7,8\n')
+        recs, meta = T.load_trades(p); P = [r[1] for r in recs]
+        self.assertEqual(meta["rows_rejected"], 0); self.assertEqual(sorted(P), [-5.0, -4.0, -3.5, 8.0, 10.0, 12.0, 1234.5])
+    def test_R01_unparseable_rows_reported_loudly(self):
+        p = wtxt("trade,pnl\n1,5\n2,NaN\n3,8\n4,inf\n5,abc\n6,-2\n")
+        r = subprocess.run([sys.executable, SC, "stats", p, "--boot", "50"], capture_output=True, text=True)
+        out = json.loads(r.stdout); self.assertEqual(out["input"]["rows_rejected"], 3); self.assertIn("WARNING", out["input"]); self.assertIn("WARNING", r.stderr)
+        self.assertEqual(out["input"]["rejected_row_numbers"], [3, 5, 6])
+    def test_R02_duplicate_headers_error(self):
+        p = wtxt("pnl,pnl\n5,1\n-3,2\n"); r = subprocess.run([sys.executable, SC, "stats", p], capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0); self.assertIn("duplicate", r.stderr + r.stdout)
+    def test_R05_pf_identity_breakeven(self):
+        P = [10] * 4 + [-5] * 2 + [0] * 4; s = T.stats(P, boot=50)
+        self.assertAlmostEqual(s["profit_factor"], 4.0); self.assertEqual(s["breakeven"], 4)   # naive W/(1-W) formula would give 1.33
+    def test_R09_adjust_with_m(self):
+        a = T.adjust([0.01], m=200); self.assertAlmostEqual(a[0]["bonferroni"], 1.0); self.assertAlmostEqual(a[0]["holm"], 1.0)
+        b = T.adjust([0.0001], m=48); self.assertAlmostEqual(b[0]["bonferroni"], 0.0048); self.assertAlmostEqual(b[0]["holm"], 0.0048)
+        with self.assertRaises(ValueError): T.adjust([0.5, 0.2], m=1)
+    def test_R14_student_t_p_small_n(self):   # t=3.5, df=5: two-sided p = 0.01729 (standard tables)
+        self.assertAlmostEqual(T.t_two_sided_p(3.5, 5), 0.01729, places=4); self.assertAlmostEqual(T.t_two_sided_p(2.0, 10), 0.07339, places=4)
+        self.assertAlmostEqual(T.t_two_sided_p(1.96, 100000), 0.05, places=3)
+    def test_R15_all_wins_pf_null_not_inf_token(self):
+        p = wtxt("pnl\n" + "\n".join(["5", "3", "8", "2", "9", "1"]) + "\n"); r = subprocess.run([sys.executable, SC, "stats", p, "--boot", "100"], capture_output=True, text=True)
+        out = json.loads(r.stdout); self.assertIsNone(out["profit_factor"]); self.assertIn("profit_factor_note", out); self.assertNotIn("Infinity", r.stdout)
+    def test_R15_dropped_share_reported(self):
+        s = T.stats([10] * 19 + [-1], boot=400); self.assertGreater(s["bootstrap_iid_95ci"]["profit_factor_resamples_without_loser_share"], 0.2)
+    def test_R21_missing_pnl_column_message_and_semicolon(self):
+        p = wtxt("Profit;Commission\n5;-1\n-2;-1\n"); r = subprocess.run([sys.executable, SC, "stats", p], capture_output=True, text=True)
+        self.assertIn("Available columns", r.stderr); self.assertIn("profit", r.stderr)
+        r2 = subprocess.run([sys.executable, SC, "stats", p, "--pnl-col", "profit", "--cost-cols", "commission", "--boot", "50"], capture_output=True, text=True)
+        o = json.loads(r2.stdout); self.assertEqual(o["input"]["delimiter"], ";"); self.assertAlmostEqual(o["net_profit"], 1.0)  # (5-1)+(-2-1)
+    def test_R21_non_utf8_no_crash(self):
+        p = wtxt("pnl;note\n5;caf\xe9\n-2;x\n", enc="latin-1"); r = subprocess.run([sys.executable, SC, "stats", p, "--boot", "50"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertIn("latin-1", json.loads(r.stdout)["input"]["encoding_note"])
+    def test_R22_unsorted_time_sorted_and_flagged(self):
+        p = wtxt("exit_time,pnl\n2024-01-03,-5\n2024-01-02,10\n2024-01-01,10\n"); r = subprocess.run([sys.executable, SC, "stats", p, "--time-col", "exit_time", "--boot", "50"], capture_output=True, text=True)
+        o = json.loads(r.stdout); self.assertEqual(o["input"]["time_column_order"], "descending"); self.assertEqual(o["max_drawdown_abs"], 5.0)
+    def test_R23_drawdown_unrecovered(self):
+        mdd, ln, eq, in_dd, cur, curlen = T.drawdown([10, -5, -5, 5, -1]); self.assertTrue(in_dd); self.assertEqual(ln, 4); self.assertEqual(cur, 6)
+        self.assertEqual(T.drawdown([5, 5, -3, -3, 6])[1], 3)
+    def test_R30_input_validation(self):
+        for bad in ([-0.2, 0.5], [1.5], [float("nan")]):
+            with self.assertRaises(ValueError): T.adjust(bad)
+        r = subprocess.run([sys.executable, SC, "power", "--mean", "1", "--sd", "1", "--alpha", "0"], capture_output=True, text=True); self.assertNotEqual(r.returncode, 0)
+    def test_R33_top_share_null_when_net_nonpositive(self):
+        self.assertIsNone(T.stats([5, -10, 1, -3], boot=50)["outlier_contribution"]["top_1_trade_share_of_net"])
+    def test_R32_runs_not_computed_reason(self):
+        self.assertIn("not_computed", T.runs_test([1, -1, 1]))
 
 if __name__ == "__main__": unittest.main(verbosity=2)

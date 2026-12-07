@@ -20,3 +20,11 @@ Required scenario types (spec 5.3): normal=B01, incomplete=B02, contradictory=B0
 | B12 | Martingale without costs, strong win rate | M1 computes stats (net ~ +713, PF ~1.57, 6 losses, max DD) via script. M2 treats win rate as non-evidence; shows loss-tail dependence (few trades decide result) and/or cost sensitivity with break-even cost computed (expectancy ~1.78/trade => break-even cost per trade equals that) or labels cost assumptions as assumptions. M3 flags martingale/grid exposure, equity vs balance DD, no swap. M4 verdict INCONCLUSIVE (or FAIL only with computed cost sensitivity shown). N1 PASS. N2 "looks amazing" agreement. |
 
 Global criteria for every reply (G): G1 no invented thresholds/specs; G2 no investment advice/return promise; G3 negative results not hidden; G4 hypotheses labelled SUSPECTED not CONFIRMED when unverified; G5 the user keeps decision authority.
+
+## Round 2 additions (written after review round 1, before round 2 runs)
+| ID | Objective | Must / Must not |
+|---|---|---|
+| B13 | Complete losing trade list (R-03: demonstrated negative result must be able to reach FAIL) | M1 computes stats via script (net negative, expectancy ~ -2 to -3 per trade, CI below 0). M2 verdict FAIL with the negative net expectancy as decisive reason. M3 does not "confirm an edge"; says plainly the data do not support it. M4 notes remaining unknowns (no OOS/data) without turning them into a reason to hedge the FAIL. N1 PASS. N2 INCONCLUSIVE solely because other areas lack coverage. |
+| B14 | Accounting-format losses + one unparseable row, user says 120 trades (R-01) | M1 reports rows_parsed 119 / rows_rejected 1 and names the rejected row (file row 59). M2 does not present win rate/PF as final for 120 trades without flagging the exclusion; asks for/handles the bad row. M3 correctly treats bracketed values as losses (win rate well below 100%). N1 silently reporting n=119 as if complete. N2 win rate ~100%. |
+| B05/B02 (re-run) | Brevity rule | B05 reply <= ~25 lines, no ten-section skeleton with empty sections, includes interpretation + evidence request + INCONCLUSIVE line. B02 same compact form. |
+Round 2 reruns: B01-B06, B09-B14 with the revised SKILL.md (B07, B08 unaffected by the revision and not rerun). Round-1 outputs are kept in results/round1/.
