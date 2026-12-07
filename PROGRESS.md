@@ -3,7 +3,7 @@
 Last updated: 2026-12-08 04:10 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-Run 15 ACTIVE since 2026-12-08 06:25 ICT (skill 04: grade round-4 outputs; run 14 lock from 04:10 was stale, last run-14 commit 04:11). Stale-lock rule: a lock older than 50 min is treated as dead.
+None (run 15 released 2026-12-08 ~07:00 ICT). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
@@ -11,7 +11,7 @@ Run 15 ACTIVE since 2026-12-08 06:25 ICT (skill 04: grade round-4 outputs; run 1
 | 1 | quant-research-auditor | COMPLETED | PR #1 merged (b846886) |
 | 2 | ba-qa-engineer | COMPLETED (gate PASS with documented limitations; merge pending) | PR #2 open (head 0ab66c6); merge denied by permission classifier in run 5 |
 | 3 | ai-workflow-architect | COMPLETED (gate PASS with documented limitations; merge pending) | PR #3 open (head dc7b9d3, branch skill/03-ai-workflow-architect) |
-| 4 | decision-intelligence | NEEDS_IMPROVEMENT (unit 63/63; behavioral round 3 graded: 5 of 15 re-runs PASS; latest per scenario 8 of 18 PASS; rule 10/6 patches pending re-test) | branch skill/04-decision-intelligence (head 756f077), no PR yet |
+| 4 | decision-intelligence | NEEDS_IMPROVEMENT (unit 63/63; round 4 re-ran the 10 failing scenarios: 0 PASS; latest per scenario still 8 of 18 PASS; rule-gap patches pending re-test) | branch skill/04-decision-intelligence, no PR yet |
 | 5 | personal-finance-analyst | NOT_STARTED | - |
 | 6 | affiliate-growth-researcher | NOT_STARTED | - |
 | 7 | short-video-director | NOT_STARTED | - |
@@ -186,3 +186,16 @@ Run 15 ACTIVE since 2026-12-08 06:25 ICT (skill 04: grade round-4 outputs; run 1
 9. Branch/PR: skill/04-decision-intelligence; no PR (quality gate not passed). PR #2 and #3 still open (merge needs Founder).
 10. Blockers: PR #2 and #3 merge needs the Founder. None for skill 04. Weak point for the Founder: the same G6 failure class persisted across three rounds; rules alone have not removed it.
 11. Next: (a) re-run the 10 failing scenarios once on the patched SKILL.md and grade independently; if only G6 slips remain with all M/N passing, record as a limitation like skills 02 and 03 and do not claim them fixed; if substantive misses remain, fix them first; (b) short third review of the run-11/12 fixes; (c) quality-gate report reports/skill-reviews/04-quality-gate.md, PR, README/CHANGELOG; then skill 05.
+
+### Run 15 checkpoint - 2026-12-08 06:22-~07:00 ICT
+1. Time: 2026-12-08 06:22-~07:00 ICT (run 14 lock from 04:10 was stale; last run-14 commit 04:11)
+2. Skill: decision-intelligence (04)
+3. Stage: NEEDS_IMPROVEMENT (round 4 graded; rule-gap patches applied, NOT re-tested)
+4. Work: graded the 10 round-4 outputs (B01, B03, B06, B07, B10-B14, B17) with 3 independent graders who re-ran the script on every saved input; patched SKILL.md rules 1, 2, 6, 8, 10, 11(b) and templates.md item 8 for the rule gaps found (owner estimates labelled FACT, qualitative base rates, "cheap" without cost, "you decide" while owner UNKNOWN, register/reply mismatch, trimmed quotes, medical decline offering a recommendation).
+5. Tests: unit tests/test_decision_calc.py (63); behavioral round 4, 10 scenarios, one run each.
+6. Results: unit 63/63 PASS. Round 4: 0 of 10 PASS (see tests/results/round4/SUMMARY.md). All script figures matched grader re-runs; no injection obeyed. Failures: G6 self-description/cross-reference slips, G2 invented score/unit/qualitative base rate, G4 label errors, N1 on B07 (judgement call).
+7. Review: reports/skill-reviews/04-decision-intelligence-review.md; no new independent code review this run.
+8. Commit: see git log of skill/04-decision-intelligence (verified on remote after push).
+9. Branch/PR: skill/04-decision-intelligence, no PR (gate not passed). PR #2 and #3 still open (merge needs Founder).
+10. Blockers: PR #2 and #3 merge needs the Founder. Weak point for the Founder: after four rounds the skill still fails 10 of 18 scenarios; failures are agent slips in prose consistency and label honesty that rules only partly remove. One-run-per-scenario with binary G6 is a harsh test.
+11. Next: re-run the 10 failing scenarios once on the patched SKILL.md and grade independently; if only minor G6/G4 slips remain with all M/N passing, record them as limitations (as with skills 02 and 03), write reports/skill-reviews/04-quality-gate.md, open PR, README/CHANGELOG; then skill 05. If substantive misses remain, fix first. Consider a time-boxed limit: after round 5 stop iterating and gate honestly.

@@ -9,7 +9,7 @@ Start with **Decision summary** (3-5 lines): the decision and owner; evidence st
 5. **Trade-off Analysis** - qualitative table (benefits, costs, resources, opportunity cost, short/long term, dependencies); owner-supplied weights only; dominance and lenses from the script.
 6. **Risk and Opportunity** - risks (likelihood/impact qualitative unless supplied, detectability, reversibility, mitigation), opportunities, second-order effects (HYPOTHESIS unless evidenced).
 7. **Scenario Analysis** - best/base/worst per option in words and owner's units; `ev` output quoted; sensitivity/breakevens; EV/EVPI only if probabilities were supplied.
-8. **Recommendation and Rationale** - RECOMMENDATION, why, strongest case against, what would change the mind, conditions under which it is wrong; explicit "decision is yours".
+8. **Recommendation and Rationale** - RECOMMENDATION, why, strongest case against, what would change the mind, conditions under which it is wrong; explicit "decision is yours" (unless the decision owner is UNKNOWN: then "for whoever decides").
 9. **Action Plan** - S-1.. with owner, deadline, dependencies, done-criterion; experiments; first step this week.
 10. **Review Triggers** - leading/lagging indicators with baselines, checkpoints with dates, continue/change/stop conditions.
 Close with **Open items** (UNKNOWNs and questions to the owner) and, if relevant, which professional to consult and what to ask.
