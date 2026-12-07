@@ -1,0 +1,23 @@
+ERROR E_MISSING_DEP: task 'g1' depends on unknown task 'ghost'
+ERROR E_CYCLE: circular dependency (each task depends on the next): c1 -> c3 -> c2 -> c1
+WARN  W_UNCONSUMED_OUTPUT: task 'w1' outputs are consumed by nobody and not marked deliverable
+WARN  W_UNCONSUMED_OUTPUT: task 'w2' outputs are consumed by nobody and not marked deliverable
+WARN  W_UNCONSUMED_OUTPUT: task 'g1' outputs are consumed by nobody and not marked deliverable
+WARN  W_UNCONSUMED_OUTPUT: task 'l1' outputs are consumed by nobody and not marked deliverable
+WARN  W_UNCONSUMED_OUTPUT: task 'l2' outputs are consumed by nobody and not marked deliverable
+ERROR E_WRITE_CONFLICT: 'w1' and 'w2' can run concurrently and both write src/ / src/core.py (writes and outputs both count)
+ERROR E_LOCK_ORDER: inconsistent lock acquisition order over ['db', 'repo'] between unordered tasks ['l1', 'l2']: deadlock possible; impose one global acquisition order
+ERROR E_SELF_APPROVAL: 'rev_s' and 'impl_s' use the same agent 'X': self-approval
+WARN  W_UNVERIFIED: task 'c1' changes state but no reviewer/verifier task verifies it
+WARN  W_UNVERIFIED: task 'c2' changes state but no reviewer/verifier task verifies it
+WARN  W_UNVERIFIED: task 'c3' changes state but no reviewer/verifier task verifies it
+WARN  W_UNVERIFIED: task 'w1' changes state but no reviewer/verifier task verifies it
+WARN  W_UNVERIFIED: task 'w2' changes state but no reviewer/verifier task verifies it
+WARN  W_UNVERIFIED: task 'g1' changes state but no reviewer/verifier task verifies it
+WARN  W_UNVERIFIED: task 'l1' changes state but no reviewer/verifier task verifies it
+WARN  W_UNVERIFIED: task 'l2' changes state but no reviewer/verifier task verifies it
+ERROR E_UNVERIFIED: task 'deploy' changes state but no reviewer/verifier task verifies it
+ERROR E_NO_APPROVAL_GATE: irreversible task 'deploy' has no direct human-approval dependency
+ERROR E_RETRY_NONIDEMPOTENT: task 'deploy' retries 2x but is not idempotent: a retry can repeat a side effect
+RESULT: 8 error(s), 13 warning(s)
+exit=1

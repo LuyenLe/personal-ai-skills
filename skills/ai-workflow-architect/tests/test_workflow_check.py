@@ -164,8 +164,12 @@ class Plan(unittest.TestCase):
     def test_unknown_durations_not_invented(self):
         t = [T("a", est_minutes=5), T("b", depends_on=["a"])]
         p = wc.plan(wc.Graph({"tasks": t}))
-        self.assertEqual(p["critical_path_length"], 2)
-        self.assertIn("UNKNOWN", p["length_unit"])
+        self.assertEqual(p["critical_path_length"], 5)  # known minutes only: a LOWER BOUND
+        self.assertIn("LOWER BOUND", p["length_unit"])
+        self.assertEqual(p["unknown_duration"], ["b"])
+        p2 = wc.plan(wc.Graph({"tasks": [T("a"), T("b", depends_on=["a"])]}))
+        self.assertEqual(p2["critical_path_length"], 2)
+        self.assertIn("UNKNOWN", p2["length_unit"])
 
     def test_cycle_gives_no_plan(self):
         t = [T("a", depends_on=["b"]), T("b", depends_on=["a"])]
@@ -281,6 +285,198 @@ class CLI(unittest.TestCase):
     def test_resume_bad_timestamp(self):
         r = self.run_cli({"tasks": good()}, "resume", "--now", "not-a-time")
         self.assertEqual(r.returncode, 2)
+
+
+def findings(tasks, code, **extra):
+    data = {"tasks": tasks}
+    data.update(extra)
+    return [f for f in wc.check(wc.Graph(data)) if f["code"] == code]
+
+
+class ReviewRound1(unittest.TestCase):
+    """Regression tests for independent review findings R-02..R-11, R-15, R-17 (reports/skill-reviews/03-...)."""
+
+    def deploy(self, **kw):
+        base = [T("impl", agent="a", writes=["src/"]),
+                T("rev", "reviewer", agent="b", depends_on=["impl"], verifies=["impl"], inputs=["o_impl"]),
+                T("gate", "human", depends_on=["rev"], inputs=[], outputs=[]),
+                T("dep", agent="c", depends_on=["gate"], irreversible=True, writes=["prod/"], inputs=["ext:x"])]
+        base[3].update(kw)
+        return base
+
+    def test_R02_verifier_with_writes_is_error(self):
+        t = [T("w", "verifier", agent="v", writes=["prod/"], irreversible=True)]
+        self.assertTrue(findings(t, "E_VERIFIER_WRITES"))
+
+    def test_R03_gate_needs_prior_verifier(self):
+        t = [T("gate", "human", inputs=[], outputs=[]),
+             T("dep", depends_on=["gate"], irreversible=True, writes=["prod/"], agent="c"),
+             T("ver", "verifier", depends_on=["dep"], verifies=["dep"], agent="d")]
+        self.assertTrue(findings(t, "E_GATE_WITHOUT_EVIDENCE"))
+        self.assertFalse(findings(self.deploy(), "E_GATE_WITHOUT_EVIDENCE"))
+
+    def test_R03_deploy_chain_fully_verified_is_clean_of_errors(self):
+        t = self.deploy()
+        t.append(T("ver2", "verifier", agent="d", depends_on=["dep"], verifies=["dep"]))
+        c = codes(t)
+        self.assertFalse([x for x in c if x.startswith("E_")], c)
+
+    def test_R04_path_aliases_conflict(self):
+        pairs = [("./a/../b", "b"), ("a//b", "a/b"), ("a/./b", "a/b"), ("/a/b", "a/b"), ("Src/x", "src/x"),
+                 ("src/*.py", "src/x.py"), ("**/*.md", "docs/a.md"), ("a/*/b", "a/c/b"), ("file:///a", "a")]
+        for x, y in pairs:
+            t = [T("p", writes=[x], outputs=["op"]), T("q", writes=[y], outputs=["oq"])]
+            self.assertTrue(findings(t, "E_WRITE_CONFLICT"), (x, y))
+        t = [T("p", writes=["a/b"]), T("q", writes=["a/c"])]
+        self.assertFalse(findings(t, "E_WRITE_CONFLICT"))
+
+    def test_R04_duplicate_outputs_count_as_writes(self):
+        t = [T("p", outputs=["./r.md"]), T("q", outputs=["r.md"])]
+        self.assertTrue(findings(t, "E_WRITE_CONFLICT"))
+        self.assertTrue(findings(t, "W_DUP_OUTPUT"))
+        t = [T("p", outputs=["r.md"]), T("q", depends_on=["p"], outputs=["r.md"])]
+        self.assertFalse(findings(t, "E_WRITE_CONFLICT"))
+
+    def test_R11_shared_lock_serialises_writers(self):
+        t = [T("p", writes=["f"], locks=["L"]), T("q", writes=["f"], locks=["L"])]
+        self.assertFalse(findings(t, "E_WRITE_CONFLICT"))
+
+    def test_R10_agent_identity_normalised(self):
+        t = [T("p", agent="A"), T("v", "verifier", agent=" a ", depends_on=["p"], verifies=["p"])]
+        self.assertTrue(findings(t, "E_SELF_APPROVAL"))
+
+    def test_R10_upstream_agent_reuse_warns(self):
+        t = [T("p", agent="A", writes=["x"]), T("q", agent="B", depends_on=["p"], writes=["y"]),
+             T("v", "verifier", agent="A", depends_on=["q"], verifies=["q"])]
+        self.assertTrue(findings(t, "W_VERIFIER_SHARES_UPSTREAM_AGENT"))
+
+    def test_R05_resume_validates_graph(self):
+        now = "2026-12-07T12:00:00+07:00"
+        r = wc.resume(wc.Graph({"tasks": [T("a", depends_on=["ghost"]), T("b", depends_on=["b"])]}), now)
+        self.assertEqual(r["ready"], [])
+        self.assertEqual(len(r["invalid"]), 2)
+        r = wc.resume(wc.Graph({"tasks": [T("a", depends_on=["b"]), T("b", depends_on=["a"])]}), now)
+        self.assertTrue(r["invalid"])
+        self.assertEqual(r["ready"], [])
+
+    def test_R09_human_done_without_approver_flagged(self):
+        now = "2026-12-07T12:00:00+07:00"
+        t = [T("g", "human", status="done"), T("d", depends_on=["g"], irreversible=True)]
+        r = wc.resume(wc.Graph({"tasks": t}), now)
+        self.assertEqual(r["ready"], ["d"])
+        self.assertTrue(r["unverified_approval"])
+        self.assertTrue(r["needs_gate_evidence"])
+        t[0].update(approved_by="owner", approved_at="2026-12-07T11:00:00+07:00")
+        self.assertFalse(wc.resume(wc.Graph({"tasks": t}), now)["unverified_approval"])
+
+    def test_R15_transitive_ordering_needed(self):
+        t = [T("a", writes=["f"]), T("b", depends_on=["a"]), T("c", depends_on=["b"], writes=["f"])]
+        self.assertFalse(findings(t, "E_WRITE_CONFLICT"))
+
+    def test_R15_three_lock_cycle(self):
+        t = [T("a", locks=["x", "y"]), T("b", locks=["y", "z"]), T("c", locks=["z", "x"])]
+        self.assertTrue(findings(t, "E_LOCK_ORDER"))
+
+    def test_R15_human_gate_must_be_direct_dependency(self):
+        t = [T("g", "human"), T("m", depends_on=["g"]), T("d", depends_on=["m"], irreversible=True)]
+        self.assertTrue(findings(t, "E_NO_APPROVAL_GATE"))
+
+    def test_R15_human_tasks_not_in_cost(self):
+        t = [T("h", "human", est_input_tokens=999, est_output_tokens=999), T("a", est_input_tokens=10, est_output_tokens=5)]
+        self.assertEqual(wc.cost(wc.Graph({"tasks": t}))["expected_tokens"], 15)
+
+    def test_R15_stale_boundary_and_naive_timestamp(self):
+        t = [T("a", status="running", timeout_min=30, started_at="2026-12-07T10:00:00")]
+        self.assertEqual(wc.resume(wc.Graph({"tasks": t}), "2026-12-07T10:30:00Z")["stale_running"], [])
+        self.assertEqual(wc.resume(wc.Graph({"tasks": t}), "2026-12-07T10:30:01Z")["stale_running"], ["a"])
+        self.assertEqual(wc.resume(wc.Graph({"tasks": t}), "2026-12-07T17:31:00+07:00")["stale_running"], ["a"])
+
+    def test_R15_retry_boundary(self):
+        mk = lambda att: [T("a", status="failed", attempts=att, retries=2, idempotent=True)]
+        self.assertEqual(wc.resume(wc.Graph({"tasks": mk(2)}), "2026-12-07T10:00:00Z")["retry"], ["a"])
+        self.assertEqual(wc.resume(wc.Graph({"tasks": mk(3)}), "2026-12-07T10:00:00Z")["escalate"], ["a"])
+
+    def test_R15_parallel_limit_boundary(self):
+        t = [T("a"), T("b")]
+        self.assertFalse(findings(t, "W_PARALLEL_LIMIT", max_parallel=2))
+        self.assertTrue(findings(t, "W_PARALLEL_LIMIT", max_parallel=1))
+
+    def test_R15_missing_verifies_target(self):
+        t = [T("a"), T("v", "verifier", agent="v", depends_on=["a"], verifies=["ghost"])]
+        self.assertTrue(findings(t, "E_MISSING_VERIFIES"))
+
+    def test_R08_budget_flags(self):
+        t = [T("a", model="m", est_input_tokens=1000000, est_output_tokens=0, retries=0),
+             T("b", est_input_tokens=1, est_output_tokens=1)]
+        pr = {"m": {"input_per_mtok": 1.0, "output_per_mtok": 1.0}}
+        o = wc.cost(wc.Graph({"tasks": t, "prices": pr}), budget_money=0.5)
+        self.assertTrue(any("already exceeds" in x for x in o["flags"]))
+        self.assertTrue(any("NOT confirmed" in x for x in o["flags"]))
+        o = wc.cost(wc.Graph({"tasks": t[:1], "prices": pr}), budget_money=5)
+        self.assertFalse(o["flags"])
+
+    def test_R17_plan_lower_bound_with_human_gate(self):
+        t = [T("a", est_minutes=10), T("g", "human", depends_on=["a"]), T("b", depends_on=["g"], est_minutes=20)]
+        p = wc.plan(wc.Graph({"tasks": t}))
+        self.assertEqual(p["critical_path_length"], 30)
+        self.assertEqual(p["unknown_duration"], ["g"])
+
+
+class Malformed(CLI):
+    """R-07/R-08: malformed input must exit 2 with a message, never a traceback or exit 1."""
+
+    CASES = [
+        {"tasks": [{"id": "a", "role": ["x"]}]},
+        {"tasks": [{"id": "a", "status": ["x"]}]},
+        {"tasks": [{"id": "a", "model": ["x"]}]},
+        {"tasks": [{"id": "a", "est_input_tokens": -5}]},
+        {"tasks": [{"id": "a", "est_input_tokens": True}]},
+        {"tasks": [{"id": "a", "retries": "3"}]},
+        {"tasks": [{"id": "a", "retries": -1}]},
+        {"tasks": [{"id": "a", "retries": 2.5}]},
+        {"tasks": [{"id": "a", "timeout_min": "30"}]},
+        {"tasks": [{"id": "a", "attempts": None, "started_at": 12345}]},
+        {"tasks": [{"id": "a", "depends_on": "b"}]},
+        {"tasks": [{"id": "a", "idempotent": "yes"}]},
+        {"tasks": [{"id": "a"}], "prices": []},
+        {"tasks": [{"id": "a"}], "prices": {"m": 1}},
+        {"tasks": [{"id": "a"}], "prices": {"m": {"input_per_mtok": "1"}}},
+        {"tasks": [{"id": "a"}], "max_parallel": 0},
+        {"tasks": []},
+    ]
+
+    def test_all_malformed_exit_2_without_traceback(self):
+        for data in self.CASES:
+            for cmd in ("check", "plan", "cost"):
+                r = self.run_cli(data, cmd)
+                self.assertEqual(r.returncode, 2, (data, cmd, r.stdout, r.stderr))
+                self.assertNotIn("Traceback", r.stderr)
+
+    def test_non_utf8_and_nan_input(self):
+        for raw in (b"\xff\xfe\x00", b'{"tasks":[{"id":"a","est_minutes":NaN}]}', b'{"tasks":[{"id":"a","est_minutes":Infinity}]}'):
+            with tempfile.NamedTemporaryFile("wb", suffix=".json", delete=False) as fh:
+                fh.write(raw)
+            try:
+                r = subprocess.run([sys.executable, SCRIPT, "check", fh.name], capture_output=True, text=True)
+            finally:
+                os.unlink(fh.name)
+            self.assertEqual(r.returncode, 2, raw)
+            self.assertNotIn("Traceback", r.stderr)
+
+    def test_bad_budget_values(self):
+        for v in ("nan", "-1", "inf"):
+            r = self.run_cli({"tasks": good()}, "cost", "--budget-money", v)
+            self.assertEqual(r.returncode, 2, v)
+
+    def test_resume_cli_exit_1_on_invalid_graph(self):
+        r = self.run_cli({"tasks": [T("a", depends_on=["ghost"])]}, "resume", "--now", "2026-12-07T12:00:00Z")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("ghost", r.stdout)
+
+    def test_scale_does_not_hang(self):
+        data = {"tasks": [T(f"t{i}", writes=[f"d{i}/"]) for i in range(600)]}
+        r = self.run_cli(data, "check")
+        self.assertIn(r.returncode, (0, 1))
 
 
 if __name__ == "__main__":

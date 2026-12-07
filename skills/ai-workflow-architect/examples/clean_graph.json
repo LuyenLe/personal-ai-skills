@@ -1,0 +1,122 @@
+{
+ "currency": "USD",
+ "max_parallel": 3,
+ "tasks": [
+  {
+   "id": "res",
+   "title": "Collect sources",
+   "role": "researcher",
+   "agent": "agent-r",
+   "depends_on": [],
+   "inputs": [
+    "ext:brief"
+   ],
+   "outputs": [
+    "findings.md"
+   ],
+   "timeout_min": 20,
+   "retries": 1,
+   "idempotent": true,
+   "est_minutes": 15
+  },
+  {
+   "id": "impl",
+   "title": "Draft report",
+   "role": "implementer",
+   "agent": "agent-i",
+   "depends_on": [
+    "res"
+   ],
+   "inputs": [
+    "findings.md"
+   ],
+   "outputs": [
+    "report.md"
+   ],
+   "writes": [
+    "work/impl/"
+   ],
+   "timeout_min": 30,
+   "retries": 1,
+   "idempotent": true,
+   "est_minutes": 25
+  },
+  {
+   "id": "rev",
+   "title": "Independent review",
+   "role": "reviewer",
+   "agent": "agent-v",
+   "depends_on": [
+    "impl"
+   ],
+   "inputs": [
+    "report.md"
+   ],
+   "outputs": [
+    "review.md"
+   ],
+   "verifies": [
+    "impl"
+   ],
+   "deliverable": true,
+   "timeout_min": 15,
+   "retries": 1,
+   "idempotent": true,
+   "est_minutes": 10
+  },
+  {
+   "id": "gate",
+   "title": "Owner approves publication",
+   "role": "human",
+   "depends_on": [
+    "rev"
+   ],
+   "inputs": [],
+   "outputs": []
+  },
+  {
+   "id": "pub",
+   "title": "Publish",
+   "role": "implementer",
+   "agent": "agent-p",
+   "depends_on": [
+    "gate"
+   ],
+   "inputs": [
+    "ext:approval"
+   ],
+   "outputs": [
+    "published.txt"
+   ],
+   "writes": [
+    "site/"
+   ],
+   "irreversible": true,
+   "timeout_min": 10,
+   "retries": 0,
+   "idempotent": false,
+   "deliverable": true
+  },
+  {
+   "id": "ver",
+   "title": "Post-publish check",
+   "role": "verifier",
+   "agent": "agent-v2",
+   "depends_on": [
+    "pub"
+   ],
+   "inputs": [
+    "published.txt"
+   ],
+   "outputs": [
+    "check.md"
+   ],
+   "verifies": [
+    "pub"
+   ],
+   "deliverable": true,
+   "timeout_min": 10,
+   "retries": 0
+  }
+ ]
+}

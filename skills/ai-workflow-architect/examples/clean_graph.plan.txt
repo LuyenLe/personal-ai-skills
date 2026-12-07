@@ -1,0 +1,35 @@
+{
+  "waves": [
+    [
+      "res"
+    ],
+    [
+      "impl"
+    ],
+    [
+      "rev"
+    ],
+    [
+      "gate"
+    ],
+    [
+      "pub"
+    ],
+    [
+      "ver"
+    ]
+  ],
+  "max_width": 1,
+  "critical_path": [
+    "res",
+    "impl",
+    "rev"
+  ],
+  "critical_path_length": 50,
+  "length_unit": "minutes, LOWER BOUND: est_minutes missing on 3 task(s) counted as 0 (e.g. human approvals); max_parallel not applied",
+  "unknown_duration": [
+    "gate",
+    "pub",
+    "ver"
+  ]
+}

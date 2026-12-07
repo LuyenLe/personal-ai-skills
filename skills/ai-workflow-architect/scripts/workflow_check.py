@@ -13,6 +13,8 @@ reported as UNKNOWN and excluded, never defaulted silently.
 """
 import argparse
 import json
+import math
+import posixpath
 import sys
 from datetime import datetime, timezone
 
@@ -20,20 +22,79 @@ ROLES = {"orchestrator", "researcher", "implementer", "reviewer", "verifier", "h
 STATUSES = {"pending", "running", "done", "failed", "blocked"}
 
 
+LIST_FIELDS = ("depends_on", "inputs", "outputs", "reads", "writes", "locks", "verifies")
+STR_FIELDS = ("role", "agent", "model", "status", "title", "started_at", "finished_at")
+NUM_FIELDS = ("est_minutes", "timeout_min", "est_input_tokens", "est_output_tokens")
+INT_FIELDS = ("retries", "attempts")
+
+
+def _bad(msg):
+    print(f"ERROR: {msg}", file=sys.stderr)
+    sys.exit(2)
+
+
+def _num_ok(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0
+
+
+def _reject_const(name):
+    raise ValueError(f"non-finite number {name} is not allowed")
+
+
+def validate_types(data):
+    """Reject wrong-typed fields with exit 2 (instead of a traceback or silent misuse)."""
+    for k in ("max_parallel",):
+        v = data.get(k)
+        if v is not None and (not isinstance(v, int) or isinstance(v, bool) or v < 1):
+            _bad(f"'{k}' must be a positive integer")
+    pr = data.get("prices")
+    if pr is not None:
+        if not isinstance(pr, dict):
+            _bad("'prices' must be an object {model: {input_per_mtok, output_per_mtok}}")
+        for m, p in pr.items():
+            if not isinstance(p, dict):
+                _bad(f"prices['{m}'] must be an object")
+            for k in ("input_per_mtok", "output_per_mtok"):
+                if k in p and not _num_ok(p[k]):
+                    _bad(f"prices['{m}'].{k} must be a finite number >= 0")
+    for t in data["tasks"]:
+        i = t["id"]
+        for k in LIST_FIELDS:
+            v = t.get(k)
+            if v is not None and (not isinstance(v, list) or not all(isinstance(x, str) for x in v)):
+                _bad(f"task '{i}': '{k}' must be a list of strings")
+        for k in STR_FIELDS:
+            v = t.get(k)
+            if v is not None and not isinstance(v, str):
+                _bad(f"task '{i}': '{k}' must be a string")
+        for k in NUM_FIELDS:
+            v = t.get(k)
+            if v is not None and not _num_ok(v):
+                _bad(f"task '{i}': '{k}' must be a finite number >= 0")
+        for k in INT_FIELDS:
+            v = t.get(k)
+            if v is not None and (not isinstance(v, int) or isinstance(v, bool) or v < 0):
+                _bad(f"task '{i}': '{k}' must be an integer >= 0")
+        for k in ("idempotent", "irreversible", "deliverable"):
+            v = t.get(k)
+            if v is not None and not isinstance(v, bool):
+                _bad(f"task '{i}': '{k}' must be true or false")
+
+
 def load(path):
     try:
         with open(path, encoding="utf-8") as fh:
-            data = json.load(fh)
-    except (OSError, json.JSONDecodeError) as exc:
-        print(f"ERROR: cannot read {path}: {exc}", file=sys.stderr)
-        sys.exit(2)
+            data = json.load(fh, parse_constant=_reject_const)
+    except (OSError, ValueError) as exc:  # JSONDecodeError and UnicodeDecodeError are ValueErrors
+        _bad(f"cannot read {path}: {exc}")
     if not isinstance(data, dict) or not isinstance(data.get("tasks"), list):
-        print("ERROR: top level must be an object with a 'tasks' list", file=sys.stderr)
-        sys.exit(2)
+        _bad("top level must be an object with a 'tasks' list")
+    if not data["tasks"]:
+        _bad("'tasks' is empty: nothing to check")
     for i, t in enumerate(data["tasks"]):
         if not isinstance(t, dict) or not isinstance(t.get("id"), str) or not t["id"]:
-            print(f"ERROR: task #{i} has no string 'id'", file=sys.stderr)
-            sys.exit(2)
+            _bad(f"task #{i} has no string 'id'")
+    validate_types(data)
     return data
 
 
@@ -42,15 +103,24 @@ def lst(t, key):
     return [x for x in v if isinstance(x, str)] if isinstance(v, list) else []
 
 
+GLOB = set("*?[")
+
+
 def norm_path(p):
+    """Canonical form for conflict detection. Deliberately conservative: case-folded,
+    absolute/relative and ./.. aliases collapsed, and a glob truncates the path at its
+    first glob segment (so `src/*.py` is treated as the directory `src`)."""
     p = p.strip().replace("\\", "/")
-    for suf in ("/**", "/*"):
-        if p.endswith(suf):
-            p = p[: -len(suf)]
-    p = p.rstrip("/")
-    if p.startswith("./"):
-        p = p[2:]
-    return "" if p in ("", ".", "*", "**") else p
+    if p.startswith("file://"):
+        p = p[len("file://"):]
+    p = posixpath.normpath(p) if p else ""
+    segs = []
+    for seg in p.split("/"):
+        if seg and any(c in GLOB for c in seg):
+            break
+        segs.append(seg)
+    p = "/".join(x for x in segs if x not in ("", "."))
+    return p.casefold()
 
 
 def overlap(a, b):
@@ -192,7 +262,10 @@ def check(g, max_retries=3):
     for i in ids:
         for o in lst(g.tasks[i], "outputs"):
             producers.setdefault(o, []).append(i)
+    by_norm = {}
     for o, ps in producers.items():
+        by_norm.setdefault(norm_path(o) or o, []).extend(p_ for p_ in ps if p_ not in by_norm.get(norm_path(o) or o, []))
+    for o, ps in by_norm.items():
         if len(ps) > 1:
             f.append(F("WARN", "W_DUP_OUTPUT", f"artifact '{o}' is produced by {ps}: duplicate work or overwrite", ps))
     consumed = set()
@@ -223,14 +296,24 @@ def check(g, max_retries=3):
             if g.ordered(a, b):
                 continue
             ta, tb = g.tasks[a], g.tasks[b]
-            ww = [(x, y) for x in lst(ta, "writes") for y in lst(tb, "writes") if overlap(x, y)]
+            wa, wb = lst(ta, "writes") + lst(ta, "outputs"), lst(tb, "writes") + lst(tb, "outputs")
+            serial = bool(set(lst(ta, "locks")) & set(lst(tb, "locks")))  # a shared lock serialises them
+            ww = [(x, y) for x in wa for y in wb if overlap(x, y)]
+            if ww and not serial:
+                f.append(F("ERROR", "E_WRITE_CONFLICT", f"'{a}' and '{b}' can run concurrently and both write {ww[0][0]} / {ww[0][1]} (writes and outputs both count)", [a, b]))
+                continue
             if ww:
-                f.append(F("ERROR", "E_WRITE_CONFLICT", f"'{a}' and '{b}' can run concurrently and both write {ww[0][0]} / {ww[0][1]}", [a, b]))
                 continue
             rw = [(x, y) for x in lst(ta, "writes") for y in lst(tb, "reads") if overlap(x, y)] + \
                  [(x, y) for x in lst(tb, "writes") for y in lst(ta, "reads") if overlap(x, y)]
             if rw:
                 f.append(F("WARN", "W_READ_WRITE_RACE", f"'{a}' and '{b}' are unordered and one reads what the other writes ({rw[0][0]} / {rw[0][1]})", [a, b]))
+    for i in ids:
+        ls = lst(g.tasks[i], "locks")
+        if len(ls) != len(set(ls)):
+            f.append(F("WARN", "W_DUP_LOCK", f"task '{i}' lists the same lock twice", [i]))
+        if ls and any(g.tasks[d].get("role") == "human" for d in g.deps[i]):
+            f.append(F("WARN", "W_LOCK_HELD_AT_GATE", f"task '{i}' holds lock(s) {ls} and depends on a human gate: acquire locks only after approval to avoid hold-and-wait", [i]))
     # lock order (potential deadlock)
     edges = {}
     for i in ids:
@@ -259,11 +342,16 @@ def check(g, max_retries=3):
         locks = sorted({n for e, _ in cyc_edges for n in e})
         f.append(F("ERROR", "E_LOCK_ORDER", f"inconsistent lock acquisition order over {locks} between unordered tasks {involved}: deadlock possible; impose one global acquisition order", involved))
     # independence of verification
+    def ident(x):
+        return (x or "").strip().casefold()
+
     verified = set()
     for i in ids:
         t = g.tasks[i]
         if t.get("role") not in ("reviewer", "verifier"):
             continue
+        if lst(t, "writes") or t.get("irreversible"):
+            f.append(F("ERROR", "E_VERIFIER_WRITES", f"{t['role']} '{i}' declares writes/irreversible: a verifier must be read-only (relabelling a state-changing task as verifier hides it)", [i]))
         targets = lst(t, "verifies")
         if not targets:
             f.append(F("WARN", "W_VERIFIER_NO_TARGET", f"'{i}' is a {t['role']} but verifies nothing", [i]))
@@ -274,23 +362,32 @@ def check(g, max_retries=3):
             verified.add(v)
             if v not in g.ancestors(i):
                 f.append(F("ERROR", "E_VERIFY_NOT_DOWNSTREAM", f"'{i}' verifies '{v}' but does not depend on it", [i, v]))
-            ai, av = t.get("agent"), g.tasks[v].get("agent")
+            ai, av = ident(t.get("agent")), ident(g.tasks[v].get("agent"))
             if not ai or not av:
                 f.append(F("WARN", "W_AGENT_UNKNOWN", f"independence of '{i}' from '{v}' cannot be shown: 'agent' missing", [i, v]))
             elif ai == av:
-                f.append(F("ERROR", "E_SELF_APPROVAL", f"'{i}' and '{v}' use the same agent '{ai}': self-approval", [i, v]))
+                f.append(F("ERROR", "E_SELF_APPROVAL", f"'{i}' and '{v}' use the same agent '{t.get('agent')}': self-approval", [i, v]))
+            else:
+                up = [u for u in g.ancestors(v) if ident(g.tasks[u].get("agent")) == ai
+                      and (g.tasks[u].get("role") == "implementer" or lst(g.tasks[u], "writes"))]
+                if up:
+                    f.append(F("WARN", "W_VERIFIER_SHARES_UPSTREAM_AGENT", f"'{i}' uses agent '{t.get('agent')}' that also produced upstream work {sorted(up)} feeding '{v}': independence is partial", [i, v] + sorted(up)))
     for i in ids:
         t = g.tasks[i]
-        if (t.get("role") == "implementer" or lst(t, "writes")) and t.get("role") not in ("reviewer", "verifier") and i not in verified:
+        if (t.get("role") == "implementer" or lst(t, "writes") or t.get("irreversible")) \
+                and t.get("role") not in ("reviewer", "verifier") and i not in verified:
             sev = "ERROR" if t.get("irreversible") else "WARN"
             f.append(F(sev, "E_UNVERIFIED" if sev == "ERROR" else "W_UNVERIFIED", f"task '{i}' changes state but no reviewer/verifier task verifies it", [i]))
     # human gates
+    reviewers = [i for i in ids if g.tasks[i].get("role") in ("reviewer", "verifier")]
     for i in ids:
         t = g.tasks[i]
-        if t.get("irreversible"):
+        if t.get("irreversible") and t.get("role") not in ("reviewer", "verifier"):
             gates = [d for d in g.deps[i] if g.tasks[d].get("role") == "human"]
             if not gates:
                 f.append(F("ERROR", "E_NO_APPROVAL_GATE", f"irreversible task '{i}' has no direct human-approval dependency", [i]))
+            elif not any(r in g.ancestors(gt) for gt in gates for r in reviewers):
+                f.append(F("ERROR", "E_GATE_WITHOUT_EVIDENCE", f"irreversible task '{i}': no reviewer/verifier task precedes its human gate {gates}, so the approver gets no independent evidence", [i] + gates))
     # retries, timeouts, idempotency
     for i in ids:
         t = g.tasks[i]
@@ -323,8 +420,11 @@ def plan(g):
     if w is None:
         return {"error": "graph has a cycle; no plan", "cycles": g.cycles}
     dur = {i: g.tasks[i].get("est_minutes") for i in g.tasks}
-    known = all(isinstance(v, (int, float)) for v in dur.values())
-    weight = {i: (dur[i] if known else 1) for i in g.tasks}
+    missing = sorted(i for i, v in dur.items() if not isinstance(v, (int, float)))
+    known = not missing
+    any_known = len(missing) < len(dur)
+    # with partial data: sum the known minutes only (a LOWER BOUND); with none: count tasks
+    weight = {i: (dur[i] if isinstance(dur[i], (int, float)) else (0 if any_known else 1)) for i in g.tasks}
     best, prev = {}, {}
     for wave in w:
         for v in wave:
@@ -337,7 +437,10 @@ def plan(g):
         path.append(cur); cur = prev[cur]
     return {"waves": w, "max_width": max(len(x) for x in w),
             "critical_path": path[::-1], "critical_path_length": best[end],
-            "length_unit": "minutes" if known else "tasks (est_minutes missing on some tasks: duration UNKNOWN)"}
+            "length_unit": "minutes" if known else (
+                f"minutes, LOWER BOUND: est_minutes missing on {len(missing)} task(s) counted as 0 (e.g. human approvals); max_parallel not applied"
+                if any_known else "tasks (est_minutes missing on all tasks: duration UNKNOWN)"),
+            "unknown_duration": missing}
 
 
 def parse_ts(s):
@@ -347,7 +450,17 @@ def parse_ts(s):
 
 def resume(g, now):
     now = parse_ts(now)
-    res = {"ready": [], "redo": [], "stale_running": [], "retry": [], "escalate": [], "waiting": [], "unknown": []}
+    res = {"invalid": [], "ready": [], "redo": [], "stale_running": [], "retry": [], "escalate": [], "waiting": [], "unknown": [],
+           "unverified_approval": [], "needs_gate_evidence": []}
+    bad = set()
+    for d in g.dups:
+        res["invalid"].append(f"{d}: duplicate task id")
+    for i, d in g.missing:
+        res["invalid"].append(f"{i}: depends on unknown task '{d}'"); bad.add(i)
+    for i in g.selfdep:
+        res["invalid"].append(f"{i}: depends on itself"); bad.add(i)
+    for c in g.cycles:
+        res["invalid"].append("cycle: " + " -> ".join(c)); bad.update(c)
     st = {i: (t.get("status") or "pending") for i, t in g.tasks.items()}
     for i, s in st.items():
         if s not in STATUSES:
@@ -372,6 +485,10 @@ def resume(g, now):
     eff = {i: ("redo" if i in redo else st[i]) for i in g.tasks}
     for i, t in g.tasks.items():
         s = eff[i]
+        if i in bad and s in ("pending", "redo"):
+            continue  # structurally invalid: never reported as ready
+        if t.get("role") == "human" and s == "done" and not (t.get("approved_by") and t.get("approved_at")):
+            res["unverified_approval"].append(f"{i}: human task marked done without approved_by/approved_at; the state file alone is not approval evidence")
         if s == "running":
             to, sa = t.get("timeout_min"), t.get("started_at")
             if to is None or not sa:
@@ -379,7 +496,8 @@ def resume(g, now):
             elif (now - parse_ts(sa)).total_seconds() / 60 > to:
                 res["stale_running"].append(i)
         elif s == "failed":
-            att, r = t.get("attempts", 1), t.get("retries", 0)
+            att = t.get("attempts") if t.get("attempts") is not None else 1
+            r = t.get("retries") if t.get("retries") is not None else 0
             if att <= r and t.get("idempotent") is True:
                 res["retry"].append(i)
             else:
@@ -387,17 +505,22 @@ def resume(g, now):
         elif s in ("pending", "redo"):
             if all(eff[d] == "done" for d in g.deps[i]):
                 res["ready"].append(i)
+                if t.get("irreversible"):
+                    res["needs_gate_evidence"].append(f"{i}: irreversible and ready; confirm the human gate has recorded approver and time before starting")
             else:
                 res["waiting"].append(i)
         elif s == "blocked":
             res["escalate"].append(i)
     for k in res:
-        res[k] = sorted(res[k]) if k != "unknown" else res[k]
+        res[k] = sorted(res[k]) if k not in ("unknown", "invalid", "unverified_approval", "needs_gate_evidence") else res[k]
     return res
 
 
 def cost(g, budget_money=None, budget_tokens=None):
     prices = g.data.get("prices") or {}
+    for nm, v in (("--budget-money", budget_money), ("--budget-tokens", budget_tokens)):
+        if v is not None and not _num_ok(v):
+            _bad(f"{nm} must be a finite number >= 0")
     cur = g.data.get("currency", "UNSPECIFIED")
     rows, unknown = [], []
     tot = {"in": 0, "out": 0, "money": 0.0, "wc_in": 0, "wc_out": 0, "wc_money": 0.0}
@@ -410,7 +533,7 @@ def cost(g, budget_money=None, budget_tokens=None):
         if not isinstance(ti, (int, float)) or not isinstance(to, (int, float)):
             unknown.append(f"{i}: token estimate missing")
             continue
-        mult = 1 + (t.get("retries") if isinstance(t.get("retries"), int) else 0)
+        mult = 1 + (t.get("retries") or 0)
         tot["in"] += ti; tot["out"] += to; tot["wc_in"] += ti * mult; tot["wc_out"] += to * mult
         br = by_role.setdefault(t.get("role"), 0); by_role[t.get("role")] = br + ti + to
         p = prices.get(m) if m else None
@@ -427,10 +550,20 @@ def cost(g, budget_money=None, budget_tokens=None):
            "lower_bound": bool(unknown), "tokens_by_role": by_role, "flags": []}
     if unknown:
         out["flags"].append("Totals are LOWER BOUNDS: tasks listed in 'unknown' are not included.")
-    if budget_money is not None and out["worst_case_cost_known_tasks"] > budget_money:
-        out["flags"].append(f"Worst-case cost {out['worst_case_cost_known_tasks']} exceeds money budget {budget_money}.")
-    if budget_tokens is not None and out["worst_case_tokens"] > budget_tokens:
-        out["flags"].append(f"Worst-case tokens {out['worst_case_tokens']} exceed token budget {budget_tokens}.")
+    if budget_money is not None:
+        if out["expected_cost_known_tasks"] > budget_money:
+            out["flags"].append(f"Expected cost {out['expected_cost_known_tasks']} (known tasks only) already exceeds money budget {budget_money}.")
+        elif out["worst_case_cost_known_tasks"] > budget_money:
+            out["flags"].append(f"Worst-case cost {out['worst_case_cost_known_tasks']} exceeds money budget {budget_money}.")
+        if unknown:
+            out["flags"].append(f"Money budget {budget_money} NOT confirmed: {len(unknown)} task(s) unpriced or without token estimates.")
+    if budget_tokens is not None:
+        if out["expected_tokens"] > budget_tokens:
+            out["flags"].append(f"Expected tokens {out['expected_tokens']} already exceed token budget {budget_tokens}.")
+        elif out["worst_case_tokens"] > budget_tokens:
+            out["flags"].append(f"Worst-case tokens {out['worst_case_tokens']} exceed token budget {budget_tokens}.")
+        if unknown:
+            out["flags"].append(f"Token budget {budget_tokens} NOT confirmed: {len(unknown)} task(s) without token estimates or price.")
     return out
 
 
@@ -453,6 +586,16 @@ def main(argv=None):
             p.add_argument("--budget-money", type=float)
             p.add_argument("--budget-tokens", type=int)
     a = ap.parse_args(argv)
+    try:
+        return run(a)
+    except SystemExit:
+        raise
+    except Exception as exc:  # never exit 1 (= findings) on a crash
+        print(f"ERROR: internal failure ({type(exc).__name__}: {exc}); treat the result as UNVERIFIED BY TOOL", file=sys.stderr)
+        return 2
+
+
+def run(a):
     g = Graph(load(a.file))
     if a.cmd == "check":
         fs = check(g, a.max_retries)
@@ -472,7 +615,7 @@ def main(argv=None):
             print(f"ERROR: bad timestamp: {exc}", file=sys.stderr)
             return 2
         emit(o, a.json, lambda o: "\n".join(f"{k}: {v}" for k, v in o.items()))
-        return 0
+        return 1 if o["invalid"] else 0
     o = cost(g, a.budget_money, a.budget_tokens)
     emit(o, a.json, lambda o: json.dumps(o, indent=2))
     return 0
