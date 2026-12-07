@@ -3,7 +3,7 @@
 Last updated: 2026-12-07 ~21:00 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-None (run 9 finished 2026-12-07 ~21:00 ICT). Stale-lock rule: a lock older than 50 min is treated as dead.
+Run 10 started 2026-12-07 21:12 ICT (skill 04 decision-intelligence, DESIGNING). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
