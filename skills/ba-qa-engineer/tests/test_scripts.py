@@ -451,7 +451,7 @@ class ApiRound2(unittest.TestCase):
         cats = {s_["category"] for s_ in o["scenarios"]}
         self.assertIn("contract", cats)  # $ref response dereferenced
         no_cred = [s_ for s_ in o["scenarios"] if s_["scenario"] == "No credentials"][0]
-        self.assertEqual("401", no_cred["expected"])  # 4XX range counts as documented
+        self.assertIn("NOT documented", no_cred["expected"])  # superseded by N-06: a 4XX range does NOT document 401 (basis CONFIRM)
         self.assertTrue([s_ for s_ in o["scenarios"] if s_["category"] == "headers" and "X-Tenant" in s_["scenario"]])
         self.assertTrue([s_ for s_ in o["scenarios"] if s_["category"] == "error-response" and "409" in s_["scenario"]])
         self.assertTrue([s_ for s_ in o["scenarios"] if s_["category"] == "headers" and "'Location'" in s_["scenario"]])
@@ -515,6 +515,86 @@ class TestgenRound2(unittest.TestCase):
         run("testgen.py", "decision-table", "--conditions", "A,A", "--rule", "T,T=x", code=2)
         o = run("testgen.py", "state-transitions", "--states", "A,B", "--initial", "A", "--transition", "A\u2192B:go")
         self.assertEqual(1, o["valid_transitions"])
+
+
+class Round3(unittest.TestCase):
+    """Regression tests for review round-2 findings N-01..N-04, N-07, N-17 (silent 'met' on contradictory/dirty data)."""
+    rel = Round2.rel
+    met = Round2.met
+
+    def test_n01_unrecognised_status_rows_stay_in_denominator_without_tests_file(self):
+        o = self.rel("test_id,status\nT1,PASS\nT2,Blocked-by-env\nT3,Aborted\nT4,Passed with warnings\n", crit={"min_executed_pct": 100, "min_pass_rate_of_executed_pct": 90})
+        self.assertEqual(4, o["execution"]["tests_counted"]); self.assertEqual(25.0, o["execution"]["executed_pct_of_total"])
+        self.assertIs(False, self.met(o)["min_executed_pct"]); self.assertIn("UNKNOWN", self.met(o)["min_pass_rate_of_executed_pct"])
+
+    def test_n03_conflicting_duplicates_are_order_independent_and_unknown(self):
+        reqs, tests = "req_id,priority\nR1,High\nR2,High\n", "test_id,req_ids\nT1,R1\nT2,R1\nT3,R2\nT4,R2\n"
+        crit = {"min_executed_pct": 100, "all_high_priority_reqs_verified": True, "min_verified_req_pct": 100}
+        outs = []
+        for rows in ("T1,FAIL\nT1,PASS\n", "T1,PASS\nT1,FAIL\n"):
+            o = self.rel("test_id,status\n" + rows + "T2,PASS\nT3,PASS\nT4,PASS\n", reqs=reqs, tests=tests, crit=crit)
+            outs.append(o)
+            self.assertEqual(50.0, o["requirements"]["verified_pct"])  # conflict resolves to FAIL in both orders
+            m = self.met(o)  # executed % is genuinely 100% in both orders (FAIL and PASS are both executed); verification criteria are not 'met'
+            self.assertNotIn(True, (m["all_high_priority_reqs_verified"], m["min_verified_req_pct"]))
+            self.assertTrue(any("conflicting duplicate" in f for f in o["flags"]))
+        self.assertEqual(outs[0]["requirements"], outs[1]["requirements"])
+
+    def test_n02_duplicate_requirement_ids_block_high_priority_criterion(self):
+        o = self.rel("test_id,status\nT1,FAIL\nT2,PASS\n", reqs="req_id,priority\nR1,Low\nR1,Critical\nR2,High\n", tests="test_id,req_ids\nT1,R1\nT2,R2\n",
+                     crit={"all_high_priority_reqs_verified": True})
+        self.assertIn("UNKNOWN", self.met(o)["all_high_priority_reqs_verified"]); self.assertTrue(any("duplicate requirement ids" in f for f in o["flags"]))
+
+    def test_n04_blank_and_unlisted_priorities_are_unknown_not_met(self):
+        t, x = "test_id,req_ids\nT1,R1\nT2,R2\nT3,R3\n", "test_id,status\nT1,PASS\nT2,FAIL\nT3,PASS\n"
+        o = self.rel(x, reqs="req_id,priority\nR1,P1\nR2,Must\nR3,Medium\n", tests=t, crit={"all_high_priority_reqs_verified": True, "high_priority_values": ["P1"]})
+        self.assertIn("UNKNOWN", self.met(o)["all_high_priority_reqs_verified"])
+        o = self.rel(x, reqs="req_id,priority\nR1,High\nR2,\nR3,Low\n", tests=t, crit={"all_high_priority_reqs_verified": True})
+        self.assertIn("UNKNOWN", self.met(o)["all_high_priority_reqs_verified"]); self.assertTrue(any("(blank)" in f for f in o["flags"]))
+        o = self.rel(x, reqs="req_id,priority\nR1,P1\nR2,Must\nR3,Medium\n", tests=t,
+                     crit={"all_high_priority_reqs_verified": True, "high_priority_values": ["P1", "Must"], "low_priority_values": ["Medium"]})
+        self.assertIs(False, self.met(o)["all_high_priority_reqs_verified"])  # fully classified vocabulary => evaluated
+
+    def test_n07_unmapped_severities_cannot_hide_a_proven_violation(self):
+        d = "defect_id,severity,status\nA,Critical,Open\nB,Critical (P1),Open\nC,Weird,Open\n"
+        o = self.rel("test_id,status\nT1,PASS\n", defects=d, crit={"max_open_critical": 0})
+        e = o["criteria_evaluation"]["results"][0]
+        self.assertIn("UNKNOWN", e["met"]); self.assertIn("VIOLATED", e["met"]); self.assertTrue(e["violated_on_known_rows"])
+
+    def test_n17_empty_and_duplicate_defect_files_are_flagged(self):
+        o = self.rel("test_id,status\nT1,PASS\n", defects="defect_id,severity,status\n", crit={"max_open_critical": 0})
+        self.assertIn("UNKNOWN", self.met(o)["max_open_critical"]); self.assertTrue(any("no rows" in f for f in o["flags"]))
+        o = self.rel("test_id,status\nT1,PASS\n", defects="defect_id,severity,status\nD1,Critical,Open\nD1,Critical,Closed\n")
+        self.assertTrue(any("duplicate defect ids" in f for f in o["flags"]))
+
+    def test_n08_n11_n12_testgen_silent_failure_modes(self):
+        self.assertIn("NO valid combination", run("testgen.py", "pairwise", "--params", "A=1;B=x,y", "--exclude", "A=1", code=2)["error"])
+        self.assertIn("repeats parameter", run("testgen.py", "pairwise", "--params", "A=1,2;B=x,y", "--exclude", "A=1&A=2", code=2)["error"])
+        o = run("testgen.py", "pairwise", "--params", "A=1,2;B=x,y", "--exclude", "A=2")
+        self.assertEqual(["A=2"], o["values_never_tested_due_to_exclusions"])
+        o = run("testgen.py", "decision-table", "--conditions", "A,B", "--rule", "T,T=discount=10%", "--rule", "F,*=none")
+        self.assertIn("discount=10%", o["table"][0]["actions"])
+        self.assertIn("empty action", run("testgen.py", "decision-table", "--conditions", "A", "--rule", "T=", code=2)["error"])
+        o = run("testgen.py", "state-transitions", "--states", "A,B,C,D", "--initial", "A", "--transition", "A->B:go", "--transition", "D->C:ghost")
+        self.assertEqual(["D --ghost--> C"], o["transitions_from_unreachable_states_not_covered"])
+        run("testgen.py", "state-transitions", "--states", "A,B", "--initial", "A", "--transition", "A->B:go", "--transition", "A->B:go", code=2)
+        run("testgen.py", "state-transitions", "--states", "A,B,B", "--initial", "A", "--transition", "A->B:go", code=2)
+
+    def test_n05_diff_sees_status_and_acceptance_criteria_changes_and_missing_version_bump(self):
+        old = tmp("o.csv", "req_id,text,status,acceptance_criteria,impact,version\nR1,Max 5,Approved,AC1,3,1\nR2,x,Approved,A,1,1\n")
+        new = tmp("n.csv", "req_id,text,status,acceptance_criteria,impact,version\nR1,Max 50,Dropped,AC9,5,1\nR2,x,Approved,A,1,1\n")
+        o = run("rtm_check.py", "diff", "--old", old, "--new", new, "--tests", tmp("t.csv", "test_id,req_ids\nT1,R1\n"))
+        self.assertEqual({"text", "status", "acceptance_criteria", "impact"}, set(o["changed"]["R1"]))
+        self.assertEqual(["R1"], o["changed_without_version_bump"]); self.assertEqual({"T1": ["R1"]}, o["suspect_tests"]); self.assertNotIn("R2", o["changed"])
+
+    def test_n06_documented_4xx_range_does_not_document_401_415_429(self):
+        spec = {"openapi": "3.0.3", "info": {"title": "t", "version": "1"}, "security": [{"b": []}],
+                "paths": {"/a": {"get": {"responses": {"200": {"description": "ok"}, "4XX": {"description": "c"}}}}}}
+        o = run("api_scenarios.py", tmp("s.json", json.dumps(spec)))
+        authn = [s for s in o["scenarios"] if s["category"] == "authn"]
+        self.assertTrue(authn and all(s.get("basis") != "SPEC" for s in authn))
+        self.assertFalse(any(s["category"] == "rate-limit" for s in o["scenarios"]))
+        self.assertTrue(any("rate limit not documented" in g["gap"] for g in o["gaps"])); self.assertTrue(any("401" in g["gap"] for g in o["gaps"]))
 
 
 if __name__ == "__main__":

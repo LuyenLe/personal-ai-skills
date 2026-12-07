@@ -102,6 +102,8 @@ def parse_exclusions(items, params):
             k, v = [x.strip() for x in part.split("=", 1)]
             if k not in names or v not in names[k]:
                 die(f"exclusion '{it}' references unknown parameter/value {k}={v}")
+            if k in d:
+                die(f"exclusion '{it}' repeats parameter {k}: use one value per parameter (add a second --exclude for the other value)")
             d[k] = v
         ex.append(d)
     return ex
@@ -166,8 +168,12 @@ def cmd_pairwise(a):
     # verification recomputed from the raw tests only (does not reuse generator state)
     got = {(i, c[i], j, c[j]) for c in tests for i, j in itertools.combinations(range(k), 2)}
     bad_rows = [c for c in tests if any(all(c[names.index(n)] == v for n, v in e.items()) for e in ex)]
+    if not tests:
+        die("the exclusions leave NO valid combination: nothing to test (check --exclude)")
+    never = sorted(f"{n}={v}" for i, (n, vals) in enumerate(params) for v in vals if not any(c[i] == v for c in tests))
     ok = feasible <= got and not bad_rows
     print(json.dumps({
+        "values_never_tested_due_to_exclusions": never,
         "parameters": {n: v for n, v in params}, "exclusions": ex,
         "exhaustive_combinations": total, "generated_tests": len(tests),
         "required_pairs": len(feasible), "covered_pairs": len(feasible & got), "infeasible_pairs_due_to_exclusions": len(infeasible),
@@ -192,7 +198,9 @@ def cmd_dt(a):
     for r in a.rule:
         if "=" not in r:
             die(f"bad rule '{r}' (use T,F,-=action)")
-        lhs, act = r.rsplit("=", 1)
+        lhs, act = r.split("=", 1)  # first '=' separates the pattern; the action may itself contain '='
+        if not act.strip():
+            die(f"rule '{r}' has an empty action: an undefined outcome is a gap, not a rule")
         pat = ["-" if x.strip() == "*" else x.strip().upper() for x in lhs.split(",")]
         if len(pat) != n or any(x not in ("T", "F", "-") for x in pat):
             die(f"rule '{r}': need {n} entries of T/F/* ")
@@ -231,6 +239,10 @@ def cmd_st(a):
         if s not in states or d not in states:
             die(f"transition '{t}' uses unknown state")
         trans.append((s, ev.strip(), d))
+    if len(set(states)) != len(states):
+        die("duplicate state names in --states")
+    if len(set(trans)) != len(trans):
+        die("duplicate --transition entries")
     events = sorted({e for _, e, _ in trans})
     defined = {}
     for s, e, d in trans:
@@ -273,9 +285,10 @@ def cmd_st(a):
         "terminal_states_with_outgoing": [s for s in terminal if adj.get(s)],
         "nondeterministic_transitions": nondet,
         "valid_transitions": len(trans),
+        "transitions_from_unreachable_states_not_covered": [f"{s} --{e}--> {d}" for s, e, d in trans if s not in prev],
         "valid_path_tests": [{"id": f"ST-{i+1:02d}", "steps": [f"{s} --{e}--> {d}" for s, e, d in sq]} for i, sq in enumerate(uniq)],
         "invalid_event_in_state_tests": [{"id": f"STN-{i+1:02d}", **x} for i, x in enumerate(invalid)],
-        "notes": ["Valid-path tests achieve all-transitions (0-switch) coverage of the DECLARED model only; 1-switch (sequence) defects need extra sequences.",
+        "notes": ["Valid-path tests achieve all-transitions (0-switch) coverage of the REACHABLE part of the DECLARED model only (see transitions_from_unreachable_states_not_covered); 1-switch (sequence) defects need extra sequences.",
                   "Guards/conditions on transitions are not modelled here; add them as separate decision-table cases.",
                   "Each invalid (state,event) pair needs the requirement's expected behaviour; absence of a statement is a requirement gap."]}, indent=1))
 

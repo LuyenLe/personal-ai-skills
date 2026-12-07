@@ -96,6 +96,10 @@ def tests_links(tests):
     return links
 
 
+WORST = ["FAIL", "BLOCKED", "NOT_RUN", "SKIPPED", "PASS"]  # earlier = worse; a conflicting duplicate resolves to the worst, never to row order
+WORST_RULE = "FAIL > BLOCKED > NOT_RUN > SKIPPED > PASS"
+
+
 def results_map(path):
     if not path:
         return {}, []
@@ -107,7 +111,10 @@ def results_map(path):
             bad.append({"line": r["_line"], "test_id": r["_id"], "status": r.get("status"), "reason": "unrecognised status; treated as NOT_RUN"})
             continue
         if r["_id"] in m and m[r["_id"]] != s:
-            bad.append({"line": r["_line"], "test_id": r["_id"], "reason": "duplicate result with different status"})
+            bad.append({"line": r["_line"], "test_id": r["_id"], "reason": "duplicate result with different status (resolved to the WORST status: " + WORST_RULE + ")"})
+            if WORST.index(s) < WORST.index(m[r["_id"]]):
+                m[r["_id"]] = s
+            continue
         m[r["_id"]] = s
     return m, rej + bad
 
@@ -247,24 +254,39 @@ def cmd_impact(a):
 
 
 def cmd_diff(a):
-    old, _ = load_csv(a.old, "req_id", ("id",))
-    new, _ = load_csv(a.new, "req_id", ("id",))
+    old, orej = load_csv(a.old, "req_id", ("id",))
+    new, nrej = load_csv(a.new, "req_id", ("id",))
     tests, _ = load_csv(a.tests, "test_id", ("id",))
     o = {r["_id"]: r for r in old}
     n = {r["_id"]: r for r in new}
-    fields = [f for f in ("title", "text", "priority", "version", "parent", "depends_on") if any(f in r for r in old + new)]
-    changed = {}
+    skip = {"_id", "_line"}
+    cols = lambda recs: {k for r in recs for k in r if k not in skip and not k.startswith("_")}
+    fields = sorted(cols(old) | cols(new), key=lambda f: (f not in ("title", "text", "priority", "version", "parent", "depends_on", "status", "acceptance_criteria"), f))
+    changed, no_bump = {}, []
     for k in o.keys() & n.keys():
         d = {f: {"old": o[k].get(f, ""), "new": n[k].get(f, "")} for f in fields if o[k].get(f, "") != n[k].get(f, "")}
         if d:
             changed[k] = d
+            if "version" in (cols(old) | cols(new)) and "version" not in d:
+                no_bump.append(k)  # content changed but the version value did not
     links = tests_links(tests)
     touched = set(changed) | set(o.keys() - n.keys())
     suspect = {t: [q for q in rl if q in touched] for t, rl in links.items() if any(q in touched for q in rl)}
+    warns = ["Every column present in either file is compared by exact string difference, so a cosmetic edit is also reported; a human decides whether the meaning changed."]
+    dup_old, dup_new = dups(old), dups(new)
+    if dup_old or dup_new:
+        warns.append(f"duplicate requirement ids (last row compared): old {[d['id'] for d in dup_old]}, new {[d['id'] for d in dup_new]}")
+    if orej or nrej:
+        warns.append(f"rejected rows: old {len(orej)}, new {len(nrej)} (see load errors); the diff may be incomplete")
+    if no_bump:
+        warns.append(f"requirements changed WITHOUT a version change: {sorted(no_bump)} (change control gap)")
+    dangling = sorted({q for r in n.values() for q in split_ids(r.get("depends_on", "")) if q not in n})
+    if dangling:
+        warns.append(f"depends_on references to requirements not in the new file: {dangling}")
     print(json.dumps({"added": sorted(n.keys() - o.keys()), "removed": sorted(o.keys() - n.keys()),
-                      "changed": changed, "suspect_tests": suspect,
+                      "changed": changed, "changed_without_version_bump": sorted(no_bump), "suspect_tests": suspect,
                       "tests_for_removed_reqs_now_orphaned": sorted(t for t, rl in links.items() if rl and all(q in (o.keys() - n.keys()) for q in rl)),
-                      "warnings": ["Wording changes are detected by exact string difference, so a cosmetic edit is also reported; a human decides whether the meaning changed."]}, indent=1))
+                      "warnings": warns}, indent=1))
 
 
 def main():

@@ -200,7 +200,8 @@ def run_op(g, spec, path, item, m, gsec):
     op = f"{m.upper()} {path}"
     src = f"paths.{path}.{m}"
     resp = {str(k).upper(): deref(spec, v) for k, v in (o.get("responses") or {}).items()}
-    has = lambda c: c in resp or (c[0] + "XX") in resp
+    has = lambda c: c in resp  # exact code only: a documented 4XX range does NOT document 401/415/429 (never invent spec facts)
+    rng = lambda c: (c[0] + "XX") in resp
     g.codes = set(resp)
     pmap = {}
     for p_ in item.get("parameters", []) + o.get("parameters", []):  # operation-level parameters override path-level ones
@@ -236,7 +237,9 @@ def run_op(g, spec, path, item, m, gsec):
         g.add(op, "authn", "Invalid / expired / malformed credentials", "bad token", "401" if c401 else "CONFIRM", src, "SPEC" if c401 else "CONFIRM")
         g.add(op, "authz", "Valid credentials lacking required role/scope, and another user's resource (BOLA/IDOR) if the path has an id", "low-privilege / other-tenant token", "403 (or 404 by policy): CONFIRM", src, "CONFIRM")
         if not has("403"):
-            g.gap(op, "authorization failure (403/404) not documented")
+            g.gap(op, "authorization failure (403/404) not documented" + (" (only a 4XX range is documented)" if rng("4") else ""))
+        if not c401:
+            g.gap(op, "401 for missing/invalid credentials not documented" + (" (only a 4XX range is documented)" if rng("4") else "") + ": expected codes are CONFIRM")
     else:
         g.add(op, "authn", "Operation documented as public: confirm that is intended and no data of other users is returned", "no credentials", "2xx", src, "CONFIRM")
     # body fields

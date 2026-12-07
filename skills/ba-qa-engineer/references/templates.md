@@ -70,6 +70,9 @@ Expected (REF): ...      Actual: ...
 Evidence: <attachments/log excerpts (masked)>
 Severity: <level> - why      Priority: PROPOSED <level> (owner decides)
 Hypothesis (not confirmed): ...      Workaround: ...      Regression: <last good build | UNKNOWN>
+RCA (after verification): injection point / why it escaped testing / corrective + preventive action
+Retest plan: same steps + variants      Regression impact: <areas/tests to re-run, not just "worked before">
+Status + lifecycle: New > Triaged > In progress > Fixed > Ready for retest > Verified > Closed (or Reopened/Deferred/Rejected/Duplicate), with date and actor of each change
 Links: Req/Test/Related defects
 ```
 

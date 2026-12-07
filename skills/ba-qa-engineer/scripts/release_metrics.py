@@ -159,6 +159,10 @@ def main():
     res_recs, rej = rc.load_csv(a.results, "test_id", ("id",))
     dupe = [d["id"] for d in rc.dups(res_recs)]
     universe = dict(res)
+    conflicts = sorted({r["test_id"] for r in rejected_status if str(r.get("reason", "")).startswith("duplicate result with different status")})
+    for r in rejected_status:  # unrecognised-status rows are NOT_RUN in every mode (never dropped from the denominator)
+        if str(r.get("reason", "")).startswith("unrecognised") and r.get("test_id") and r["test_id"] not in universe:
+            universe[r["test_id"]] = "NOT_RUN"
     no_row = []
     links = {}
     if a.tests:
@@ -192,7 +196,18 @@ def main():
     if bad_rows and not unrec:
         flags.append("some result rows were rejected (see execution.input.rejected_rows)")
     if dupe:
-        flags.append(f"duplicate test ids in results {sorted(set(dupe))}: last row wins")
+        flags.append(f"duplicate test ids in results {sorted(set(dupe))}: conflicting statuses resolve to the WORST ({rc.WORST_RULE}), never by row order")
+    if conflicts:
+        flags.append(f"{len(conflicts)} test(s) have conflicting duplicate results {conflicts}: every criterion that depends on results is UNKNOWN until the vendor states which row is valid")
+        per_t = {}
+        for r in res_recs:
+            st_ = rc.norm_status(r.get("status"))
+            if st_:
+                per_t.setdefault(r["_id"], set()).add(st_)
+        spans = lambda sts: len({x in ("PASS", "FAIL") for x in sts}) > 1  # conflict between executed and not-executed
+        exec_conflict = any(spans(per_t[t]) for t in conflicts if t in per_t)
+        for k in ("pass_rate_of_executed_pct", "verified_pct", "all_high_priority_reqs_verified") + (("executed_pct", "blocked") if exec_conflict else ()):
+            blockers[k] = "conflicting duplicate result rows"
     if no_row:
         flags.append(f"{len(no_row)} test(s) in the tests file have no result row: counted NOT_RUN")
     actual["executed_pct"] = pct(executed, total)
@@ -219,6 +234,12 @@ def main():
         for sv in ("Critical", "High"):
             if cnt(sv):
                 flags.append(f"{cnt(sv)} {sv} defect(s) not closed (open, awaiting retest, deferred or unknown status)")
+        if d["input"]["rows"] == 0:
+            flags.append("defects file has no rows: an empty export is not evidence of zero defects")
+            for k in ("open_critical", "open_high", "leakage_pct", "reopen_rate_pct"):
+                blockers[k] = "defects file has no rows"
+        if d["input"]["duplicate_defect_ids"]:
+            flags.append(f"duplicate defect ids {[x['id'] for x in d['input']['duplicate_defect_ids']]}: both rows are counted; confirm which is current")
         if d["unmapped_severity"]:
             flags.append(f"{len(d['unmapped_severity'])} defect(s) with unmapped severity {sorted({u['severity'] for u in d['unmapped_severity']})}: Critical/High counts are NOT reliable; supply --severity-map")
             for k in ("open_critical", "open_high"):
@@ -232,19 +253,29 @@ def main():
     unver_high = None
     if a.reqs:
         reqs_all, _ = rc.load_csv(a.reqs, "req_id", ("id",))
-        reqs, seenr = [], set()
+        reqs, seenr, dup_req = [], set(), {}
         for r in reqs_all:
             if r["_id"] not in seenr:
                 seenr.add(r["_id"]); reqs.append(r)
+            else:
+                dup_req.setdefault(r["_id"], []).append(r)
+        if dup_req:
+            flags.append(f"duplicate requirement ids {sorted(dup_req)}: first row used for counts; high-priority verification is UNKNOWN until duplicates are resolved")
+            blockers["all_high_priority_reqs_verified"] = "duplicate requirement ids"
         explicit_hp = isinstance(crit, dict) and "high_priority_values" in crit
         hp_raw = crit.get("high_priority_values") if explicit_hp else ["high", "critical"]
         if not isinstance(hp_raw, list) or not all(isinstance(x, str) for x in hp_raw):
             rc.die("high_priority_values must be a list of strings")
         hp = {norm(x) for x in hp_raw}
+        lp_raw = crit.get("low_priority_values", []) if isinstance(crit, dict) else []
+        if not isinstance(lp_raw, list) or not all(isinstance(x, str) for x in lp_raw):
+            rc.die("low_priority_values must be a list of strings")
+        low = LOW_PRIO | {norm(x) for x in lp_raw}
         pr_vals = {norm(r.get("priority")) for r in reqs}
         matched = [r for r in reqs if norm(r.get("priority")) in hp]
-        unclassified = sorted(v for v in pr_vals if v and v not in hp and v not in LOW_PRIO)
-        prio_ok = bool(matched) and (explicit_hp or not unclassified)
+        # every priority value (including blank) must be classified as high (declared) or low (default list / declared); otherwise UNKNOWN
+        unclassified = sorted(("(blank)" if not v else v) for v in pr_vals if v not in hp and v not in low)
+        prio_ok = bool(matched) and not unclassified
         per = {r["_id"]: [] for r in reqs}
         for tid, rl in links.items():
             for q in rl:
@@ -277,8 +308,8 @@ def main():
                                "note": "Link existence and a pass are NOT proof of adequate testing."}
         if not matched:
             flags.append(f"no requirement matched high_priority_values {sorted(hp)} (priorities present: {sorted(pr_vals)}): high-priority verification UNKNOWN; list your vocabulary in criteria.high_priority_values")
-        elif unclassified and not explicit_hp:
-            flags.append(f"requirement priorities {unclassified} are not classified as high or lower by the tool: set criteria.high_priority_values explicitly")
+        if unclassified:
+            flags.append(f"requirement priorities {unclassified} are neither declared high nor known/declared low: high-priority verification UNKNOWN; list them in criteria.high_priority_values or criteria.low_priority_values")
         if not prio_ok:
             blockers["all_high_priority_reqs_verified"] = "priority vocabulary not matched/unclassified"
         if scored:
@@ -293,7 +324,7 @@ def main():
                  "max_leakage_pct": ("leakage_pct", "<="), "max_reopen_rate_pct": ("reopen_rate_pct", "<="), "min_verified_req_pct": ("verified_pct", ">=")}
         ev = []
         for k, v in crit.items():
-            if k == "high_priority_values":
+            if k in ("high_priority_values", "low_priority_values"):
                 continue
             if k == "all_high_priority_reqs_verified":
                 if not isinstance(v, bool):
@@ -311,6 +342,10 @@ def main():
                 val = actual.get(key)
                 if key in blockers:
                     met = f"UNKNOWN ({blockers[key]})"
+                    if op == "<=" and key in ("open_critical", "open_high") and val is not None and val > v and blockers[key] == "unmapped defect severities":
+                        # unmapped rows can only ADD to the count: the criterion is already violated on the mapped rows alone
+                        ev.append({"criterion": k, "declared": v, "actual": val, "met": met + "; already VIOLATED on mapped rows (lower bound)", "violated_on_known_rows": True})
+                        continue
                 elif val is None:
                     met = "UNKNOWN (input missing)"
                 else:

@@ -21,9 +21,9 @@ Scenario: Cancel before the cut-off            [FR-07, BRU-02]  Depends on: Q-03
   When the patient cancels it
   Then the appointment status is "Cancelled" and the slot is bookable again and a confirmation is shown
 
-Scenario: Cancel for an appointment of another patient   [FR-07]  Depends on: -   Status: READY
+Scenario: Cancel for an appointment of another patient   [FR-07]  Depends on: A-02 (patients may only cancel their own appointments; not stated in the source)   Status: ASSUMPTION-BASED
   Given patient A is signed in and appointment X belongs to patient B
   When patient A requests to cancel X
   Then the request is refused and X is unchanged
 ```
-The first scenario cannot be marked READY while Q-03 is open; the second does not depend on any open item. A summary of this set must say "1 of 2 READY".
+The first scenario cannot be marked READY while Q-03 is open; the second rests on assumption A-02, which the source text never states, so it is not READY either. A summary of this set must say "0 of 2 READY (1 BLOCKED, 1 ASSUMPTION-BASED)".
