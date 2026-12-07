@@ -1,9 +1,9 @@
 # PROGRESS
 
-Last updated: 2026-12-07 13:25 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
+Last updated: 2026-12-07 13:33 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-Run 3 in progress since 2026-12-07 13:08 ICT (lock refreshed at each checkpoint; last checkpoint 13:25). Active branch: skill/02-ba-qa-engineer (head b9c8408, NEEDS_IMPROVEMENT). Do not modify skill 02 from another session. Stale-lock rule: a lock older than 50 min is treated as dead.
+No run in progress (run 3 finished 2026-12-07 13:33 ICT). Active branch: skill/02-ba-qa-engineer (head 4ee05b6, NEEDS_IMPROVEMENT). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
@@ -95,3 +95,16 @@ Run 3 in progress since 2026-12-07 13:08 ICT (lock refreshed at each checkpoint;
 9. Branch/PR: skill/02-ba-qa-engineer, no PR (quality gate not passed).
 10. Blockers: none.
 11. Next: fix N-01..N-06 and cheap Medium (N-07, N-08, N-11..N-17) with unit tests, grade round-3 B03/B09/B19, fill capability matrix with evidence, third review pass over fixes, quality-gate report, PR and merge, then skill 03.
+
+### Run 3 checkpoint 2 (end of run) - 2026-12-07 13:33 ICT
+1. Time: 2026-12-07 13:33 ICT
+2. Skill: ba-qa-engineer (02)
+3. Stage: NEEDS_IMPROVEMENT (high-severity findings fixed; matrix evidence, third review and gate report pending)
+4. Work: fixed review-2 High N-01..N-06 and Medium N-07, N-08, N-11..N-17 (conflicting duplicate results resolve to worst + UNKNOWN criteria; unrecognised statuses stay in denominator; unclassified/blank/duplicate-req priorities give UNKNOWN; a 4XX range no longer documents 401/415/429; rtm diff compares all columns and flags changes without version bump; testgen guards; bug-report template RCA/retest/lifecycle; example READY corrected; SKILL.md/reference contradictions); re-ran B03/B09/B19 on final skill.
+5. Tests: unit 71/71 PASS (9 new regression tests N-01..N-08, N-11, N-12, N-17), SQL 18/18 PASS; behavioral re-runs graded independently.
+6. Results: round-2 10/13 PASS; final-skill re-runs: B09 PASS, B03 and B19 FAIL only on minor G6 (hand-written cross-reference/count slips; all M/N criteria pass). Cross-reference generation rule added afterwards, NOT yet re-tested. Details: skills/ba-qa-engineer/tests/results/round2/SUMMARY.md.
+7. Review: round-2 review 24 findings; open: N-09, N-10 (api_scenarios sampling/oneOf under-generation), N-18 (capability matrix still all NOT_STARTED, examples cite tests/ paths), N-19..N-24 Low. No Critical.
+8. Commit: 4ee05b6 on skill/02-ba-qa-engineer (verified on remote).
+9. Branch/PR: skill/02-ba-qa-engineer, no PR yet.
+10. Blockers: none.
+11. Next: fill capability matrix with real evidence (test IDs, results), fix N-09/N-10/N-18, re-run B03/B19 once with the cross-reference rule, short third review of the fixes, write reports/skill-reviews/02-quality-gate.md (five dimensions, documented limitations), open PR and merge, update README/CHANGELOG, then start skill 03 ai-workflow-architect.
