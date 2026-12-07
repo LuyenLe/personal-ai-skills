@@ -1,9 +1,9 @@
 # PROGRESS
 
-Last updated: 2026-12-07 09:50 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
+Last updated: 2026-12-07 13:15 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-Run 2 in progress since 2026-12-07 09:07 ICT (lock refreshed at each checkpoint; last checkpoint 09:50). Active branch: skill/02-ba-qa-engineer (skill 02 NEEDS_IMPROVEMENT). Do not modify skill 02 from another session.
+Run 3 in progress since 2026-12-07 13:08 ICT (lock refreshed at each checkpoint; last checkpoint 13:15). Active branch: skill/02-ba-qa-engineer (head c5e7ccb, NEEDS_IMPROVEMENT). Do not modify skill 02 from another session. Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
