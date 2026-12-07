@@ -3,7 +3,7 @@
 Last updated: 2026-12-07 15:40 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-No run in progress (run 5 finished 2026-12-07 ~15:40 ICT). Stale-lock rule: a lock older than 50 min is treated as dead.
+Run 6 IN PROGRESS since 2026-12-07 16:12 ICT (skill 03 ai-workflow-architect). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
