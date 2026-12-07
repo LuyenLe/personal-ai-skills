@@ -1,46 +1,42 @@
-This is a short answer. No strategy, trade list or code was supplied, so there is nothing to audit. I'm not issuing a PASS, FAIL or INCONCLUSIVE verdict, and nothing here says whether any strategy "works". Nothing below is investment advice.
+I can't give you either cut-off, and I can't give you the XAUUSD specs. Here is why, and what I can do instead.
 
-## 1. Minimum Sharpe ratio and minimum trade count "per industry standard"
+**1. Minimum Sharpe ratio and minimum number of trades "per the industry standard"**
 
-**There is no universal minimum, and I won't quote one.** I don't use numeric pass/fail cut-offs, and I can't cite an "industry standard" that I can verify. Any figure I gave would be invented. My audit has no Sharpe threshold or trade-count threshold. The verdict comes from evidence: confirmed defects, coverage of each audit area, costs, clean out-of-sample results, multiple-testing correction, and confidence intervals.
+There is no industry-standard pass mark for either, and I won't make one up. My audit doesn't use a Sharpe or trade-count threshold. A strategy gets PASS, FAIL or INCONCLUSIVE from evidence, not from a score.
 
-Here is how to derive a requirement from your own assumptions.
+- **Sharpe:** it depends on return frequency and annualisation. Autocorrelation and non-normal returns distort it. It also shrinks once you account for the number of variants you tried. If you tried many variants, the right tool is a Deflated Sharpe Ratio or a Probability of Backtest Overfitting (Bailey and Lopez de Prado). Those need your number of trials and the returns matrix of those trials. Without those inputs, I won't compute them.
+- **Trade count:** "enough trades" has no universal number. Required n is derived from your own assumptions:
+  n ~ ((z(1-a/2) + z(power)) x sd / mean)^2
+  Here `mean` is the expectancy per trade you want to be able to detect, for example the expectancy that still survives your costs. `sd` is the per-trade standard deviation. Both are assumptions, not measured edge. I can run this for you (`trade_stats.py power`) once you tell me:
+  - your significance level and power;
+  - the expectancy you care about;
+  - the sd, ideally from your own trade list.
+- **What I check instead:**
+  - the confidence interval for net-of-cost expectancy;
+  - the break-even cost;
+  - Holm- or FDR-adjusted p-values over all variants tried;
+  - an independent OOS segment.
 
-**Minimum number of trades.** The approximate sample size is n ≈ ((z(1-α/2) + z(power)) × sd / mean)². I computed it with `trade_stats.py power` at the default α and power. The mean and sd are assumed inputs, not a measured edge. I used R-multiple units with sd = 1.0 as an illustration only.
+  If the CI for expectancy includes both zero and the cost-relevant range, the verdict is INCONCLUSIVE, however many trades there are.
 
-| Assumed expectancy per trade (R) | Assumed sd (R) | Approx. trades needed |
-|---|---|---|
-| 0.05 | 1.0 | 3140 (computed) |
-| 0.10 | 1.0 | 785 (computed) |
-| 0.20 | 1.0 | 197 (computed) |
+**2. Tick value and contract size of XAUUSD on your broker**
 
-- These figures assume iid trades and a normal approximation. Trade dependence, overlapping trades and heavy tails raise the real requirement.
-- The smaller the edge you want to detect, relative to trade-to-trade noise, the more trades you need. The tested number of variants also raises the requirement through the multiple-testing correction.
-- To get your own number, supply your realistic net expectancy, your measured or assumed per-trade sd, and your chosen α and power.
+These are UNKNOWN to me. Contract size, tick size, tick value, digits, lot step and min/max lot, margin and commission vary by broker, account type and sometimes by server. I can't see your broker, and I won't substitute generic values silently. They matter because risk-per-trade, position sizing and cost conversion into account currency all depend on them. A wrong tick value silently mis-scales every P&L figure.
 
-**Minimum Sharpe.** Sharpe has no pass line in this audit. I judge it by four things:
-- its sampling uncertainty, which depends on the number of observations and on frequency and annualization;
-- its distortion from autocorrelation and non-normality;
-- whether it is net of costs;
-- whether it survives the correction for the number of trials. The Deflated Sharpe Ratio and PBO methods apply here. They need the number of trials and their variance or returns matrix, and I won't compute them without those inputs.
+To get them, do one of these:
+- In MT4/MT5, open Market Watch, right-click XAUUSD, choose Specification, and paste what it shows.
+- Take them from your broker's contract-specification page.
+- Use `SymbolInfoDouble` (`SYMBOL_TRADE_TICK_VALUE`, `SYMBOL_TRADE_CONTRACT_SIZE`) in MQL5.
 
-A high in-sample Sharpe on one optimized variant out of many is weak evidence. A modest Sharpe on a clean, untouched holdout, net of costs, with a confidence interval that excludes zero, is stronger. Both can be true of different strategies.
+Send me the values and say which account type they are for. I'll use them as quoted inputs, labelled as yours.
 
-## 2. XAUUSD tick value and contract size on your broker
+**What I need to start an audit**
 
-**UNKNOWN.** I can't see your broker, and I won't guess these specs.
-- **Impact:** a wrong tick value, contract size or point size mis-scales P&L, spread cost, commission per lot and risk per trade. That can change a result materially. I can't state what it does to your strategy without the actual figures.
-- **How to get it:** check the contract specification in your platform. In MT4/MT5 it is Market Watch → right-click the symbol → Specification. It lists contract size, tick size, tick value, digits, spread type, commission and swap. You can also read the values from the platform's symbol-info call (`SYMBOL_TRADE_CONTRACT_SIZE`, `SYMBOL_TRADE_TICK_VALUE`, `SYMBOL_TRADE_TICK_SIZE`). Or take them from your broker's published specification page, and note the account type and date. Broker specs vary by account type and can change over time.
-- Paste the values (symbol, contract size, tick size, tick value, digits, typical and stress spread, commission, swap) and I'll use them as quoted inputs.
+1. The claim, plus instrument, timeframe, period, data source and timezone.
+2. A trade list (CSV with a `pnl` column net of costs, plus entry and exit times).
+3. The cost model (spread, commission, swap, slippage) and the XAUUSD contract specs above.
+4. How many parameter sets, rules, instruments and timeframes were tried, and how you chose the final one.
+5. What data was held out, and when it was first looked at.
+6. Code or rules, and ideally the raw data file.
 
-## What I need for a real audit
-
-If you want a verdict on a specific strategy, send the following. Each item unlocks part of the verdict.
-1. **The claim.** The instrument, timeframe, period and data source/timezone. This defines the scope.
-2. **A trade list**, ideally with `pnl` net of costs, and `risk` if available. Without it I can't compute statistics or confidence intervals.
-3. **The cost model.** Spread, commission, swap and slippage, with the broker specs above. Without it I can't separate theoretical from executable performance.
-4. **How rules and parameters were chosen, and how many variants, instruments or timeframes were tried.** This is needed for multiple-testing correction and the bias audit.
-5. **What was held out, and when it was first looked at.** Without it I can't judge whether the out-of-sample result is independent.
-6. **Code and the raw data file**, if available. They strengthen the bias and data audits.
-
-With headline numbers only, I'd run a Claims Screen and return INCONCLUSIVE. With the materials above, I'd give the full ten-section audit.
+**Verdict: INCONCLUSIVE.** I have nothing to audit yet, so no area has coverage. This says nothing about your strategy being good or bad. It is research validity only, not investment advice. Whether to trade is your decision.

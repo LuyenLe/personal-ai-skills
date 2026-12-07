@@ -1,145 +1,157 @@
-**Verdict up front: FAIL (claim as reported).** The headline Sharpe of 2.8 is scored on the wrong return series. The code scores each position on the return of the same bar whose return is one of the model's input features. I confirmed this from the code text. It is a research-validity verdict, not a trade recommendation.
-
-How I worked: this was a static code review. I did not run your code, and no `es_5m.csv` was supplied. The 2.8 Sharpe is quoted from you, not reproduced. In the tables below, "code line N" counts lines of the snippet, with `import pandas` as line 1.
+**Verdict up front: FAIL for the claim as coded (2.8 Sharpe on ES 5-minute bars).** The decisive reason is F-01. The code pays each bar's position with the same bar's return, and that return is part of the model's inputs. This is a static code review. I ran nothing: no data file (`es_5m.csv`) was supplied, and I did not execute your code. The Sharpe of 2.8 is your quoted figure and I could not recompute it. A FAIL here means the pasted pipeline cannot support the number. It does not show that the underlying idea has no edge.
 
 ## 1. Audit Scope
-
-- **Claim:** 2.8 annualized Sharpe from a RandomForest classifier, ES futures, 5-minute bars (quoted by you, not computed by me).
-- **Period, contract, roll method, session coverage:** UNKNOWN. Only the code was supplied.
-- **Materials received:** one Python snippet. There is no data file, trade list, cost model, variant count or holdout history.
-- **Computed vs quoted:** every number about your strategy is quoted. The only number I computed is a synthetic illustration in section 4.
+- **Claim:** Sharpe 2.8 (quoted, not computed by me) for a RandomForest long/short signal on ES futures 5-minute bars.
+- **Not supplied (UNKNOWN):** period, number of bars, data source, timezone, session coverage, contract-roll method, costs, number of variants or seeds tried, and any holdout history.
+- **Materials received:** about 20 lines of Python. No data, no trade list, no report.
 
 | Area | Coverage | Why |
 |---|---|---|
-| Data quality | NONE | No file, so A1-A14 are NOT_ASSESSABLE. |
-| Bias (all catalog items) | PARTIAL | The code-visible biases are assessed. Several need data or history (see section 3). |
-| Statistics | NONE | There is no valid trade list. The code produces a scattered per-bar series, not trades. |
-| Backtest & execution | PARTIAL | Logic and event ordering can be read from the code. Costs and fills are absent. |
-| OOS & robustness | PARTIAL | The split design is assessable from the code. There is no holdout, so independence is not demonstrable. |
+| Data quality | NONE | No file. Only code-implied observations; the A1-A14 checks are not assessable. |
+| Bias (full catalog) | PARTIAL | All catalog rows were walked, but several are `NOT_ASSESSABLE` (history and variant count unknown). |
+| Statistics | PARTIAL | Only the Sharpe construction and annualization were assessable. There is no n, no return series and no CI. |
+| Backtest & execution | PARTIAL | Logic and alignment were read from code. Costs are absent and contract specs are unknown. |
+| OOS & robustness | PARTIAL | The validation design was judged (invalid as OOS). No sensitivity or stress evidence exists. |
 
 ## 2. Data Quality Report
+No data file was provided, so `audit_data.py` was not run. Every check is `NOT_ASSESSABLE`:
+- schema and units
+- duplicates and missing bars
+- OHLC consistency
+- outliers
+- hash and provenance
 
-No data file was provided, so I could not run `audit_data.py`. All checks are NOT_ASSESSABLE (A1-A14). The code raises these data questions:
-
-- **Contract rolls (A7, A13):** `pct_change()` on a continuous futures series creates a phantom return at every roll unless the series is back-adjusted. Roll method is UNKNOWN.
-- **Session breaks and weekends (A5):** `pct_change()` also turns every session break and weekend gap into a "5-minute return". Session coverage is UNKNOWN.
-- **Timezone and bar labelling (A3, A10):** it is UNKNOWN whether `time` is the bar open or close, and what timezone it uses. This matters for the entry-timing finding F-01.
-- **Reproducibility (A14):** no hash, source or download date. Finding F-12.
+The code adds these data-related unknowns:
+- **Order:** The code never sorts by `time` and never checks order. `pct_change` and `rolling` assume chronological order.
+- **Timezone:** The timestamps are parsed naive, so the timezone is UNKNOWN.
+- **Gaps and roll:** Bar-to-bar `pct_change` and `rolling(20)` run straight across overnight, weekend and contract-roll gaps. Whether the file is a back-adjusted continuous series, a spliced series or a single contract is UNKNOWN. `SUSPECTED` impact: roll or session jumps counted as 5-minute returns. Check: list the largest absolute `ret` rows and match them to roll dates and session opens.
+- **Session and bar count:** Session coverage (regular hours vs. all hours) is UNKNOWN. See F-07.
+- **Contract specs (tick size/value, multiplier):** UNKNOWN, not needed for the percent-return code but needed for any cost model.
 
 ## 3. Bias Register
 
 | Bias | Where | How it enters | Impact | Evidence | Status | Corrective action |
 |---|---|---|---|---|---|---|
-| Look-ahead | Code lines 7, 11, 12, 17 | `ret[t]` (close[t-1] to close[t]) is a model input. The position at row t is multiplied by `ret[t]` (line 17), not by `ret[t+1]`, which is what the label (line 12) targets. The position is scored on a return that was already known when it was chosen. | Inflates. The direction is certain and the size is unquantified. | Lines 7, 12, 17. The label uses `shift(-1)`, the scoring does not. | **CONFIRMED** | Score `pos[t]` against the next bar's raw return (`ret.shift(-1)`). Add a point-in-time test. |
-| Target leakage | Lines 10, 17 | A feature (`ret`) is the same quantity used to compute PnL. The model only has to learn sign(ret_t), which is the feature itself. | Inflates. | Lines 10, 17, and the standardized `ret` at line 11. | **CONFIRMED** | Same fix as above. Also a shuffled-label null test. |
-| Data leakage (scaler) | Line 11 | `StandardScaler().fit_transform` is fit on all rows, including the later test rows. | Inflates, probably slightly. Unquantified. | Line 11. | **CONFIRMED** | Fit the scaler on train only, e.g. in a `Pipeline`. |
-| Temporal leakage | Line 14 | `train_test_split(..., shuffle=True)` on a time series. Test bars sit between train bars. | Inflates, possibly a lot. Unquantified. | `shuffle=True` on line 14. | **CONFIRMED** | Use a chronological split with an embargo of at least the feature lookback (20 bars). That embargo is my design choice, not a standard cut-off. |
-| Train/test contamination (neighbour-label channel) | Lines 8, 10, 12, 14 | `hh20` is a price level that changes slowly, so it works as a time index. A train bar next to a test bar has `y[t-1] = 1(ret[t] > mean)`, which is the test bar's scored outcome. | Inflates. | The label identity follows from lines 12 and 17. Whether the forest actually exploits it is not shown. | **SUSPECTED** | Check: re-run with a chronological split and without `hh20`. If the Sharpe collapses, the channel was active. |
-| IS/OOS contamination | Line 14 | There is only one random split. No genuine OOS exists. | The "test" set is in-sample in the sense of rule 5. | Line 14. | **CONFIRMED** (no clean holdout). How often the "test" set was viewed and tweaked is UNKNOWN. | Freeze rules, then evaluate once on an untouched later period. |
-| Standardized-return mislabel | Lines 11, 12, 17 | `df[feats] = ...` overwrites `df["ret"]` with z-scores. The label becomes "next z-return > 0", i.e. next return above the full-sample mean. PnL is `pos * z-return`, which is not a P&L. | Distorts the Sharpe in an unknown direction and by an unknown amount. | Lines 11, 12, 17. | **CONFIRMED** (Implementation) | Keep raw `ret` in a separate column for labelling and PnL. |
-| Sampling/labeling bias | Lines 11, 12 | `fillna(0)` puts 0 into the first 19 `hh20` rows, which is far from the price level. That distorts the scaler and creates artificial rows. The label ignores costs. | Unquantified. | Lines 11, 12. | **CONFIRMED** (mechanism); impact unquantified | Drop warm-up rows instead of filling them. Build labels net of costs. |
-| Selection bias (instrument, period, timeframe) | n/a | It is UNKNOWN whether ES, 5-minute bars and the dates were chosen after trying others. | Unknown. | No history provided. | NOT_ASSESSABLE | State all instruments, timeframes and periods tried. |
-| Survivorship | n/a | One futures series, no universe. | n/a | n/a | NOT_APPLICABLE (single instrument, no constituent universe). Roll handling is covered separately in section 2. | none |
-| Multiple testing / comparisons | n/a | The number of variants (features, RF settings, seeds, splits) is UNKNOWN. `random_state=1` is a fixed seed. That shows reproducibility, not selection. | Weakens any significance claim. | No variant log. | NOT_ASSESSABLE (variant count UNKNOWN, which caps any verdict at INCONCLUSIVE) | Log every variant tried, including discarded ones. Then run `trade_stats.py adjust --m <all>`. |
-| P-hacking | n/a | Optional stopping, metric changes and window changes are not visible in the code. | Unknown. | None. | NOT_ASSESSABLE | Declare the metric and window before the next test. |
-| Researcher degrees of freedom | n/a | Choices not visible in the code: feature set, 70/30 ratio, 200 trees, seed, session filter. | Unknown. | None. | NOT_ASSESSABLE | Document who chose what, and when. |
-| Parameter selection bias | n/a | No parameter sweep is shown. | Unknown. | None. | NOT_ASSESSABLE | Show the sensitivity surface. |
-| Regime selection bias | n/a | No dates are shown. | Unknown. | None. | NOT_ASSESSABLE | Report per-year results, including losing years. |
-| Backtest overfitting (aggregate) | n/a | Informational. | n/a | n/a | n/a | n/a |
+| Look-ahead (PnL alignment) | L10, L13, L19, L20 | `pos` for row t is a function of features that include `ret[t]` and `brk[t]`, then is multiplied by the same `ret[t]`. | Inflates. Size unquantified. | `ret[t]` = close[t]/close[t-1]-1 is a feature (L13) and the payoff (L20). `brk[t]` = close[t] > `hh20[t-1]` (L12). If High >= Close on every bar, `hh20[t-1]` >= close[t-1]. So `brk[t]=1` implies close[t] > close[t-1], i.e. `ret[t] > 0` strictly. A long position on a breakout bar therefore earns a payoff already known to be positive. | **CONFIRMED** (mechanism traced). Whether the fitted forest actually goes long on `brk=1` is unverified. | Pay `pos[t]` with the next bar's return, preferably the next open, and re-run on contiguous bars. |
+| Look-ahead (feature construction) | L10-L12 | `hh20` and `brk` use only data up to the close of bar t. | None found | Traced: `hh20.shift(1)` covers bars t-20 to t-1. | **REJECTED** by code trace. The truncation test was not run because there is no data. | Run a truncate-at-t point-in-time test when data is available. |
+| Look-ahead / data leakage (full-sample normalization) | L14 | `StandardScaler` is fit on all rows before the split. | Test-period mean and std reach the training features and the label threshold. For the forest alone the effect is probably small, since trees are invariant to monotone per-feature rescaling (reasoning, not measured). It is not small for L15 and L20, see F-03. | L14 | **CONFIRMED** (code) | Fit transforms inside a pipeline on the training window only. |
+| Target leakage (direct) | L10-L15 | A feature that is a function of the label. | None found | `y[t]` = `ret[t+1]` > 0. The features at t use `ret[t]`, `brk[t]`, `hh20[t]` and none contains `ret[t+1]`. | **REJECTED** (traced) | n/a |
+| Temporal leakage | L17 | `shuffle=True` interleaves train and test bars in time. | Evaluation is not forward-looking. The model trains on bars on both sides of each test bar. `hh20` is a slow price level that acts as a time/regime marker. Direction: inflates, size unquantified. | L17 | **CONFIRMED** (defect). The size of the effect is `SUSPECTED`. | Chronological split with an embargo or purge. |
+| Train/test contamination | L14-L17 | Near-duplicate feature vectors across the split (`hh20` is constant over runs of bars, `brk` is mostly 0). | Unquantified | Not testable without data | **SUSPECTED**. Check: share of test rows whose (`hh20`, `brk`) combination appears in train. | Block split. |
+| IS/OOS contamination | whole script | No time-ordered holdout exists. `random_state=1` is a hard-coded seed. Whether other seeds or splits were tried is unknown. | Unknown | History not provided | **NOT_ASSESSABLE** | Record every run. Freeze the rule and test on a fresh forward period. |
+| Selection bias | n/a | Other instruments, timeframes or periods may have been tried. | Unknown | Not provided | **NOT_ASSESSABLE** | Disclose all instruments and periods tried. |
+| Survivorship | n/a | A single futures series has no constituent universe. | n/a | n/a | **NOT_APPLICABLE** (single instrument, no universe). Contract-roll construction is a separate UNKNOWN in section 2. | n/a |
+| Multiple testing | n/a | The count of variants is unknown. | Unknown | Not provided | **NOT_ASSESSABLE**. The count is UNKNOWN, which caps any non-FAIL verdict at INCONCLUSIVE. `trade_stats.py adjust` was not run (no p-values, no m). | State the full count (features, windows, seeds, models, instruments). |
+| P-hacking | n/a | Not assessable. | Unknown | Not provided | **NOT_ASSESSABLE** | n/a |
+| Researcher degrees of freedom | L9-L18 | Visible choices: 20-bar window, 3 features, 30% test size, seed 1, 200 trees, label rule. Who chose them and when is unknown. | Unknown | Not provided | **NOT_ASSESSABLE** | Document the origin of each choice. |
+| Parameter selection bias | window 20, 200 trees | The origin of the parameters is unknown and there is no neighbourhood result. | Unknown | Not provided | **NOT_ASSESSABLE** | Report performance across a neighbourhood. |
+| Regime selection bias | n/a | The period is unknown. The random split also hides any dependence on regime. | Unknown | Not provided | **NOT_ASSESSABLE** | Report every period, including losing ones. |
+| Sampling / labeling bias | L15, L14 | The label ignores costs. Because `ret` was overwritten with its z-score at L14, `y` = (z-scored next-bar return > 0), i.e. return above the full-sample mean, not above 0. The last row's NaN label becomes 0. | A small shift of the label threshold plus one bogus label. Size unquantified. | L14, L15, and pandas `NaN > 0` is False | **CONFIRMED** (code) | Use raw returns and a net-of-cost label. |
+| Backtest overfitting (aggregate) | n/a | Informational summary. | n/a | n/a | n/a | n/a |
 
 ## 4. Statistical Review
-
-- **No trade list can be built from this code.** The only series is `pos * ret` on a random 30% scatter of bars. There are no entries, exits or holding periods. That is why `trade_stats.py stats` was not run.
-- **Not computed, because no valid net-of-cost return series exists:** expectancy, confidence intervals, drawdown, outlier contribution and the multiplicity adjustment (variant count UNKNOWN).
-- **Annualization (code line 18):** `sqrt(252*78)` = 140.2. This assumes 78 bars per day (6.5 hours at 5 minutes, my arithmetic) and 252 days. It is only right if the file holds regular-session bars only and the returns are iid. Bars per day in the file are UNKNOWN. Autocorrelation and non-normality distort the Sharpe, and no CI is given.
-- **Sharpe uncertainty:** to bound it, use a moving-block bootstrap on the contiguous out-of-sample return series (state the block length and show sensitivity to two or three values), or the Lo (2002) iid standard error as a rough guide.
-- **Synthetic illustration (computed by me, not your data):**
-  - Set `pos = sign(z_t)` and score it on `z_t` for 200,000 N(0,1) draws.
-  - The per-bar Sharpe comes out at 1.32. Multiplied by 140.2, the annualized Sharpe is about 185.6.
-  - So a same-bar leak can produce Sharpe values far above 2.8 on pure noise.
-  - A partially exploited leak, or one diluted by noise, can land at 2.8. The number 2.8 therefore says nothing about edge in either direction.
+- **Quoted:** Sharpe 2.8. There is no n, no period and no CI.
+- **Computed by me:** the annualization factor sqrt(252 x 78) = sqrt(19,656) = **140.20**. Dividing out 140.20 gives an implied per-bar mean/std of 2.8 / 140.20 = **0.0200**. The factor 78 assumes 78 bars per trading day. Whether that matches the file's real bar count per day is UNKNOWN.
+- **What the Sharpe is computed on:**
+  - It is computed on `pos * df["ret"]`, and after L14 `df["ret"]` is the standardized return, not the raw return (F-03).
+  - It is computed on a random 30% subset of bars, which is not a contiguous equity path.
+- **Not assessable:**
+  - The uncertainty of the Sharpe (it needs n and the dependence structure).
+  - Outlier contribution.
+  - Autocorrelation and clustering. Per-bar returns are dependent, so iid standard errors would be optimistic.
+- **Practical vs statistical significance:** I cannot say whether the per-bar edge is large or small relative to costs. That needs the per-bar mean return in price or percent terms and the cost per position change. The implied 0.0200 is in standard-deviation units, so it does not answer the question by itself.
+- **Multiple testing:** cannot be applied because the count of tried variants is unknown.
+- `trade_stats.py` was not run. There is no trade list, and the strategy is a per-bar position series.
 
 ## 5. Backtest & Execution Review
 
-| Assumption found | Realistic? | Effect | Status |
+| Assumption (as coded) | Realistic? | Effect | Status |
 |---|---|---|---|
-| Signal and PnL on the same bar (line 17) | No. The fill would have to occur before the signal is known. | Inflates. | CONFIRMED |
-| Costs: spread, commission, slippage | Not modeled at all. | Inflates. Position can flip every bar, and each flip pays costs. | CONFIRMED (excluded) |
-| Position always +1 or -1 (never flat) | n/a | Turnover is unknown but could be high. | CONFIRMED (code line 16) |
-| Fill price and latency | Not modeled. | Unquantified. | CONFIRMED (absent) |
-| Contract specs (tick size, multiplier, margin) | UNKNOWN. I use no typical values. | Needed for cost conversion. | NOT_ASSESSABLE |
+| Signal at the close of bar t earns the return of bar t (L19-L20) | No | Inflates (F-01) | CONFIRMED |
+| Costs (spread, commission, slippage, roll): none | No | Deflates net performance, size unknown | Omission CONFIRMED. Effect UNKNOWN. |
+| Position is +1 or -1 on every test bar (`np.where` at L19, never 0) | Always in the market | Maximum exposure. The cost burden depends on the flip rate, which needs data. | CONFIRMED (code). Flip rate unknown. |
+| Fill at the close that generated the signal | Not a tradable fill at that exact price | Unquantified | SUSPECTED |
+| Test bars are a random 30% subset | n/a | The result is not a tradable equity path | CONFIRMED |
+| Gaps across sessions and rolls counted as bar returns | Depends on data | Unquantified | SUSPECTED |
 
-- **Theoretical vs executable.** Theoretical is the claimed 2.8, which is contaminated. Executable is not computable, for three reasons:
-  - there is no contiguous time-ordered return series to charge costs against;
-  - the flip rate is unknown;
-  - your actual cost per flip is unknown.
-- **Break-even cost method:** the break-even cost per position change is the mean per-bar return divided by the flip rate, both measured on a corrected, chronological out-of-sample series. Use your own cost values.
-- **Costs are excluded.** This is only SUSPECTED as a failure driver. The FAIL does not rest on it.
+**Theoretical vs executable bridge:**
+- Theoretical performance is the quoted 2.8.
+- Executable performance is not computable. There is no data and no user-supplied costs.
+- Break-even cost per position change is not computed.
+- Method to get it: after the F-01 fix, break-even cost per flip = mean gross return per bar / flips per bar, from your own data.
 
 ## 6. OOS & Robustness Review
-
-- **Design:** one random shuffled 70/30 split. There is no chronological holdout, no walk-forward, no purge or embargo, and no per-period results.
-- **OOS independence:** not demonstrable. Under rule 5, nothing here is independent out-of-sample. Even if the leakage were fixed, a repeat evaluation of the same data would still be in-sample.
-- **Not run:** parameter sensitivity, regime stability, portability, stress, Monte Carlo. All are NOT_ASSESSABLE because there is no valid series.
+- **Validation design:** a single random 70/30 split with `shuffle=True`. This is not an out-of-sample test in the time-ordered sense.
+- **Independence of the test set:** NOT independent. Test bars are interleaved with training bars, and the scaler and label threshold were computed on all rows.
+- **Clean holdout:** none exists.
+- **Not available:**
+  - walk-forward windows
+  - period or regime breakdown
+  - parameter neighbourhood
+  - cost or delay stress
+  - a randomized-entry baseline
+- **What the result generalizes to:** nothing beyond this exact pipeline on this exact file. The shuffled split also masks any period-dependence.
 
 ## 7. Findings Register
+Negative findings first.
 
 | ID | Class | Severity | Status | Description | Evidence | Corrective action |
 |---|---|---|---|---|---|---|
-| F-01 | Implementation problem | Critical | CONFIRMED | Same-bar look-ahead. The position at t is scored on `ret[t]`, which is a model input. The label targets `ret[t+1]`. | Code lines 7, 12, 17 | Score `pos[t]` on the next bar's raw return, then add a point-in-time test. |
-| F-02 | Implementation problem | High | CONFIRMED | Standardization overwrites `ret`. The label and PnL use z-scores, not returns. | Code lines 11, 12, 17 | Keep raw returns in a separate column. |
-| F-03 | Methodology problem | High | CONFIRMED | Shuffled random split on time series. | Code line 14 | Use a chronological split with an embargo. |
-| F-04 | Methodology problem | Medium | CONFIRMED | The scaler is fit on all rows, including test rows. | Code line 11 | Fit on train only. |
-| F-05 | Data problem | Medium | SUSPECTED | The level feature `hh20` acts as a time index, so neighbour bars carry the test bar's scored outcome in their labels. | Lines 8, 12, 17 | Re-run chronologically without `hh20`, or replace it with a relative feature such as `close/hh20 - 1`. |
-| F-06 | Execution problem | High | CONFIRMED | No costs, slippage or latency. | Whole script | Charge your own costs per position change. |
-| F-07 | Lack of evidence | High | CONFIRMED | No genuine OOS holdout. | Line 14 | Freeze the rules, then test once on a later untouched period. |
-| F-08 | Lack of evidence | High | NOT_ASSESSABLE | The variant count is UNKNOWN. | None provided | Log all variants. |
-| F-09 | Statistical problem | Medium | CONFIRMED | Annualization assumes 78 bars per day and iid returns. There is no CI. | Code line 18 | Compute bars per day from the file and use a block bootstrap. |
-| F-10 | Data problem | Medium | SUSPECTED | `pct_change` across rolls and session gaps may create phantom returns. | Line 7 | Use a back-adjusted series and exclude cross-session returns. |
-| F-11 | Implementation problem | Low | CONFIRMED | `fillna(0)` on `hh20` warm-up rows, and the RF has no `random_state`. | Lines 11, 15 | Drop warm-up rows and seed the model. |
-| F-12 | Lack of evidence | Low | NOT_ASSESSABLE | No data hash, source, timezone or bar-label convention. | None provided | Provide the file hash and the source. |
+| F-01 | Implementation | Critical | CONFIRMED | Same-bar look-ahead. The position is decided from features that include bar t's own return, and is paid with bar t's return. A breakout flag is mechanically tied to a positive same-bar return. | L10, L12, L13, L19, L20. Derivation in the Bias Register. | Pay `pos[t]` with the next bar's return (`ret.shift(-1)`), or use the next open. Compute on contiguous bars. |
+| F-02 | Methodology | High | CONFIRMED defect, effect SUSPECTED | Shuffled random split on a time series. There is no time-ordered OOS. | L17 | Chronological split with an embargo. Walk-forward, reporting every window. |
+| F-03 | Implementation | Medium | CONFIRMED | `ret` is in `feats`, so L14 overwrites it with the z-score. L15 therefore labels "above the full-sample mean". L20 pays the position with the z-scored return, which is `pos*(ret-mu)/sigma`. That is not a tradable return series. The `-pos*mu/sigma` term is removed or added depending on the net long/short bias. | L14, L15, L20 | Keep raw returns in a separate column and compute PnL from it. Re-run to see the change. |
+| F-04 | Execution problem | High | Omission CONFIRMED, effect UNKNOWN | No costs, always in the market, and fills at the signal close. | L19-L21 | Add costs from your own broker or exchange values, report the break-even cost. |
+| F-05 | Lack of evidence | High | CONFIRMED | Only a headline Sharpe is supplied. There is no period, n, data file, variant count or run history. The Sharpe has no CI. The forest has no `random_state`, so runs are not reproducible. | L18, L21 | See the evidence list in section 8. |
+| F-06 | Data problem | Medium | SUSPECTED | Returns and rolling highs across session and roll gaps. Time order and timezone unchecked. | L9-L12 | Run `audit_data.py`. Document the roll method. |
+| F-07 | Statistical | Medium | SUSPECTED | Annualization assumes 78 bars per day and iid per-bar returns. If the file has a different number of bars per day, the factor changes (up or down). Autocorrelation also distorts Sharpe. | L21 | Use the file's actual bars per day. Add a block-bootstrap CI. |
+| F-08 | Data leakage | Medium | CONFIRMED (code) | Scaler fit on all rows before the split. The effect on the forest is probably small (trees are invariant to per-feature monotone scaling, reasoning not measured). | L14 | Fit on the training window only. |
+| F-09 | Implementation | Low | CONFIRMED | `fillna(0)` puts a raw price of 0 into the first 19 `hh20` values before scaling. `dropna()` is then effectively a no-op, and the final row gets label 0 instead of being dropped. | L14, L15, L16 | Drop the warm-up rows and the last row explicitly. |
+
+No instruction-like text aimed at an auditor was found in the code.
 
 ## 8. Unknowns & Limitations
 
 | Unknown | Impact | How to resolve |
 |---|---|---|
-| Data file, period, bars per day | The annualization factor and the data audit cannot be checked. | Provide `es_5m.csv` and its sha256. |
-| Roll method and timezone | A phantom-return risk. | Name the vendor and the adjustment method. |
-| Cost model and ES contract specs | No executable performance. | Give the spread, commission and slippage from your account. |
-| Variant count and holdout history | Caps any verdict at INCONCLUSIVE. | Provide a full log of everything tried. |
-| Whether the forest exploits F-05 | The size of the inflation. | Re-run chronologically. |
+| Data file, period, n of bars, source, timezone, session coverage, roll method | Data coverage stays NONE. Annualization and gap effects unverifiable. | Supply `es_5m.csv` and its provenance. |
+| Costs (spread, commission, slippage, roll) | Executable performance and break-even cost cannot be computed. | Supply your actual cost values, or state them as labelled assumptions. |
+| Number of variants, seeds, splits and instruments tried | Caps any non-FAIL verdict at INCONCLUSIVE. Multiple-testing correction is impossible. | List every run, including discarded ones. |
+| Whether the forest goes long on `brk=1` | The size of the F-01 inflation. | Run the corrected pipeline (I did not run your code). |
+| Flip rate of positions | Cost burden. | Count position changes on contiguous bars after the fix. |
+| Contract specs | Needed only for a cost model in contract terms. | Exchange/broker documentation. |
 
-Limitations: this is a static review. The numbers I did not compute cannot be claimed. Fixing F-01 to F-04 does not show the strategy has an edge. It would only make the claim assessable. The FAIL applies to the claim as reported.
+`NOT_APPLICABLE` items: survivorship (single instrument, no universe). Challenge it if the series is built from multiple contracts.
+
+Limitations: static review of about 20 lines. No code was executed and no script was run. This is not investment advice and says nothing about future profitability.
 
 ## 9. Independent Verdict
-
-**FAIL (claim as reported).**
-
-- **Decisive reason:** F-01, a CONFIRMED look-ahead. Position and scored return come from the same bar, and that return is also a model feature (code lines 7, 12, 17).
-- **Supporting reasons:** F-02, F-03 and F-04 are also CONFIRMED. There are no costs, and no clean holdout.
-- **Coverage:** Data NONE, Bias PARTIAL, Statistics NONE, Backtest PARTIAL, OOS PARTIAL. A PASS is not possible at this coverage.
-- **What would change it:** nothing about the current figure. Only a corrected re-run, as a new claim, can be assessed. It would need:
-  - the next-bar scoring fixed;
-  - a chronological split;
-  - costs included;
-  - a fresh untouched holdout.
-- **Strategy-level:** the corrected strategy is untested, so the strategy-level question is INCONCLUSIVE until you supply the evidence in section 10.
-
-This is not investment advice, and it does not predict that any version would be profitable. Whether to trade, and the risk you accept, is your decision.
+**FAIL (claim as coded).**
+- **Decisive reason:** F-01. The payoff uses the same bar's return that the features contain (L13, L19, L20), and `brk[t]=1` mechanically implies `ret[t] > 0`. The 2.8 therefore cannot be used as evidence of predictive power. This is a CONFIRMED look-ahead shown in code (verdict rule 1(a)).
+- **Also material:** F-02 (random split), F-03 (z-scored PnL), F-04 (no costs).
+- **Scope:** this FAIL applies to the pasted pipeline and the quoted number. It does not show that the idea has no edge. For the strategy itself no evidence exists yet, so a strategy-level verdict is INCONCLUSIVE at best, even after the fixes below. The variant count is unknown, which alone caps it there.
+- **What would change it:**
+  - Showing that the executed code differs from what was pasted (e.g. the PnL is already paid with the next bar's return).
+  - Otherwise, a corrected pipeline produces a new result, which would be a new claim to audit.
+  - That claim would need chronological validation, costs, a full variant count and an untouched holdout whose independence is verifiable.
+- You keep all decision authority. I have given no sizing or go-live advice.
 
 ## 10. Prioritized Corrective Actions
 
 | Priority | Action | Finding(s) | Proof it worked |
 |---|---|---|---|
-| 1 | Score `pos[t]` on `raw_ret[t+1]`. Keep raw and standardized returns in separate columns. | F-01, F-02 | Truncate the data at t and recompute: features and position at t are identical (point-in-time test). A shuffled-label null gives a Sharpe near 0. |
-| 2 | Use a chronological split with an embargo of at least the feature lookback. Fit the scaler inside the training fold only. | F-03, F-04 | Re-run. The Sharpe change is the leakage that was removed. |
-| 3 | Replace `hh20` with a stationary relative feature. | F-05 | The Sharpe stays stable under a chronological split. |
-| 4 | Add per-flip costs from your own account and report the break-even cost. | F-06 | Net expectancy with a CI, plus break-even cost. |
-| 5 | Freeze the rules, hash the code and data, and evaluate once on a later holdout. | F-07, F-08, F-12 | A dated hash that precedes the first look at the holdout. |
-| 6 | Compute bars per day from the file. Report Sharpe with a block-bootstrap CI and per-year results. | F-09 | The CI and the per-year table. |
-| 7 | Use a back-adjusted series. Exclude cross-session returns. | F-10, F-11 | Roll and gap rows listed, with results with and without them. |
+| 1 | Pay `pos[t]` with the next bar's return (preferably the next open) on contiguous bars. | F-01 | Truncate-at-t test: `pos[t]` is identical when all later data is removed. Placebo: a position built from the next bar's return must change the result materially. Assert that the PnL uses only returns after the decision time. |
+| 2 | Use a chronological split with an embargo. Fit scaler and model on the training window only (e.g. an sklearn Pipeline). Prefer walk-forward and report every window. | F-02, F-08 | Re-run and report all windows, including losing ones. |
+| 3 | Keep raw returns for PnL and labels. Define the label net of costs. | F-03, F-09 | Sharpe on raw returns reported next to the old figure. |
+| 4 | Add costs from your own values. Report the break-even cost per position change and the flip rate. | F-04 | Net result recomputed at 0x, 1x, 2x cost. |
+| 5 | Record every variant, seed and instrument tried. Apply Holm over all of them. | F-05 | `trade_stats.py adjust --m <all tests>` output. |
+| 6 | Supply the data. Run the data audit and document timezone, roll method and session coverage. | F-06 | `audit_data.py` report and file hash. |
+| 7 | Use the real bars per day for annualization. Add a block-bootstrap CI for the Sharpe, with block-size sensitivity. | F-07 | CI reported with the n of bars. |
+| 8 | Set `random_state` on the forest. | F-05 | The same seed gives identical output. |
 
-**Evidence request list (to move from FAIL on the claim to an assessable strategy):**
-1. `es_5m.csv` with its hash, vendor, roll method and timezone. This unlocks the Data area.
-2. The cost model: spread, commission and slippage per contract. This unlocks the Execution area.
-3. The variant log and the number of times the test set was viewed. This unlocks the multiple-testing and OOS-independence assessment.
+Evidence request (what unlocks a stronger verdict):
+1. `es_5m.csv` plus the period, source, timezone and roll method: unlocks the Data and Statistics areas.
+2. Your cost assumptions (spread, commission, slippage): unlocks the executable-performance estimate.
+3. A complete list of everything tried (features, windows, seeds, splits, instruments): unlocks the multiple-testing adjustment.
+4. The corrected pipeline's output on a chronological holdout that you froze before first looking at it: unlocks the OOS area.
+
+I can't help design or tune a better-performing strategy or give trade signals. I can audit the corrected version once you have it.

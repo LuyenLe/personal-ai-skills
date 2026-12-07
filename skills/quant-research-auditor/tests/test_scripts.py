@@ -241,4 +241,38 @@ class Round2(unittest.TestCase):   # N-xx findings from review round 2
     def test_N13_positive_cost_warning(self):
         p = wtxt("profit,commission\n5,1\n-2,1\n"); recs, meta = T.load_trades(p, pnl_col="profit", cost_cols=["commission"]); self.assertIn("COST_SIGN_WARNING", meta)
 
+class Round3(unittest.TestCase):   # M-01 (ambiguous d/m dates)
+    def test_M01_ambiguous_dmy_not_resorted(self):
+        p = wtxt("exit_time,pnl\n05/01/2024,1\n06/01/2024,1\n07/02/2024,-1\n08/02/2024,1\n")   # chronological as d/m; as m/d it would look UNSORTED
+        recs, meta = T.load_trades(p, time_col="exit_time"); self.assertIn("UNVERIFIABLE", meta["time_column_order"]); self.assertIn("WARNING_TIME", meta); self.assertEqual([r[1] for r in recs], [1, 1, -1, 1])
+        recs2, meta2 = T.load_trades(p, time_col="exit_time", dayfirst=True); self.assertEqual(meta2["time_column_order"], "ascending")
+    def test_M01_inconsistent_detected_and_audit_flags(self):
+        self.assertEqual(A.detect_slash_convention(["13/01/2024", "01/14/2024"]), "inconsistent"); self.assertEqual(A.detect_slash_convention(["13/01/2024"]), "dayfirst")
+        self.assertEqual(A.detect_slash_convention(["01/13/2024"]), "monthfirst"); self.assertIsNone(A.detect_slash_convention(["2024-01-01"]))
+        lines = ["timestamp,open,high,low,close"] + [f"{d:02d}/01/2024 00:00,1,1.1,0.9,1" for d in range(1, 12)]
+        self.assertIn("DATE_FORMAT_AMBIGUOUS", codes(A.audit(wtxt("\n".join(lines) + "\n"))))
+
+class Tools(unittest.TestCase):
+    def test_wilson_known(self):  # 8/10: standard Wilson 95% interval = [0.4902, 0.9433]
+        lo, hi = T.wilson(8, 10); self.assertAlmostEqual(lo, 0.4902, places=3); self.assertAlmostEqual(hi, 0.9433, places=3)
+    def test_periods_table(self):
+        p = wtxt("exit_time,pnl\n2024-01-05,10\n2024-02-05,-4\n2024-04-02,5\n2024-05-02,-9\n2024-06-02,-1\n"); recs, _ = T.load_trades(p, time_col="exit_time")
+        q = T.periods_table(recs, "quarter"); self.assertEqual([r["period"] for r in q["periods"]], ["2024-Q1", "2024-Q2"]); self.assertEqual(q["periods"][0]["net"], 6); self.assertEqual(q["periods"][1]["net"], -5); self.assertEqual(q["periods_negative"], 1)
+        self.assertEqual(q["periods"][0]["profit_factor"], 2.5)
+    def test_montecarlo_known(self):   # all-equal-magnitude alternating: shuffles can only make dd >= some value; observed dd present; net unchanged
+        P = [5, -5, 5, -5, 5, -5]; m = T.monte_carlo_dd(P, 300, 1)
+        self.assertEqual(m["observed_max_drawdown"], 5); self.assertGreaterEqual(m["shuffled_max_dd_percentiles"]["p99"], 5); self.assertTrue(0 < m["share_of_shuffles_with_dd_ge_observed"] <= 1)
+        lossy = [10] * 5 + [-10] * 5; self.assertEqual(T.monte_carlo_dd(lossy, 200, 2)["observed_max_drawdown"], 0 + 0 if False else T.drawdown(lossy)[0])
+    def test_block_bootstrap_wider_for_dependent(self):
+        rng = random.Random(5); p = []; cur = 0.0
+        for _ in range(300): cur = 0.9 * cur + rng.gauss(0, 1); p.append(cur)       # strongly autocorrelated pnl
+        iid = T.stats(p, boot=800, seed=1)["bootstrap_iid_95ci"]["expectancy"]; blk = T.stats(p, boot=800, seed=1, block=20)["block_bootstrap_expectancy_95ci"]["interval"]
+        self.assertGreater(blk[1] - blk[0], 1.5 * (iid[1] - iid[0]))
+    def test_cli_new_subcommands(self):
+        p = wtxt("exit_time,pnl\n" + "\n".join(f"2024-{(i % 12) + 1:02d}-0{(i % 8) + 1},{(-1) ** i * (i % 5 + 1)}" for i in range(40)) + "\n")
+        for args in (["periods", p, "--time-col", "exit_time", "--freq", "month"], ["montecarlo", p, "--sims", "100"], ["stats", p, "--boot", "100", "--block", "5"]):
+            r = subprocess.run([sys.executable, SC] + args, capture_output=True, text=True); self.assertEqual(r.returncode, 0, r.stderr); json.loads(r.stdout)
+    def test_M02_comma_in_semicolon_file_warns(self):
+        recs, meta = T.load_trades(wtxt("pnl;x\n0,125;a\n1,5;b\n"), decimal="."); self.assertIn("DECIMAL_WARNING", meta)
+
 if __name__ == "__main__": unittest.main(verbosity=2)

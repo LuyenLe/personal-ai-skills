@@ -1,22 +1,24 @@
-**Verdict: INCONCLUSIVE.** I can't confirm a pass. You've given three headline numbers and nothing I can audit. A PASS can't rest on net profit, win rate or profit factor alone, or on a result with unknown costs. This is a Claims Screen, and nothing here says the bot is bad.
+I can't confirm a pass. A PASS can't rest on return, win rate or profit factor alone, and you've given me only those three numbers (quoted, not verified). This is a Claims Screen, not a full audit.
 
-**Interpretation I'm using:** you want to know whether the 180% result is valid (real, unbiased, executable). That is not a prediction or a trade recommendation. I'm treating all three figures as quoted by you, not verified.
+**Interpretation I'm using:** you want to know whether last year's result is valid, meaning real, unbiased and executable after costs. A pass would not predict future returns, and it isn't a recommendation to trade.
 
-**Arithmetic check (computed):** PF = payoff x W/L. With W = 0.78 and L = 0.22, W/L = 3.545. PF 3.5 then implies payoff (average win / average loss) of 3.5 / 3.545 = **0.987**. The figures are consistent with each other only if the average win is about the same size as the average loss. I found no contradiction, so this is not a FAIL. It confirms nothing either, because rounding of 78% (77.5% to 78.5% gives 0.96 to 1.02) means it only says "roughly 1:1". Please check this against your report's actual average win and average loss.
+**What I can say (arithmetic only):** with win rate W = 0.78 and profit factor PF = 3.5, PF = payoff x W/L gives payoff = 3.5 x 0.22 / 0.78 = 0.987 (computed). The three figures are mutually consistent only if the average win is about equal to the average loss. I found no contradiction, but this confirms nothing without the trades. If your report shows a clearly different average win or loss, tell me.
 
 **What I can't say yet, and why:**
-- Costs are unknown, so the net result is unknown. With a roughly 1:1 payoff the edge per trade is small relative to spread, commission and slippage. That is arithmetic on your quoted figures, not a finding about your bot.
-- Trade count is unknown, so I can't give any uncertainty range.
-- The period may have been selected. "Last year" alone can't exclude that (SUSPECTED, settled by the multi-year history).
-- I can't tell whether this is a backtest, forward test or live trading. I also don't know how many variants were tried or whether any data was held out, so I treat the whole year as in-sample.
-- I don't know how 180% was measured. It depends on sizing and leverage, and drawdown is unknown.
+- **Trade count and uncertainty:** unknown, so I can't give a confidence interval for expectancy.
+- **Costs:** unknown whether the figures are net of spread, commission, swap and slippage.
+- **Selection and period:** the number of variants tried and how "last year" was chosen are unknown, so period cherry-picking and multiple-testing inflation are SUSPECTED and can't be excluded.
+- **OOS and bias:** no holdout, code or data, so bias and robustness checks are NOT_ASSESSABLE.
+- **180%:** this depends on sizing, leverage and drawdown, all unknown.
+- **Cut-offs:** I won't offer a "good enough" win rate or PF. No universal cut-off exists. A requirement can be derived from your own costs and risk assumptions.
 
-**Evidence request (each item unlocks part of the verdict):**
-1. Backtest, forward or live? Instrument, timeframe, exact dates, data source and timezone.
-2. Trade list (CSV with entry/exit times and pnl, plus whether pnl is net of costs). This lets me recompute win rate, PF, expectancy with a CI, and the effect of removing the best trades.
-3. Cost model: spread, commission, swap, slippage.
-4. How many parameter sets, rules, instruments and timeframes were tried, and how the final one was chosen.
-5. Which data was held out, when it was first looked at, and whether it influenced any choice.
-6. Code or rules (to trace look-ahead and leakage), and the equity curve with sizing rule and max drawdown, including periods where it did worse.
+**Evidence request, in order of what it unlocks:**
+1. Backtest, forward test or live? Plus instrument, timeframe, exact dates, data source and timezone.
+2. Trade list (CSV with a `pnl` column net of costs, plus entry and exit times). This unlocks CIs, outlier and drawdown checks.
+3. Cost model (spread, commission, swap, slippage). This unlocks executable vs theoretical performance and a break-even cost.
+4. How many parameter sets, rules, instruments and timeframes were tried, and how the final one was chosen. This unlocks the multiple-testing correction.
+5. What data was held out, when it was first looked at, and whether it influenced any choice. This unlocks the OOS judgment.
+6. Code or rules, and ideally the raw data file. These unlock the look-ahead and leakage trace and the data audit.
+7. Multi-year results including losing periods, plus the sizing rule and max drawdown.
 
-This covers research validity only. It is not investment advice, and the decision to go live stays with you.
+**Verdict: INCONCLUSIVE.** Decisive reason: only headline numbers were supplied, so no audit area reaches FULL coverage and PASS is impossible. This is not a finding that the bot is bad. Whether to go live is your decision, and this is not investment advice.

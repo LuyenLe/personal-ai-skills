@@ -37,6 +37,20 @@ def parse_ts(s, dayfirst=False):
         return d, False, None
     except ValueError: return None, False, None
 
+import re as _re
+_SLASH = _re.compile(r"^\s*(\d{1,2})/(\d{1,2})/(\d{4})")
+def detect_slash_convention(strings):
+    """For d/m/Y vs m/d/Y strings: 'dayfirst' (some first field > 12), 'monthfirst' (some second field > 12),
+    'ambiguous' (all fields <= 12: cannot tell), 'inconsistent' (both kinds present) or None (no slash dates)."""
+    a = b = n = 0
+    for x in strings:
+        m = _SLASH.match(x or "")
+        if m:
+            n += 1; a += int(m.group(1)) > 12; b += int(m.group(2)) > 12
+    if not n: return None
+    if a and b: return "inconsistent"
+    return "dayfirst" if a else ("monthfirst" if b else "ambiguous")
+
 def num(x):
     try:
         v = float(x)
@@ -77,6 +91,12 @@ def audit(path, ts_col="timestamp", gap_mult=3.0, outlier_mad=10.0, delimiter=No
     if ragged: add("RAGGED_ROWS", "medium", "Rows whose field count differs from the header (extra/missing delimiters, unquoted decimal commas?)", ragged)
     out["stats"]["rows"] = len(rows)
     if not rows: add("EMPTY_FILE", "critical", "No data rows"); return out
+    conv = detect_slash_convention([r["_ts"] for _, r in rows])
+    if conv == "dayfirst": dayfirst = True
+    elif conv == "monthfirst": dayfirst = False
+    elif conv == "ambiguous" and not dayfirst: add("DATE_FORMAT_AMBIGUOUS", "high", "Slash dates where every field is <=12: day/month order cannot be determined from the data; confirm with the source and rerun with --dayfirst if d/m/Y (parsed as m/d/Y meanwhile)", klass="Lack of evidence")
+    elif conv == "inconsistent": add("DATE_FORMAT_INCONSISTENT", "high", "Slash dates contain both first-field>12 and second-field>12 values: mixed or corrupted date formats")
+    out["stats"]["slash_date_convention"] = conv
     bad_ts, valid, aware_flags, offsets = [], [], [], set()
     bad_num, nonpos, ohlc_bad, O = [], [], [], []
     for i, r in rows:

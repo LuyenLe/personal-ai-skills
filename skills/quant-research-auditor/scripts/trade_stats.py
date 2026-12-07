@@ -4,6 +4,9 @@
 Subcommands:
   stats  trades.csv [--pnl-col pnl] [--cost-cols commission swap] [--risk-col risk] [--time-col exit_time]
                     [--delimiter ,] [--decimal .] [--encoding utf-8] [--boot 5000] [--seed 7] [--start-equity E]
+  periods trades.csv --time-col exit_time [--freq month|quarter|year]   per-period table (stability)
+  montecarlo trades.csv [--sims 5000]   shuffled-order max-drawdown distribution
+  (stats also accepts --block L for a moving-block bootstrap CI)
   adjust --p 0.01 0.03 ... [--m TOTAL_TESTS]   Bonferroni / Holm / Benjamini-Hochberg adjusted p-values
   power  --mean M --sd S [--alpha 0.05 --power 0.8]   approx n for a one-sample test of mean pnl != 0
 
@@ -16,7 +19,7 @@ JSON output uses null for non-finite values (e.g. profit factor with no losing t
 """
 import argparse, csv, io, json, math, os, random, re, statistics, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from audit_data import parse_ts
+from audit_data import parse_ts, detect_slash_convention
 
 def ncdf(x): return 0.5 * math.erfc(-x / math.sqrt(2))
 def nppf(p):
@@ -93,7 +96,22 @@ def lag1(p):
     m = statistics.fmean(p); d = [x - m for x in p]; den = sum(x * x for x in d)
     return sum(d[i] * d[i - 1] for i in range(1, len(d))) / den if den else float("nan")
 
-def stats(p, R=None, boot=5000, seed=7, start_equity=None):
+def wilson(k, n, z=1.959964):
+    ph = k / n; den = 1 + z * z / n; c = (ph + z * z / (2 * n)) / den
+    h = z * math.sqrt(ph * (1 - ph) / n + z * z / (4 * n * n)) / den
+    return [c - h, c + h]
+
+def block_bootstrap_mean_ci(p, block, boot, seed):
+    n = len(p); rng = random.Random(seed); means = []
+    nblk = math.ceil(n / block)
+    for _ in range(boot):
+        s = []
+        for _ in range(nblk):
+            st = rng.randrange(n - block + 1) if n >= block else 0; s.extend(p[st:st + block])
+        s = s[:n]; means.append(statistics.fmean(s))
+    means.sort(); return [means[int(.025 * boot)], means[min(boot - 1, int(.975 * boot))]]
+
+def stats(p, R=None, boot=5000, seed=7, start_equity=None, block=None):
     n = len(p); res = {"n_trades": n}
     if n < 2: res["warning"] = "fewer than 2 parsed trades: nothing can be inferred"; return res
     w = [x for x in p if x > 0]; l = [x for x in p if x < 0]
@@ -103,6 +121,7 @@ def stats(p, R=None, boot=5000, seed=7, start_equity=None):
                payoff_ratio=(statistics.fmean(w) / -statistics.fmean(l)) if w and l else None,
                expectancy_per_trade=statistics.fmean(p), profit_factor=pf, stdev=statistics.stdev(p), best=max(p), worst=min(p))
     if not math.isfinite(pf): res["profit_factor_note"] = "no losing trade: profit factor undefined/unbounded" if not l else "undefined"
+    res["win_rate_wilson_95ci"] = wilson(len(w), n)
     mdd, dd_len, _, in_dd, cur_dd, cur_len = drawdown(p)
     res.update(max_drawdown_abs=mdd, max_drawdown_duration_trades=dd_len, in_drawdown_at_end=in_dd,
                current_drawdown_abs=cur_dd, current_drawdown_trades_since_peak=cur_len,
@@ -139,7 +158,11 @@ def stats(p, R=None, boot=5000, seed=7, start_equity=None):
                                      "resamples": nb, "seed": seed,
                                      "caveat": "iid resampling; understates uncertainty if trades are serially dependent/clustered. PF CI excludes resamples with no losing trade (share given) so it is truncated when that share is large."}
         res["share_of_bootstrap_means_le_0"] = sum(1 for m in means if m <= 0) / nb
+    if block and block >= 1 and n > block:
+        res["block_bootstrap_expectancy_95ci"] = {"block_length": block, "interval": block_bootstrap_mean_ci(p, block, min(boot, 2000) or 2000, seed), "note": "moving-block bootstrap; block length is an auditor choice: show sensitivity to 2-3 values"}
     if R:
+        q = sorted(R); qq = lambda f: q[min(len(q) - 1, int(f * len(q)))]
+        res["R_quantiles"] = {"p05": qq(.05), "p25": qq(.25), "p50": qq(.5), "p75": qq(.75), "p95": qq(.95)}
         res["R_multiples"] = {"n": len(R), "mean_R": statistics.fmean(R), "stdev_R": statistics.stdev(R) if len(R) > 1 else None,
                               "min_R": min(R), "max_R": max(R), "share_R_le_minus1": sum(1 for r in R if r <= -1) / len(R)}
     return res
@@ -158,6 +181,30 @@ def adjust(ps, m=None):
     for r in range(m - 1, -1, -1):
         i = idx[r]; run = min(run, full[i] * m / (r + 1)); bh[i] = min(1.0, run)
     return [{"p": ps[i], "bonferroni": bonf[i], "holm": holm[i], "bh_fdr": bh[i], "m_used": m} for i in range(k)]
+
+def periods_table(recs, freq="month", dayfirst=False):
+    """recs: (row, pnl, risk, time_str). Groups by calendar period of the parsed time; returns table + share of negative periods."""
+    groups = {}
+    for _, pnl, _, t in recs:
+        d = parse_ts(t, dayfirst)[0] if t else None
+        if d is None: raise ValueError("unparseable time value %r (use --dayfirst / check --time-col)" % t)
+        key = f"{d.year}" if freq == "year" else (f"{d.year}-Q{(d.month - 1) // 3 + 1}" if freq == "quarter" else f"{d.year}-{d.month:02d}")
+        groups.setdefault(key, []).append(pnl)
+    rows = []
+    for k in sorted(groups):
+        g = groups[k]; w = [x for x in g if x > 0]; l = [x for x in g if x < 0]
+        rows.append({"period": k, "n": len(g), "net": sum(g), "expectancy": statistics.fmean(g), "win_rate": len(w) / len(g), "profit_factor": (sum(w) / -sum(l)) if l else None})
+    neg = sum(1 for r in rows if r["net"] < 0)
+    return {"freq": freq, "periods": rows, "periods_total": len(rows), "periods_negative": neg, "note": "report every period incl. losing ones; periods with few trades are noise"}
+
+def monte_carlo_dd(p, n_sims=5000, seed=7):
+    rng = random.Random(seed); obs = drawdown(p)[0]; dds = []
+    for _ in range(n_sims):
+        q = p[:]; rng.shuffle(q); dds.append(drawdown(q)[0])
+    dds.sort(); f = lambda a: dds[min(len(dds) - 1, int(a * len(dds)))]
+    return {"simulations": n_sims, "seed": seed, "observed_max_drawdown": obs, "shuffled_max_dd_percentiles": {"p05": f(.05), "p50": f(.5), "p95": f(.95), "p99": f(.99)},
+            "share_of_shuffles_with_dd_ge_observed": sum(1 for d in dds if d >= obs) / n_sims,
+            "assumes": "trades exchangeable (order carries no information); net profit is unchanged by shuffling; says nothing about regime dependence or position-size compounding"}
 
 # ---------- input handling ----------
 FULL_NUM = re.compile(r"^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$")
@@ -213,11 +260,12 @@ def load_trades(path, pnl_col="pnl", risk_col=None, cost_cols=(), time_col=None,
     need = [pnl_col.lower()] + [c.lower() for c in cost_cols] + ([risk_col.lower()] if risk_col else []) + ([time_col.lower()] if time_col else [])
     missing = [c for c in need if c not in hdr]
     if missing: raise SystemExit(f"ERROR: column(s) {missing} not found. Available columns: {hdr} (delimiter {delim!r})")
-    ix = {h: i for i, h in enumerate(hdr)}; recs = []; rej = []; ragged = []; skipped_risk = 0; pos_cost = 0
+    ix = {h: i for i, h in enumerate(hdr)}; recs = []; rej = []; ragged = []; skipped_risk = 0; pos_cost = 0; comma_cells = 0
     for rn, r in enumerate(body, start=2):
         if not any(c.strip() for c in r): continue
         if len(r) != len(hdr): ragged.append(rn)
         try:
+            if delim != "," and decimal == "." and "," in r[ix[pnl_col.lower()]]: comma_cells += 1
             v = parse_number(r[ix[pnl_col.lower()]], decimal)
             costs = [parse_number(r[ix[c.lower()]], decimal) for c in cost_cols]
         except IndexError: v = None; costs = []
@@ -235,10 +283,17 @@ def load_trades(path, pnl_col="pnl", risk_col=None, cost_cols=(), time_col=None,
             "pnl_treated_as_net_of_costs": "ASSUMED by user claim; unverified" if not cost_cols else "pnl + cost columns", "risk_rows_skipped": skipped_risk}
     if enc_note: meta["encoding_note"] = enc_note
     if pos_cost: meta["COST_SIGN_WARNING"] = f"{pos_cost} positive values in cost columns; cost values are ADDED to pnl, so costs must be negative (as in MT4/MT5). Positive costs would inflate net pnl: confirm sign convention."
+    if comma_cells: meta["DECIMAL_WARNING"] = f"{comma_cells} pnl cells contain a comma while the delimiter is {delim!r} and --decimal is '.': a value like 0,125 would be read as 125 (thousands). Confirm the decimal convention; use --decimal , for decimal-comma files."
     if delim != "," and decimal == "." and rej: meta["DECIMAL_HINT"] = "delimiter is not ',' and some rows were rejected: if numbers use decimal commas, rerun with --decimal ,"
     if rej: meta["WARNING"] = f"{len(rej)} rows could not be parsed and were EXCLUDED; statistics are not for the full list. Reconcile with the reported trade count before using any number."
     if time_col:
-        parsed = [parse_ts(t, dayfirst)[0] if t else None for _, _, _, t in recs]
+        conv = detect_slash_convention([t for _, _, _, t in recs]); df_ = dayfirst
+        if conv == "dayfirst": df_ = True
+        elif conv == "monthfirst": df_ = False
+        meta["slash_date_convention"] = conv
+        unverifiable = (conv == "ambiguous" and not dayfirst) or conv == "inconsistent"
+        parsed = [None if unverifiable else (parse_ts(t, df_)[0] if t else None) for _, _, _, t in recs]
+        if unverifiable: meta["WARNING_TIME"] = "slash dates are " + conv + ": day/month order cannot be established; file order used. Confirm the format and pass --dayfirst if d/m/Y."
         if recs and all(x is not None for x in parsed):
             asc = all(parsed[i] >= parsed[i - 1] for i in range(1, len(parsed)))
             desc = all(parsed[i] <= parsed[i - 1] for i in range(1, len(parsed)))
@@ -264,6 +319,9 @@ def main():
     s.add_argument("--cost-cols", nargs="*", default=[]); s.add_argument("--time-col", default=None)
     s.add_argument("--delimiter", default=None); s.add_argument("--decimal", default="."); s.add_argument("--dayfirst", action="store_true"); s.add_argument("--encoding", default="utf-8-sig")
     s.add_argument("--boot", type=int, default=5000); s.add_argument("--seed", type=int, default=7); s.add_argument("--start-equity", type=float, default=None)
+    s.add_argument("--block", type=int, default=None, help="block length for moving-block bootstrap CI")
+    pe = sub.add_parser("periods"); pe.add_argument("csv"); pe.add_argument("--time-col", required=True); pe.add_argument("--pnl-col", default="pnl"); pe.add_argument("--cost-cols", nargs="*", default=[]); pe.add_argument("--freq", choices=["month", "quarter", "year"], default="quarter"); pe.add_argument("--delimiter", default=None); pe.add_argument("--decimal", default="."); pe.add_argument("--dayfirst", action="store_true")
+    mc = sub.add_parser("montecarlo"); mc.add_argument("csv"); mc.add_argument("--pnl-col", default="pnl"); mc.add_argument("--cost-cols", nargs="*", default=[]); mc.add_argument("--sims", type=int, default=5000); mc.add_argument("--seed", type=int, default=7); mc.add_argument("--delimiter", default=None); mc.add_argument("--decimal", default=".")
     a_ = sub.add_parser("adjust"); a_.add_argument("--p", type=float, nargs="+", required=True); a_.add_argument("--m", type=int, default=None)
     w = sub.add_parser("power"); w.add_argument("--mean", type=float, required=True); w.add_argument("--sd", type=float, required=True)
     w.add_argument("--alpha", type=float, default=0.05); w.add_argument("--power", type=float, default=0.8)
@@ -271,9 +329,16 @@ def main():
     if a.cmd == "stats":
         recs, meta = load_trades(a.csv, a.pnl_col, a.risk_col, a.cost_cols, a.time_col, a.delimiter, a.decimal, a.encoding, a.dayfirst)
         P = [r[1] for r in recs]; R = [r[1] / r[2] for r in recs if r[2]]
-        out = {"input": meta, **stats(P, R or None, a.boot, a.seed, a.start_equity)}
+        out = {"input": meta, **stats(P, R or None, a.boot, a.seed, a.start_equity, a.block)}
         print(json.dumps(clean(out), indent=2))
         if meta["rows_rejected"]: print("WARNING: " + meta["WARNING"], file=sys.stderr)
+    elif a.cmd == "periods":
+        recs, meta = load_trades(a.csv, a.pnl_col, None, a.cost_cols, a.time_col, a.delimiter, a.decimal, "utf-8-sig", a.dayfirst)
+        try: print(json.dumps(clean({"input": meta, **periods_table(recs, a.freq, a.dayfirst)}), indent=2))
+        except ValueError as e: sys.exit(f"ERROR: {e}")
+    elif a.cmd == "montecarlo":
+        recs, meta = load_trades(a.csv, a.pnl_col, None, a.cost_cols, None, a.delimiter, a.decimal)
+        print(json.dumps(clean({"input": meta, **monte_carlo_dd([r[1] for r in recs], a.sims, a.seed)}), indent=2))
     elif a.cmd == "adjust":
         try: print(json.dumps(adjust(a.p, a.m), indent=2))
         except ValueError as e: sys.exit(f"ERROR: {e}")

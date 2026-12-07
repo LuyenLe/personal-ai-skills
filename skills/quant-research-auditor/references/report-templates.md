@@ -18,7 +18,7 @@ Class = Data problem | Methodology problem | Statistical problem | Implementatio
 Severity: Critical = invalidates the claim by itself; High = materially changes the conclusion; Medium = weakens confidence; Low = hygiene.
 
 ## Verdict block
-**Verdict: <PASS|FAIL|INCONCLUSIVE>** - Decisive reason: ... - What would change it: ... - Scope of validity: tested conditions only. Not investment advice.
+**Verdict: <PASS|FAIL|INCONCLUSIVE>** (if the reported figures were not reproduced from the list: `Claim as reported: FAIL` / `Strategy: <verdict on recomputed list>`) - Decisive reason: ... - What would change it: ... - Scope of validity: tested conditions only. Not investment advice.
 
 ## Corrective action row
 | Priority | Action | Finding(s) addressed | Proof it worked (check to rerun) |
