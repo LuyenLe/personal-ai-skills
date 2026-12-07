@@ -17,7 +17,9 @@
    "timeout_min": 20,
    "retries": 1,
    "idempotent": true,
-   "est_minutes": 15
+   "est_minutes": 15,
+   "done_when": "sources list with retrieval dates exists and each claim cites one",
+   "model": "tier-small (ASSUMPTION: extraction; pilot 5 items to confirm)"
   },
   {
    "id": "impl",
@@ -39,7 +41,9 @@
    "timeout_min": 30,
    "retries": 1,
    "idempotent": true,
-   "est_minutes": 25
+   "est_minutes": 25,
+   "done_when": "draft file exists and matches the output contract",
+   "model": "tier-large (ASSUMPTION: judgement-heavy writing)"
   },
   {
    "id": "rev",
@@ -62,7 +66,9 @@
    "timeout_min": 15,
    "retries": 1,
    "idempotent": true,
-   "est_minutes": 10
+   "est_minutes": 10,
+   "done_when": "review file lists every claim as supported or unsupported with the source",
+   "model": "tier-large (fresh context, independent of impl)"
   },
   {
    "id": "gate",
@@ -72,7 +78,8 @@
     "rev"
    ],
    "inputs": [],
-   "outputs": []
+   "outputs": [],
+   "done_when": "owner decision recorded with name and time"
   },
   {
    "id": "pub",
@@ -95,7 +102,9 @@
    "timeout_min": 10,
    "retries": 0,
    "idempotent": false,
-   "deliverable": true
+   "deliverable": true,
+   "done_when": "artifact published at the target location",
+   "model": "none (deterministic script)"
   },
   {
    "id": "ver",
@@ -116,7 +125,9 @@
    ],
    "deliverable": true,
    "timeout_min": 10,
-   "retries": 0
+   "retries": 0,
+   "done_when": "published artifact matches the approved draft (hash compare)",
+   "model": "none (deterministic hash compare)"
   }
  ]
 }

@@ -12,6 +12,7 @@ Exit codes: 0 no errors (warnings allowed), 1 at least one ERROR finding,
 reported as UNKNOWN and excluded, never defaulted silently.
 """
 import argparse
+from collections import Counter
 import json
 import math
 import posixpath
@@ -277,6 +278,10 @@ def check(g, max_retries=3):
             f.append(F("WARN", "W_NO_CONTRACT", f"task '{i}' declares no inputs and no outputs", [i]))
         for inp in lst(t, "inputs"):
             if inp.startswith("ext:"):
+                if inp[4:].strip() == "":
+                    f.append(F("WARN", "W_EXT_EMPTY", f"task '{i}' has an empty 'ext:' input: name the external input and its owner", [i]))
+                elif inp[4:] in producers or inp[4:].strip() in producers:
+                    f.append(F("WARN", "W_EXT_PRODUCED", f"task '{i}' marks '{inp}' external but task(s) {producers.get(inp[4:], producers.get(inp[4:].strip()))} output '{inp[4:]}': ordering/production is not checked for ext: inputs", [i]))
                 continue
             consumed.add(inp)
             ps = producers.get(inp, [])
@@ -348,7 +353,17 @@ def check(g, max_retries=3):
     verified = set()
     for i in ids:
         t = g.tasks[i]
-        if t.get("role") not in ("reviewer", "verifier"):
+        if t.get("role") not in ("reviewer", "verifier", "human") or (t.get("role") == "human" and not lst(t, "verifies")):
+            continue
+        if t.get("role") == "human":
+            # a human reviewer counts as verifying (independent of any AI agent); gate tasks without 'verifies' are unaffected
+            for v in lst(t, "verifies"):
+                if v not in g.tasks:
+                    f.append(F("ERROR", "E_MISSING_VERIFIES", f"'{i}' verifies unknown task '{v}'", [i]))
+                elif v not in g.ancestors(i):
+                    f.append(F("ERROR", "E_VERIFY_NOT_DOWNSTREAM", f"'{i}' verifies '{v}' but does not depend on it", [i, v]))
+                else:
+                    verified.add(v)
             continue
         if lst(t, "writes") or t.get("irreversible"):
             f.append(F("ERROR", "E_VERIFIER_WRITES", f"{t['role']} '{i}' declares writes/irreversible: a verifier must be read-only (relabelling a state-changing task as verifier hides it)", [i]))
@@ -405,6 +420,14 @@ def check(g, max_retries=3):
                 f.append(F("WARN", "W_RETRY_HIGH", f"task '{i}' retries {r}x (> {max_retries}): unbounded cost risk", [i]))
         elif r is None and t.get("role") != "orchestrator":
             f.append(F("WARN", "W_RETRIES_UNSET", f"task '{i}' does not state a retry limit", [i]))
+    # required task fields (aggregated: one finding each, no flood)
+    work = [i for i in ids if g.tasks[i].get("role") not in ("human",)]
+    nd = [i for i in work if not str(g.tasks[i].get("done_when") or "").strip()]
+    if nd:
+        f.append(F("WARN", "W_NO_DONE_WHEN", f"{len(nd)} task(s) have no checkable done_when: {nd}", nd))
+    nm = [i for i in work if g.tasks[i].get("role") != "orchestrator" and not str(g.tasks[i].get("model") or "").strip()]
+    if nm:
+        f.append(F("WARN", "W_NO_MODEL", f"{len(nm)} task(s) have no model/tier assigned (routing basis unknown): {nm}", nm))
     # parallel limit
     w = g.waves()
     mp = g.data.get("max_parallel")
@@ -483,6 +506,14 @@ def resume(g, now):
                 redo.add(i); changed = True
     res["redo"] = sorted(redo)
     eff = {i: ("redo" if i in redo else st[i]) for i in g.tasks}
+    for i, t in g.tasks.items():
+        for k in ("started_at", "finished_at"):
+            if t.get(k):
+                try:
+                    if parse_ts(t[k]) > now:
+                        res["unknown"].append(f"{i}: {k} {t[k]} is later than --now: timestamp unreliable, treat dependent results as unverified")
+                except (ValueError, TypeError):
+                    res["unknown"].append(f"{i}: {k} {t[k]!r} is not a valid ISO timestamp")
     for i, t in g.tasks.items():
         s = eff[i]
         if i in bad and s in ("pending", "redo"):
@@ -602,6 +633,7 @@ def run(a):
         n_err = sum(1 for x in fs if x["severity"] == "ERROR")
         emit({"errors": n_err, "warnings": len(fs) - n_err, "findings": fs}, a.json,
              lambda o: "\n".join([f"{x['severity']:5} {x['code']}: {x['message']}" for x in o["findings"]]
+                                 + ["BY CODE: " + ", ".join(f"{c}={n}" for c, n in sorted(Counter(x['code'] for x in o['findings']).items()))] * bool(o["findings"])
                                  + [f"RESULT: {o['errors']} error(s), {o['warnings']} warning(s)"]))
         return 1 if n_err else 0
     if a.cmd == "plan":

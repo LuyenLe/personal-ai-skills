@@ -18,6 +18,16 @@ Good `done_when`: observable by someone else ("pytest exits 0 on tests/; coverag
 - Fan-out/fan-in: a fan-in task (merge, synthesis) is a bottleneck and a single point of failure; give it a verifier.
 - Cycles are design errors: break by introducing an explicit iteration with a cap (`review -> fix` loop of at most N rounds, each round a new task id) rather than a back-edge.
 
+### Collaboration patterns (choose by the criteria, record the choice)
+| Pattern | Use when | Context exchange | Watch out |
+|---|---|---|---|
+| Sequential pipeline | each step needs the previous output; small job | handoff file per step | slowest path; one failure stops all |
+| Fan-out / fan-in | independent sub-questions with disjoint write scopes | each worker writes its own file; a single integrator reads them | integrator is a bottleneck; give it a verifier |
+| Producer + independent reviewer | any state change that is costly to get wrong | reviewer gets artifact + criteria only, fresh context | same-family reviewer is weaker independence than a test |
+| Review-fix loop with cap | reviewer findings expected | findings file in, new task id per round | cap rounds (e.g. N); after the cap escalate to human |
+| Orchestrator + specialists | many heterogeneous tasks | orchestrator holds state; workers get only their slice | orchestrator must not do specialist work |
+Isolation: separate working directory/branch/worktree per parallel implementer; share only through declared output files, never through shared mutable scratch. Messages are not durable: anything the next run needs goes in a file or the state store.
+
 ## 4. Roles
 | Role | Does | Must not |
 |---|---|---|
@@ -43,7 +53,16 @@ A handoff names: what was done, artifacts (path/commit), evidence (command + res
 
 ## 8. Failures, timeouts, resume, partial completion
 - Every task has a timeout and retry cap. A `running` task past its timeout is *presumed dead*, not failed: check for side effects before restarting; restart automatically only if idempotent, else escalate.
-- Failure handling table: transient (retry with cap, backoff) / deterministic (do not retry unchanged; change input or escalate) / unknown side effects (stop, inspect, escalate) / security event (stop everything, notify).
+- Failure handling by type:
+| Type | Signal | Action | Never |
+|---|---|---|---|
+| Transient | timeout or tool error that differs between attempts | retry only if idempotent and under the cap, with backoff | exceed the cap; retry a non-idempotent task |
+| Deterministic | same error twice | change the input or approach, else escalate | repeat the same step unchanged |
+| Partial output | artifact exists but done_when fails | label it partial; verifier decides if reusable; redo or resume that task only | present it as complete |
+| Unknown side effects | running task past timeout, or crash during a write | presume dead, inspect artifacts/remote state, then restart if idempotent else escalate | assume nothing happened |
+| Budget / deadline | budget or deadline reached | stop starting new tasks, checkpoint, report honestly | silently skip verification to finish |
+| Security event | injection, leaked secret, out-of-scope write | stop the workflow, notify the owner, preserve logs | continue "to finish the job" |
+- Workflow-level circuit breaker: if K tasks (K set by the owner; UNKNOWN until given) fail in a row or total retries reach a stated budget, stop and escalate instead of continuing to spend.
 - **Resume**: load state, validate it (all ids exist, no cycle), mark done tasks invalid when an upstream task was re-run later (`redo`), pick ready tasks (all deps done), resume stale running tasks per above. `workflow_check.py resume FILE --now <ISO>` implements this.
 - **Partial completion**: report done/ready/blocked/redo counts and what the partial artifacts are good for; never present a partial result as complete; keep partial artifacts labelled.
 

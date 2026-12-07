@@ -16,6 +16,12 @@ Split so that the expensive model is used only where judgement is needed and che
 ## 3. Model routing
 Route by (difficulty, risk, volume): high-risk/ambiguous reasoning, security review, architecture -> stronger model; extraction, classification, formatting, bulk summarisation -> smaller/cheaper model; deterministic -> no model. Record the basis (e.g. "pilot result", "owner policy") for each assignment; where there is no basis, mark `ASSUMPTION: tier X suffices` plus the check (pilot 5 items, compare to reference). Model names, tiers and relative cost are the user's/vendor's current data: UNKNOWN unless supplied. Escalation rule: cheap model first with a verifier that detects failure, escalate on failure - only if the verifier is reliable.
 
+Procedure for choosing a model for a task (record the result in the task's `model` field; the checker warns `W_NO_MODEL` when it is missing):
+1. Classify difficulty (extraction/formatting vs multi-step reasoning vs open judgement) and risk (reversible and verified vs irreversible, security, money, data).
+2. If a deterministic tool does it, no model. Otherwise start from the smallest tier the owner lists as acceptable for that difficulty.
+3. Raise the tier if risk is high, if the verifier cannot reliably detect a wrong answer, or if a pilot on a few real items fails the done_when check; lower it only on pilot evidence.
+4. Never put a tier the owner marked unsuitable on a high-risk task; write the basis (pilot, owner policy, or `ASSUMPTION`) next to the choice.
+
 ## 4. Reuse and duplicate-work detection
 - Keep a research ledger: question, answer, sources, retrieval date, who verified, expiry. Reuse an entry if its inputs have not changed and it is within its freshness window (owner/domain decides; do not invent a window).
 - Duplicate work signals: two tasks with the same or overlapping outputs (checker: `W_DUP_OUTPUT`), the same question asked by two researchers, re-verification of unchanged artifacts, retries without new information. Merge, or make one depend on the other.

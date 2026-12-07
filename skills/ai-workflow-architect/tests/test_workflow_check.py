@@ -479,5 +479,93 @@ class Malformed(CLI):
         self.assertIn(r.returncode, (0, 1))
 
 
+class Run8(unittest.TestCase):
+    """Run 8 regression tests: R-12d, R-19, R-20, R-21, R-23."""
+
+    def test_R12d_missing_done_when_and_model_aggregated(self):
+        fs = wc.check(wc.Graph({"tasks": good()}))
+        dw = [f for f in fs if f["code"] == "W_NO_DONE_WHEN"]
+        md = [f for f in fs if f["code"] == "W_NO_MODEL"]
+        self.assertEqual(len(dw), 1)  # one aggregated finding, not one per task
+        self.assertEqual(sorted(dw[0]["tasks"]), ["impl", "res", "rev"])
+        self.assertEqual(len(md), 1)
+
+    def test_R12d_present_fields_silence_warning(self):
+        t = [dict(x, done_when="checked by someone else", model="tier-x") for x in good()]
+        self.assertNotIn("W_NO_DONE_WHEN", codes(t))
+        self.assertNotIn("W_NO_MODEL", codes(t))
+
+    def test_R12d_blank_done_when_counts_as_missing(self):
+        t = [dict(x, done_when="  ", model="m") for x in good()]
+        self.assertIn("W_NO_DONE_WHEN", codes(t))
+
+    def test_R12d_human_tasks_not_flagged(self):
+        t = [dict(x, done_when="d", model="m") for x in good()] + [{"id": "g", "role": "human", "depends_on": ["rev"]}]
+        c = codes(t)
+        self.assertNotIn("W_NO_DONE_WHEN", c)
+        self.assertNotIn("W_NO_MODEL", c)
+
+    def test_R21_human_reviewer_counts_as_verifier(self):
+        t = [T("impl", agent="a", writes=["src/a"]), T("h", "human", depends_on=["impl"], verifies=["impl"])]
+        self.assertNotIn("W_UNVERIFIED", codes(t))
+
+    def test_R21_human_verify_must_be_downstream(self):
+        t = [T("impl", agent="a", writes=["src/a"]), T("h", "human", verifies=["impl"])]
+        c = codes(t)
+        self.assertIn("E_VERIFY_NOT_DOWNSTREAM", c)
+        self.assertIn("W_UNVERIFIED", c)
+
+    def test_R21_human_verify_unknown_target(self):
+        self.assertIn("E_MISSING_VERIFIES", codes([T("h", "human", verifies=["nope"])]))
+
+    def test_R21_human_without_verifies_still_a_plain_gate(self):
+        t = [T("impl", agent="a", writes=["src/a"]), T("g", "human", depends_on=["impl"])]
+        self.assertIn("W_UNVERIFIED", codes(t))
+
+    def test_R23_ext_input_that_is_produced_is_warned(self):
+        t = [T("a", outputs=["data.csv"]), T("b", inputs=["ext:data.csv"])]
+        self.assertIn("W_EXT_PRODUCED", codes(t))
+
+    def test_R23_true_external_input_not_warned(self):
+        self.assertNotIn("W_EXT_PRODUCED", codes([T("b", inputs=["ext:vendor_feed"])]))
+
+    def test_R23_empty_ext_name_warned(self):
+        self.assertIn("W_EXT_EMPTY", codes([T("b", inputs=["ext:"])]))
+
+    def test_R19_future_timestamps_reported(self):
+        now = "2026-12-07T12:00:00+07:00"
+        t = [T("a", status="done", finished_at="2099-01-01T00:00:00Z")]
+        r = wc.resume(wc.Graph({"tasks": t}), now)
+        self.assertTrue(any("later than --now" in u for u in r["unknown"]), r["unknown"])
+        t = [T("a", status="running", started_at="2027-01-01T00:00:00Z", timeout_min=5)]
+        r = wc.resume(wc.Graph({"tasks": t}), now)
+        self.assertTrue(any("later than --now" in u for u in r["unknown"]))
+
+    def test_R19_past_timestamps_not_reported(self):
+        now = "2026-12-07T12:00:00+07:00"
+        t = [T("a", status="done", finished_at="2026-12-07T01:00:00Z")]
+        self.assertFalse(wc.resume(wc.Graph({"tasks": t}), now)["unknown"])
+
+    def test_R20_by_code_summary_line(self):
+        d = {"tasks": [T("a"), T("b"), T("c")]}
+        f = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
+        json.dump(d, f); f.close()
+        r = subprocess.run([sys.executable, SCRIPT, "check", f.name], capture_output=True, text=True)
+        os.unlink(f.name)
+        line = [l for l in r.stdout.splitlines() if l.startswith("BY CODE:")]
+        self.assertEqual(len(line), 1)
+        self.assertIn("W_UNVERIFIED=3", line[0])
+        self.assertTrue(r.stdout.rstrip().splitlines()[-1].startswith("RESULT:"))
+
+    def test_R20_no_by_code_line_when_clean(self):
+        t = [dict(x, done_when="d", model="m") for x in good()]
+        t[0]["done_when"] = "d"
+        f = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
+        json.dump({"tasks": t}, f); f.close()
+        r = subprocess.run([sys.executable, SCRIPT, "check", f.name], capture_output=True, text=True)
+        os.unlink(f.name)
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
