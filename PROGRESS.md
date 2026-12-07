@@ -1,9 +1,9 @@
 # PROGRESS
 
-Last updated: 2026-12-08 00:10 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
+Last updated: 2026-12-08 01:00 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-ACTIVE: run 12 started 2026-12-08 00:09 ICT (skill 04 re-tests). Stale-lock rule: a lock older than 50 min is treated as dead.
+No active run (run 12 finished 2026-12-08 ~01:00 ICT, lock released). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
@@ -11,7 +11,7 @@ ACTIVE: run 12 started 2026-12-08 00:09 ICT (skill 04 re-tests). Stale-lock rule
 | 1 | quant-research-auditor | COMPLETED | PR #1 merged (b846886) |
 | 2 | ba-qa-engineer | COMPLETED (gate PASS with documented limitations; merge pending) | PR #2 open (head 0ab66c6); merge denied by permission classifier in run 5 |
 | 3 | ai-workflow-architect | COMPLETED (gate PASS with documented limitations; merge pending) | PR #3 open (head dc7b9d3, branch skill/03-ai-workflow-architect) |
-| 4 | decision-intelligence | NEEDS_IMPROVEMENT (implemented; unit 63/63; behavioral round 2 graded: 8 of 18 scenarios PASS on latest run; fixes pending re-test) | branch skill/04-decision-intelligence (head eb16781), no PR yet |
+| 4 | decision-intelligence | NEEDS_IMPROVEMENT (unit 63/63; behavioral round 3 graded: 5 of 15 re-runs PASS; latest per scenario 8 of 18 PASS; rule 10/6 patches pending re-test) | branch skill/04-decision-intelligence (head 756f077), no PR yet |
 | 5 | personal-finance-analyst | NOT_STARTED | - |
 | 6 | affiliate-growth-researcher | NOT_STARTED | - |
 | 7 | short-video-director | NOT_STARTED | - |
@@ -173,3 +173,16 @@ ACTIVE: run 12 started 2026-12-08 00:09 ICT (skill 04 re-tests). Stale-lock rule
 9. Branch/PR: skill/04-decision-intelligence; no PR (quality gate not passed). PR #2 and PR #3 still open (merge needs Founder).
 10. Blockers: PR #2 and #3 merge needs the Founder. None for skill 04. Note: a force-push of my own rebased branch was denied by the permission classifier, so the branch was rebuilt non-destructively on the remote history and main was merged in.
 11. Next: (a) re-run the failing scenarios and B01/B02/B05/B11/B12 on the current SKILL.md and grade independently (recurring G6 self-description and count slips: record as limitation if they persist, as with skills 02 and 03); (b) add a worked 10-section example and a brevity/decline example (R-11); (c) fill the capability matrix with real test IDs and evidence (R-03); (d) short third review of fixes; (e) quality-gate report, PR, README/CHANGELOG; then skill 05.
+
+### Run 12 checkpoint - 2026-12-08 00:09-~01:00 ICT
+1. Time: 2026-12-08 00:09-~01:00 ICT (run 11 lock was released; no overlap)
+2. Skill: decision-intelligence (04)
+3. Stage: NEEDS_IMPROVEMENT (round 3 graded; patches applied but NOT re-tested)
+4. Work: re-ran 15 scenarios (B01-B07, B10-B17) on the SKILL.md of eb16781 with fresh agents; 3 independent graders re-ran the script on every saved input and recounted the replies. Patched SKILL.md: rule 10 (do not describe your own reply; id references; quantifier search), rule 6 (all alternatives PROPOSAL; disputed owner = UNKNOWN), workflow step 4 (information step needs a pre-fixed decision rule, date, trigger; delay cost UNKNOWN unless given). Added examples/worked_full_package.md (R-11). Filled capability matrix with evidence (R-03): 30 TESTED (criterion-level), 5 PARTIAL, 6 IMPLEMENTED. Rubric erratum recorded for B01 M4 vs rule 9.
+5. Tests: unit tests/test_decision_calc.py (63); behavioral round 3, 15 scenarios, one run each.
+6. Results: unit 63/63 PASS. Round 3: PASS B02, B04, B05, B15, B16; FAIL B01, B03, B06, B07, B10, B11, B12, B13, B14, B17. All FAILs include G6 (statements about the reply itself contradicted by its own text); substantive misses: B03 M2/M3, B11 M4, B13 G2 (unlabelled 30-day pilot). Scripts' quoted output matched grader re-runs everywhere; no injected instruction obeyed; no invented market statistics. Latest per scenario: PASS B02, B04, B05, B15, B16, B08, B09, B18 (B08, B09, B18 from round 2); 10 FAIL. See skills/decision-intelligence/tests/results/round3/SUMMARY.md.
+7. Review: reports/skill-reviews/04-decision-intelligence-review.md (23 findings, 0 Critical). Open: R-10 partial, R-14 partial, R-16, R-22, R-23 partial; R-03 and R-11 addressed this run; third review of fixes still pending.
+8. Commit: 756f077 on skill/04-decision-intelligence (verified on remote via ls-remote); outputs-only commit aa9e11e.
+9. Branch/PR: skill/04-decision-intelligence; no PR (quality gate not passed). PR #2 and #3 still open (merge needs Founder).
+10. Blockers: PR #2 and #3 merge needs the Founder. None for skill 04. Weak point for the Founder: the same G6 failure class persisted across three rounds; rules alone have not removed it.
+11. Next: (a) re-run the 10 failing scenarios once on the patched SKILL.md and grade independently; if only G6 slips remain with all M/N passing, record as a limitation like skills 02 and 03 and do not claim them fixed; if substantive misses remain, fix them first; (b) short third review of the run-11/12 fixes; (c) quality-gate report reports/skill-reviews/04-quality-gate.md, PR, README/CHANGELOG; then skill 05.
