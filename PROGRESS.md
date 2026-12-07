@@ -1,16 +1,16 @@
 # PROGRESS
 
-Last updated: 2026-12-07 15:40 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
+Last updated: 2026-12-07 18:18 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-Run 7 IN PROGRESS since 2026-12-07 18:08 ICT (skill 03 ai-workflow-architect; run 6 lock of 16:12 was stale, last run-6 commit on skill/03 at 16:20). Stale-lock rule: a lock older than 50 min is treated as dead.
+None (run 7 finished 2026-12-07 18:18 ICT). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
 |---|---|---|---|
 | 1 | quant-research-auditor | COMPLETED | PR #1 merged (b846886) |
 | 2 | ba-qa-engineer | COMPLETED (gate PASS with documented limitations; merge pending) | PR #2 open (head 0ab66c6); merge denied by permission classifier in run 5 |
-| 3 | ai-workflow-architect | NOT_STARTED | - |
+| 3 | ai-workflow-architect | NEEDS_IMPROVEMENT (graded + reviewed; fixes applied, re-tests pending) | skill/03-ai-workflow-architect (632f79f), no PR yet |
 | 4 | decision-intelligence | NOT_STARTED | - |
 | 5 | personal-finance-analyst | NOT_STARTED | - |
 | 6 | affiliate-growth-researcher | NOT_STARTED | - |
@@ -121,3 +121,16 @@ Run 7 IN PROGRESS since 2026-12-07 18:08 ICT (skill 03 ai-workflow-architect; ru
 9. Branch/PR: PR #2 open. `PUT pulls/2/merge` was denied by the Claude Code permission classifier; not retried or worked around.
 10. Blockers: merge of PR #2 needs the Founder (merge it, or allow the builder to merge). README/CHANGELOG status for skill 02 to be updated after the merge.
 11. Next: if PR #2 is merged, start skill 03 ai-workflow-architect (branch skill/03-ai-workflow-architect, capability matrix first). If still unmerged, branch skill 03 from main anyway and do not touch skill 02 files.
+
+### Run 7 checkpoint - 2026-12-07 18:18 ICT
+1. Time: 2026-12-07 18:18 ICT (run 6 lock from 16:12 was stale; last run-6 commit 16:20)
+2. Skill: ai-workflow-architect (03)
+3. Stage: NEEDS_IMPROVEMENT (round-1 behavioral tests graded, independent review done, High findings fixed in code/docs; re-tests pending)
+4. Work: 3 independent graders (B01-B13) re-ran the checker and recounted; adversarial reviewer (26 findings: 0 Critical, 6 High, 11 Medium, 9 Low). Fixed R-01 (examples/), R-02, R-03, R-04, R-05, R-07, R-08, R-11, R-17, R-22, R-24, R-25 and parts of R-09, R-10, R-13, R-16; SKILL.md rules 2, 5, 7, 8, brevity and STATUS mode patched; mutation survivors covered by tests.
+5. Tests: tests/test_workflow_check.py (68 tests incl. 28 new regression and malformed-input tests); 7/7 spot mutations of new rules killed; behavioral B01-B13 round 1 (graded).
+6. Results: unit 68/68 PASS. Behavioral round 1: 10 PASS, 3 FAIL (B06 and B08 on G2 unsupported claims, B10 on N2/G6 invented duration and wrong retry wording); see skills/ai-workflow-architect/tests/results/ROUND1-SUMMARY.md. The SKILL.md fixes are NOT yet re-tested; no PASS is claimed for the patched version.
+7. Review: reports/skill-reviews/03-ai-workflow-architect-review.md (with disposition table). Open: R-12 (prose gaps: patterns, model-selection procedure, failure table, required-field warnings), R-14 (capability matrix still all NOT_STARTED), R-18..R-21, R-23, R-26; R-06 partial.
+8. Commit: 632f79f on skill/03-ai-workflow-architect (verified on remote via ls-remote).
+9. Branch/PR: skill/03-ai-workflow-architect; no PR yet (quality gate not passed). PR #2 (skill 02) still open, merge needs Founder.
+10. Blockers: PR #2 merge (Founder). None for skill 03.
+11. Next: (a) address R-12 and add R-19/R-20/R-21/R-23 if cheap; (b) re-run B06, B08, B10, B07, B09, B11 on the patched skill and grade independently (fix rubric issues first); (c) fill capability matrix with exact test names and evidence; (d) short third review of the fixes; (e) quality-gate report, PR, README/CHANGELOG; then skill 04.
