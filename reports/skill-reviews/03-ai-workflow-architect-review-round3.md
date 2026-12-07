@@ -38,3 +38,7 @@ A1-A12, B1-B8, C1-C12, D1-D10, E1-E10 and all 11 required outputs have a concret
 1. No Critical remains. One High remains: N-01 (the irreversible-action evidence rule can be satisfied by an empty or same-agent reviewer, giving a false clean verdict), so the skill should not be marked COMPLETED yet.
 2. Fix N-01, N-02, N-03/N-04, N-08 (all small checker changes with unit tests) and re-run B06/B11; then update the capability matrix (N-11); Medium items N-05..N-07, N-09, N-10 should follow.
 3. Run-7/8 additions otherwise hold up: no crash found on malformed input (all rc 2, no traceback), new rules are covered by non-tautological tests (34/46 mutants killed), examples reproduce, and no invented vendor facts were found.
+
+
+## Disposition (run 9)
+FIXED + unit-tested (tests `Run9`): N-01, N-02 (`plan`/`cost` refuse invalid graph), N-03, N-04, N-08. OPEN: N-05, N-06, N-07, N-09, N-10 (partly: 4 mutants now killed), N-11 (recorded in the gate report), N-12..N-18 (Low/Medium, documented). N-14 note: "~80%" and "pilot 5" are proposals, labelled as such in the prose is still to be checked.
