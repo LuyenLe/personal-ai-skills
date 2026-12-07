@@ -1,15 +1,15 @@
 # PROGRESS
 
-Last updated: 2026-12-07 14:12 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
+Last updated: 2026-12-07 15:40 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-RUN IN PROGRESS: run 5 started 2026-12-07 15:10 ICT (skill 02: matrix evidence, N-09/N-10/N-18, gate, PR). Run 4 lock (14:09) was stale (>50 min, no checkpoint). Active branch: skill/02-ba-qa-engineer (head 4ee05b6). Stale-lock rule: a lock older than 50 min is treated as dead.
+No run in progress (run 5 finished 2026-12-07 ~15:40 ICT). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
 |---|---|---|---|
 | 1 | quant-research-auditor | COMPLETED | PR #1 merged (b846886) |
-| 2 | ba-qa-engineer | NEEDS_IMPROVEMENT | branch skill/02-ba-qa-engineer, no PR yet |
+| 2 | ba-qa-engineer | COMPLETED (gate PASS with documented limitations; merge pending) | PR #2 open (head 0ab66c6); merge denied by permission classifier in run 5 |
 | 3 | ai-workflow-architect | NOT_STARTED | - |
 | 4 | decision-intelligence | NOT_STARTED | - |
 | 5 | personal-finance-analyst | NOT_STARTED | - |
@@ -108,3 +108,16 @@ RUN IN PROGRESS: run 5 started 2026-12-07 15:10 ICT (skill 02: matrix evidence, 
 9. Branch/PR: skill/02-ba-qa-engineer, no PR yet.
 10. Blockers: none.
 11. Next: fill capability matrix with real evidence (test IDs, results), fix N-09/N-10/N-18, re-run B03/B19 once with the cross-reference rule, short third review of the fixes, write reports/skill-reviews/02-quality-gate.md (five dimensions, documented limitations), open PR and merge, update README/CHANGELOG, then start skill 03 ai-workflow-architect.
+
+### Run 5 final - 2026-12-07 15:40 ICT
+1. Time: 2026-12-07 15:07-15:40 ICT (run 4 lock was stale: no checkpoint for 59 min)
+2. Skill: ba-qa-engineer (02)
+3. Stage: COMPLETED (quality gate PASS with documented limitations: reports/skill-reviews/02-quality-gate.md); merge to main PENDING
+4. Work: fixed N-09 (invalid numeric samples) and N-10 (silent oneOf/empty-paths/webhooks under-generation, nullable scenario); release_metrics now discloses raw->mapped severity labels (found by round-5 grading); examples made self-contained (examples/inputs/); capability matrix filled with evidence (95 TESTED, 6 IMPLEMENTED, 2 PARTIAL); quality-gate report.
+5. Tests: unit 76/76, SQL 18/18 (run this run); behavioral reruns B03/B19 in round 5 and round 6 by fresh agents, graded by independent graders who re-ran scripts.
+6. Results: round 5 both FAIL (B03 G4/G6; B19 M1/N3 = severity mapping undisclosed -> fixed in code + SKILL.md). Round 6: all M/N PASS for both; B03 G6 minor (summary says four contradictions, 3 ACs blocked without C-xx) and B19 G4 minor ("CONFIRMED lower bound" beside unconfirmed mapping). Not fully clean after 4 and 3 attempts: recorded as limitation (G6/G4 slips in hand-written counts/cross-references), not claimed fixed.
+7. Review: 28 + 24 findings earlier; open Low N-19..N-24 only; no Critical/High.
+8. Commit: 0ab66c6 on skill/02-ba-qa-engineer (verified on remote).
+9. Branch/PR: PR #2 open. `PUT pulls/2/merge` was denied by the Claude Code permission classifier; not retried or worked around.
+10. Blockers: merge of PR #2 needs the Founder (merge it, or allow the builder to merge). README/CHANGELOG status for skill 02 to be updated after the merge.
+11. Next: if PR #2 is merged, start skill 03 ai-workflow-architect (branch skill/03-ai-workflow-architect, capability matrix first). If still unmerged, branch skill 03 from main anyway and do not touch skill 02 files.
