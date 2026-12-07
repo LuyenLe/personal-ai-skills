@@ -3,7 +3,7 @@
 Last updated: 2026-12-07 18:18 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-None (run 7 finished 2026-12-07 18:18 ICT). Stale-lock rule: a lock older than 50 min is treated as dead.
+Run 8 started 2026-12-07 19:12 ICT (skill 03 re-test and quality gate). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
