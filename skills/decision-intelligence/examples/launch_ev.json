@@ -1,0 +1,46 @@
+{
+ "unit": "currency units k, 12-month net (illustrative, synthetic)",
+ "scenarios": [
+  {
+   "id": "worst",
+   "p": 0.3
+  },
+  {
+   "id": "base",
+   "p": 0.5
+  },
+  {
+   "id": "best",
+   "p": 0.2
+  }
+ ],
+ "options": [
+  {
+   "id": "O-1",
+   "name": "do nothing",
+   "payoffs": {
+    "worst": -20,
+    "base": 0,
+    "best": 10
+   }
+  },
+  {
+   "id": "O-2",
+   "name": "staged pilot",
+   "payoffs": {
+    "worst": -8,
+    "base": 12,
+    "best": 30
+   }
+  },
+  {
+   "id": "O-3",
+   "name": "full launch",
+   "payoffs": {
+    "worst": -60,
+    "base": 25,
+    "best": 70
+   }
+  }
+ ]
+}

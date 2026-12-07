@@ -1,0 +1,27 @@
+PAYOFFS (currency units k, 12-month net (illustrative, synthetic); user-supplied)
+option | worst | base | best
+O-1    | -20 | 0 | 10
+O-2    | -8 | 12 | 30
+O-3    | -60 | 25 | 70
+DOMINANCE: O-2 dominates O-1
+NO-PROBABILITY VIEWS (they can disagree; they are lenses, not a verdict):
+  maximin (best worst case): O-2  values {'O-1': -20.0, 'O-2': -8.0, 'O-3': -60.0}
+  maximax (best best case): O-3  values {'O-1': 10.0, 'O-2': 30.0, 'O-3': 70.0}
+  minimax regret: O-2  max regret {'O-1': 60.0, 'O-2': 40.0, 'O-3': 52.0}
+PROBABILITIES (user-supplied, not estimated by this tool): {'worst': 0.3, 'base': 0.5, 'best': 0.2}
+EXPECTED VALUE: {'O-1': -4.0, 'O-2': 9.6, 'O-3': 8.5}  top: O-2
+EVPI (upper bound on what perfect information about the scenario is worth, same units): 14.5
+  EVPI is 0 when one option is best in every scenario with p>0; the real value of an imperfect test is lower.
+SENSITIVITY: vary p(best) from 0 to 1; other scenarios keep their original ratios
+  p(best)=0.0: top O-2
+  p(best)=0.1: top O-2
+  p(best)=0.2: top O-2
+  p(best)=0.3: top O-3
+  p(best)=0.4: top O-3
+  p(best)=0.5: top O-3
+  p(best)=0.6: top O-3
+  p(best)=0.7: top O-3
+  p(best)=0.8: top O-3
+  p(best)=0.9: top O-3
+  p(best)=1.0: top O-3
+  EV(O-2) = EV(O-3) at p(best) = 0.2214  (current 0.2; arithmetic crossover, not a recommendation)
