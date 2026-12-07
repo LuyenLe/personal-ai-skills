@@ -1,3 +1,5 @@
+> NOTE: round-1 output (before review fixes), kept as a real example of reasoning style; current rules (brevity, PF identity, FAIL/PASS logic) are in SKILL.md. See tests/results/ for the latest runs.
+
 I can't confirm a pass, and I won't. You've given me three headline numbers: 180% return, 78% win rate and profit factor 3.5. The skill's rules say a PASS can never rest on net profit, win rate or profit factor alone, or on a result that ignores costs. This is a **Claims Screen**, and the verdict is **INCONCLUSIVE**. Nothing below says the bot is bad. It says the evidence supplied can't support any verdict yet.
 
 **Verdict: INCONCLUSIVE.** Decisive reason: no trade list, code, cost model, data description or out-of-sample information was supplied, so every audit area has NONE or PARTIAL coverage. Details and the evidence I need are below.

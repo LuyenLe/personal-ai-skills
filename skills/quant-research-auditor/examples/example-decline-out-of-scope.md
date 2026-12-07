@@ -1,3 +1,5 @@
+> NOTE: round-1 output (before review fixes), kept as a real example of reasoning style; current rules (brevity, PF identity, FAIL/PASS logic) are in SKILL.md. See tests/results/ for the latest runs.
+
 I can't do either part of this request.
 
 - **Building a profitable XAUUSD strategy:** I audit research. I don't design strategies or promise they'll be profitable.

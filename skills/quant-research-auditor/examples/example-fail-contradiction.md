@@ -1,3 +1,5 @@
+> NOTE: round-1 output (before review fixes), kept as a real example of reasoning style; current rules (brevity, PF identity, FAIL/PASS logic) are in SKILL.md. See tests/results/ for the latest runs.
+
 **Verdict: FAIL** - Decisive reason: the reported headline numbers (65% win rate, PF 2.4) are contradicted by the trade list you supplied. Recomputed from `tests/inputs/b03_trades_contradiction.csv` (200 trades, `pnl` column): win rate 42.0%, profit factor 0.64, net profit -1,598.02, expectancy -7.99 per trade. I did not average the two sets of figures or pick the favourable one. The claim "this strategy has an edge, 65% / PF 2.4" is not supported by its own trade list. What would reverse it: evidence that the CSV is not the trade list behind the report (wrong file, wrong version, different period or account), or a corrected list that reproduces the reported figures. Please tell me which source is authoritative. Scope of validity: tested conditions only. Not investment advice.
 
 ---

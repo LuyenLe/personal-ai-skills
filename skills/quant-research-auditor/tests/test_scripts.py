@@ -218,4 +218,27 @@ class Regression(unittest.TestCase):   # defects found by independent review (R-
     def test_R32_runs_not_computed_reason(self):
         self.assertIn("not_computed", T.runs_test([1, -1, 1]))
 
+class Round2(unittest.TestCase):   # N-xx findings from review round 2
+    def test_N01_strict_parser_rejects_ambiguous(self):
+        for bad in ["(5.00) USD", "Loss 5", "5.00 CR", "12abc3", "(\u22125)", "1,5", "(5", "5)", "--5"]: self.assertIsNone(T.parse_number(bad), bad)
+        self.assertEqual(T.parse_number("$(5.00)"), -5.0); self.assertEqual(T.parse_number("(1,234.50)"), -1234.5); self.assertEqual(T.parse_number("1e3"), 1000.0)
+    def test_N01_file_with_dollar_parens_counts_losses(self):
+        p = wtxt('pnl\n"$10.00"\n"$(5.00)"\n"$(7.00)"\n"$12.00"\n"$(9.00)"\n"$4.00"\n'); recs, meta = T.load_trades(p)
+        self.assertEqual(sum(1 for r in recs if r[1] < 0), 3); self.assertAlmostEqual(sum(r[1] for r in recs), 5.0)
+    def test_N02_decimal_comma_semicolon_not_silently_rescaled(self):
+        p = wtxt("pnl;x\n1,5;a\n-2,5;b\n3,25;c\n"); recs, meta = T.load_trades(p)
+        self.assertEqual(meta["rows_rejected"], 3); self.assertIn("DECIMAL_HINT", meta)
+        recs2, meta2 = T.load_trades(p, decimal=","); self.assertAlmostEqual(sum(r[1] for r in recs2), 2.25); self.assertEqual(meta2["decimal_assumed"], ",")
+    def test_N03_time_col_dayfirst_not_string_sorted(self):
+        p = wtxt("exit_time,pnl\n28/01/2024,1\n29/01/2024,1\n02/02/2024,-1\n03/02/2024,1\n")
+        recs, meta = T.load_trades(p, time_col="exit_time", dayfirst=True); self.assertEqual(meta["time_column_order"], "ascending"); self.assertEqual([r[1] for r in recs], [1, 1, -1, 1])
+        recs2, meta2 = T.load_trades(wtxt("exit_time,pnl\nweek1,1\nweek2,2\n"), time_col="exit_time"); self.assertIn("UNVERIFIABLE", meta2["time_column_order"])
+    def test_N04_t_ci_reported(self):
+        s = T.stats([2.0, 3.0, 1.0, 2.5, 1.5, 2.2, 1.8, 2.9], boot=50); lo, hi = s["expectancy_t_ci_95"]
+        self.assertLess(lo, s["expectancy_per_trade"]); self.assertGreater(hi, s["expectancy_per_trade"])
+        # n=3, values -2,1,0.5: mean -0.1667, sd 1.607, se .928, t crit(df2)=4.303 -> [-4.16, 3.83] straddles 0
+        s3 = T.stats([-2.0, 1.0, 0.5], boot=50); self.assertLess(s3["expectancy_t_ci_95"][0], 0); self.assertGreater(s3["expectancy_t_ci_95"][1], 0); self.assertAlmostEqual(s3["expectancy_t_ci_95"][0], -4.16, places=1)
+    def test_N13_positive_cost_warning(self):
+        p = wtxt("profit,commission\n5,1\n-2,1\n"); recs, meta = T.load_trades(p, pnl_col="profit", cost_cols=["commission"]); self.assertIn("COST_SIGN_WARNING", meta)
+
 if __name__ == "__main__": unittest.main(verbosity=2)

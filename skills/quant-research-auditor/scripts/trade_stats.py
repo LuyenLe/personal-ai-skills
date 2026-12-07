@@ -14,7 +14,9 @@ so costs must be negative as in MT4/MT5 exports). Rows should be chronological b
 No pass/fail threshold is applied. The bootstrap is iid and ignores serial dependence.
 JSON output uses null for non-finite values (e.g. profit factor with no losing trade is null + note).
 """
-import argparse, csv, io, json, math, random, re, statistics, sys
+import argparse, csv, io, json, math, os, random, re, statistics, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from audit_data import parse_ts
 
 def ncdf(x): return 0.5 * math.erfc(-x / math.sqrt(2))
 def nppf(p):
@@ -46,6 +48,14 @@ def betainc(a, b, x):  # regularized incomplete beta I_x(a,b)
 
 def t_two_sided_p(t, df):  # Student t, two-sided
     return betainc(df / 2, 0.5, df / (df + t * t))
+
+def t_quantile_975(df):
+    lo, hi = 0.0, 1000.0
+    for _ in range(100):
+        mid = (lo + hi) / 2
+        if t_two_sided_p(mid, df) > 0.05: lo = mid
+        else: hi = mid
+    return (lo + hi) / 2
 
 def profit_factor(p):
     g = sum(x for x in p if x > 0); l = -sum(x for x in p if x < 0)
@@ -105,6 +115,7 @@ def stats(p, R=None, boot=5000, seed=7, start_equity=None):
     sd = res["stdev"]
     if sd > 0:
         mean = res["expectancy_per_trade"]; t = mean / (sd / math.sqrt(n))
+        tc = t_quantile_975(n - 1); se = sd / math.sqrt(n); res["expectancy_t_ci_95"] = [mean - tc * se, mean + tc * se]
         res["t_stat_mean_ne_0"] = t; res["p_student_t_two_sided"] = t_two_sided_p(t, n - 1); res["p_normal_approx"] = 2 * (1 - ncdf(abs(t)))
         res["p_note"] = "Student t (df=n-1) assumes iid, ~normal pnl; heavy tails/dependence/selection from many variants invalidate it. Pass the p-value (or all variants' p-values) through `adjust --m <all tests tried>`."
         res["skew"] = sum(((x - mean) / sd) ** 3 for x in p) / n; res["excess_kurtosis"] = sum(((x - mean) / sd) ** 4 for x in p) / n - 3
@@ -149,18 +160,34 @@ def adjust(ps, m=None):
     return [{"p": ps[i], "bonferroni": bonf[i], "holm": holm[i], "bh_fdr": bh[i], "m_used": m} for i in range(k)]
 
 # ---------- input handling ----------
-NUM_RE = re.compile(r"[^0-9eE+\-.]")
+FULL_NUM = re.compile(r"^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$")
+THOUS_DOT = re.compile(r"^\d{1,3}(,\d{3})+(\.\d+)?$")      # 1,234.50
+THOUS_COMMA = re.compile(r"^\d{1,3}(\.\d{3})+(,\d+)?$")    # 1.234,50
+CURRENCY = "$\u20ac\u00a3\u00a5\u20ab"
 def parse_number(s, decimal="."):
+    """Strict. Accepts: sign, one currency symbol, thousands separators matching the stated decimal convention, and
+    parentheses (accounting negative). ANY other character (letters, 'CR', '1,5' under decimal='.') -> None (row rejected, counted)."""
     if s is None: return None
-    t = s.strip()
+    t = s.strip().replace("\u2212", "-").replace("\u00a0", " ").replace(" ", "")
     if not t: return None
+    for c in CURRENCY: t = t.replace(c, "")
     neg = False
-    if t.startswith("(") and t.endswith(")"): neg = True; t = t[1:-1]
-    if decimal == ",": t = t.replace(".", "").replace(" ", "").replace(",", ".")
-    else: t = t.replace(",", "").replace(" ", "")
-    t = NUM_RE.sub("", t.replace("−", "-"))
-    try: v = float(t)
-    except ValueError: return None
+    if "(" in t or ")" in t:
+        inner = t.replace("(", "").replace(")", "")
+        if t.count("(") != 1 or t.count(")") != 1 or "-" in t or "+" in t or t.index("(") > t.index(")"): return None
+        neg = True; t = inner
+    sign = ""
+    if t[:1] in "+-": sign, t = t[0], t[1:]
+    if decimal == ",":
+        if THOUS_COMMA.match(t): t = t.replace(".", "").replace(",", ".")
+        elif "." in t: return None
+        else: t = t.replace(",", ".")
+    else:
+        if THOUS_DOT.match(t): t = t.replace(",", "")
+        elif "," in t: return None
+    t = sign + t
+    if not FULL_NUM.match(t): return None
+    v = float(t)
     if not math.isfinite(v): return None
     return -v if neg else v
 
@@ -181,12 +208,12 @@ def read_rows(path, delimiter=None, encoding="utf-8-sig"):
         dups = sorted({h for h in hdr if hdr.count(h) > 1}); raise SystemExit(f"ERROR: duplicate column names {dups}; rename them (which one is the real one?)")
     return hdr, rows[1:], delimiter, enc_note
 
-def load_trades(path, pnl_col="pnl", risk_col=None, cost_cols=(), time_col=None, delimiter=None, decimal=".", encoding="utf-8-sig"):
+def load_trades(path, pnl_col="pnl", risk_col=None, cost_cols=(), time_col=None, delimiter=None, decimal=".", encoding="utf-8-sig", dayfirst=False):
     hdr, body, delim, enc_note = read_rows(path, delimiter, encoding)
     need = [pnl_col.lower()] + [c.lower() for c in cost_cols] + ([risk_col.lower()] if risk_col else []) + ([time_col.lower()] if time_col else [])
     missing = [c for c in need if c not in hdr]
     if missing: raise SystemExit(f"ERROR: column(s) {missing} not found. Available columns: {hdr} (delimiter {delim!r})")
-    ix = {h: i for i, h in enumerate(hdr)}; recs = []; rej = []; ragged = []; skipped_risk = 0
+    ix = {h: i for i, h in enumerate(hdr)}; recs = []; rej = []; ragged = []; skipped_risk = 0; pos_cost = 0
     for rn, r in enumerate(body, start=2):
         if not any(c.strip() for c in r): continue
         if len(r) != len(hdr): ragged.append(rn)
@@ -195,6 +222,7 @@ def load_trades(path, pnl_col="pnl", risk_col=None, cost_cols=(), time_col=None,
             costs = [parse_number(r[ix[c.lower()]], decimal) for c in cost_cols]
         except IndexError: v = None; costs = []
         if v is None or any(c is None for c in costs): rej.append(rn); continue
+        pos_cost += sum(1 for c in costs if c > 0)
         pnl = v + sum(costs); rk = None
         if risk_col:
             try: rk = parse_number(r[ix[risk_col.lower()]], decimal)
@@ -203,19 +231,24 @@ def load_trades(path, pnl_col="pnl", risk_col=None, cost_cols=(), time_col=None,
         tv = r[ix[time_col.lower()]].strip() if time_col and ix[time_col.lower()] < len(r) else None
         recs.append((rn, pnl, rk, tv))
     meta = {"rows_read": len(recs) + len(rej), "rows_parsed": len(recs), "rows_rejected": len(rej), "rejected_row_numbers": rej[:30],
-            "ragged_rows(field count != header)": ragged[:30], "delimiter": delim, "pnl_column": pnl_col, "cost_columns_added": list(cost_cols),
+            "ragged_rows(field count != header)": ragged[:30], "delimiter": delim, "decimal_assumed": decimal, "thousands_convention": "," if decimal == "." else ".", "pnl_column": pnl_col, "cost_columns_added": list(cost_cols),
             "pnl_treated_as_net_of_costs": "ASSUMED by user claim; unverified" if not cost_cols else "pnl + cost columns", "risk_rows_skipped": skipped_risk}
     if enc_note: meta["encoding_note"] = enc_note
+    if pos_cost: meta["COST_SIGN_WARNING"] = f"{pos_cost} positive values in cost columns; cost values are ADDED to pnl, so costs must be negative (as in MT4/MT5). Positive costs would inflate net pnl: confirm sign convention."
+    if delim != "," and decimal == "." and rej: meta["DECIMAL_HINT"] = "delimiter is not ',' and some rows were rejected: if numbers use decimal commas, rerun with --decimal ,"
     if rej: meta["WARNING"] = f"{len(rej)} rows could not be parsed and were EXCLUDED; statistics are not for the full list. Reconcile with the reported trade count before using any number."
     if time_col:
-        ts = [t for _, _, _, t in recs]
-        if all(ts): 
-            ordered = all(ts[i] <= ts[i - 1] for i in range(1, len(ts))) or all(ts[i] >= ts[i - 1] for i in range(1, len(ts)))
-            asc = all(ts[i] >= ts[i - 1] for i in range(1, len(ts)))
-            meta["time_column_order"] = "ascending (string compare)" if asc else ("descending" if ordered else "UNSORTED")
+        parsed = [parse_ts(t, dayfirst)[0] if t else None for _, _, _, t in recs]
+        if recs and all(x is not None for x in parsed):
+            asc = all(parsed[i] >= parsed[i - 1] for i in range(1, len(parsed)))
+            desc = all(parsed[i] <= parsed[i - 1] for i in range(1, len(parsed)))
+            meta["time_column_order"] = "ascending" if asc else ("descending" if desc else "UNSORTED")
             if not asc:
-                recs.sort(key=lambda x: x[3]); meta["time_column_action"] = "records sorted ascending by time column (string order: only valid for ISO-like timestamps)"
-            meta["time_span"] = [recs[0][3], recs[-1][3]]
+                order = sorted(range(len(recs)), key=lambda i: parsed[i]); recs = [recs[i] for i in order]; parsed = [parsed[i] for i in order]
+                meta["time_column_action"] = "records sorted ascending by parsed time (stable)"
+            meta["time_span"] = [str(parsed[0]), str(parsed[-1])]
+        else:
+            meta["time_column_order"] = "UNVERIFIABLE (unparseable timestamps; file order used; try --dayfirst)"
     return recs, meta
 
 def clean(o):
@@ -229,14 +262,14 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("stats"); s.add_argument("csv"); s.add_argument("--pnl-col", default="pnl"); s.add_argument("--risk-col", default=None)
     s.add_argument("--cost-cols", nargs="*", default=[]); s.add_argument("--time-col", default=None)
-    s.add_argument("--delimiter", default=None); s.add_argument("--decimal", default="."); s.add_argument("--encoding", default="utf-8-sig")
+    s.add_argument("--delimiter", default=None); s.add_argument("--decimal", default="."); s.add_argument("--dayfirst", action="store_true"); s.add_argument("--encoding", default="utf-8-sig")
     s.add_argument("--boot", type=int, default=5000); s.add_argument("--seed", type=int, default=7); s.add_argument("--start-equity", type=float, default=None)
     a_ = sub.add_parser("adjust"); a_.add_argument("--p", type=float, nargs="+", required=True); a_.add_argument("--m", type=int, default=None)
     w = sub.add_parser("power"); w.add_argument("--mean", type=float, required=True); w.add_argument("--sd", type=float, required=True)
     w.add_argument("--alpha", type=float, default=0.05); w.add_argument("--power", type=float, default=0.8)
     a = ap.parse_args()
     if a.cmd == "stats":
-        recs, meta = load_trades(a.csv, a.pnl_col, a.risk_col, a.cost_cols, a.time_col, a.delimiter, a.decimal, a.encoding)
+        recs, meta = load_trades(a.csv, a.pnl_col, a.risk_col, a.cost_cols, a.time_col, a.delimiter, a.decimal, a.encoding, a.dayfirst)
         P = [r[1] for r in recs]; R = [r[1] / r[2] for r in recs if r[2]]
         out = {"input": meta, **stats(P, R or None, a.boot, a.seed, a.start_equity)}
         print(json.dumps(clean(out), indent=2))

@@ -1,3 +1,5 @@
+> NOTE: round-1 output (before review fixes), kept as a real example of reasoning style; current rules (brevity, PF identity, FAIL/PASS logic) are in SKILL.md. See tests/results/ for the latest runs.
+
 **Short answer:** No, 2022 is not a valid out-of-sample test. The strategy does not pass. The verdict is **FAIL** on the claim "validated out-of-sample". For the claim "has a real, executable edge" it is at best INCONCLUSIVE, because nothing clean exists to test it on. The single most decisive reason is that you chose the stop logic by looking at 2022 results, five times.
 
 This is a research-validity verdict only. It is not a recommendation to trade or not to trade. The go-live decision and the risk acceptance are yours.
