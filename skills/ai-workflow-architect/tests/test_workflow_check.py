@@ -567,5 +567,62 @@ class Run8(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout)
 
 
+class Run9(unittest.TestCase):
+    run_cli = CLI.run_cli
+    """Regression tests for round-3 review findings N-01..N-04 (reports/skill-reviews/03-...-round3.md)."""
+
+    def chain(self, ver_kw, dep_agent="c", extra=None):
+        t = [T("impl", agent="a", writes=["src/"]),
+             T("rev", "reviewer", **ver_kw),
+             T("gate", "human", depends_on=["rev"], inputs=[], outputs=[]),
+             T("dep", agent=dep_agent, depends_on=["gate"], irreversible=True, writes=["prod/"], inputs=["ext:x"])]
+        t[1].update(depends_on=["impl"], inputs=["o_impl"])
+        return t + (extra or [])
+
+    def test_N01_reviewer_that_verifies_nothing_is_no_evidence(self):
+        t = self.chain(dict(agent="b", verifies=[]))
+        self.assertTrue(findings(t, "E_GATE_WITHOUT_EVIDENCE"))
+
+    def test_N01_reviewer_verifying_unrelated_task_is_no_evidence(self):
+        t = self.chain(dict(agent="b", verifies=["other"]), extra=[T("other", agent="z", writes=["x/"])])
+        self.assertTrue(findings(t, "E_VERIFY_NOT_DOWNSTREAM"))
+        self.assertTrue(findings(t, "E_GATE_WITHOUT_EVIDENCE"))
+
+    def test_N01_reviewer_same_agent_as_deployer_is_no_evidence(self):
+        t = self.chain(dict(agent="c", verifies=["impl"]))
+        self.assertTrue(findings(t, "E_GATE_WITHOUT_EVIDENCE"))
+
+    def test_N08_unknown_agents_are_no_evidence_for_irreversible(self):
+        t = self.chain(dict(verifies=["impl"]), dep_agent=None)
+        t[0].pop("agent"); t[3].pop("agent")
+        self.assertTrue(findings(t, "E_GATE_WITHOUT_EVIDENCE"))
+
+    def test_N01_proper_independent_reviewer_is_evidence(self):
+        t = self.chain(dict(agent="b", verifies=["impl"]))
+        self.assertFalse(findings(t, "E_GATE_WITHOUT_EVIDENCE"))
+
+    def test_N04_human_verifier_before_gate_counts_as_evidence(self):
+        t = [T("impl", agent="a", writes=["src/"]),
+             T("hv", "human", depends_on=["impl"], verifies=["impl"], inputs=[], outputs=[]),
+             T("gate", "human", depends_on=["hv"], inputs=[], outputs=[]),
+             T("dep", agent="c", depends_on=["gate"], irreversible=True, writes=["prod/"], inputs=["ext:x"])]
+        self.assertFalse(findings(t, "E_GATE_WITHOUT_EVIDENCE"))
+
+    def test_N03_human_relabel_with_producer_agent_is_self_approval(self):
+        t = [T("impl", agent="a", writes=["src/"]),
+             T("hv", "human", agent="a", depends_on=["impl"], verifies=["impl"], inputs=[], outputs=[])]
+        self.assertTrue(findings(t, "E_SELF_APPROVAL"))
+        self.assertTrue(findings(t, "W_UNVERIFIED"))
+
+    def test_N02_plan_and_cost_refuse_duplicate_ids_and_missing_deps(self):
+        dup = [T("a", est_tokens_in=1), T("a", est_tokens_in=1000000)]
+        miss = [T("a", depends_on=["ghost"])]
+        for tasks in (dup, miss):
+            for cmd in ("plan", "cost"):
+                r = self.run_cli({"tasks": tasks}, cmd)
+                self.assertEqual(r.returncode, 1, (cmd, r.stdout))
+                self.assertIn("refused", r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -362,6 +362,8 @@ def check(g, max_retries=3):
                     f.append(F("ERROR", "E_MISSING_VERIFIES", f"'{i}' verifies unknown task '{v}'", [i]))
                 elif v not in g.ancestors(i):
                     f.append(F("ERROR", "E_VERIFY_NOT_DOWNSTREAM", f"'{i}' verifies '{v}' but does not depend on it", [i, v]))
+                elif ident(t.get("agent")) and ident(t.get("agent")) == ident(g.tasks[v].get("agent")):
+                    f.append(F("ERROR", "E_SELF_APPROVAL", f"human task '{i}' declares agent '{t.get('agent')}', the same agent as the verified task '{v}': a human verifier must not be an AI agent's relabel", [i, v]))
                 else:
                     verified.add(v)
             continue
@@ -394,15 +396,27 @@ def check(g, max_retries=3):
             sev = "ERROR" if t.get("irreversible") else "WARN"
             f.append(F(sev, "E_UNVERIFIED" if sev == "ERROR" else "W_UNVERIFIED", f"task '{i}' changes state but no reviewer/verifier task verifies it", [i]))
     # human gates
-    reviewers = [i for i in ids if g.tasks[i].get("role") in ("reviewer", "verifier")]
+    reviewers = [i for i in ids if g.tasks[i].get("role") in ("reviewer", "verifier")
+                 or (g.tasks[i].get("role") == "human" and lst(g.tasks[i], "verifies"))]
     for i in ids:
         t = g.tasks[i]
         if t.get("irreversible") and t.get("role") not in ("reviewer", "verifier"):
             gates = [d for d in g.deps[i] if g.tasks[d].get("role") == "human"]
             if not gates:
                 f.append(F("ERROR", "E_NO_APPROVAL_GATE", f"irreversible task '{i}' has no direct human-approval dependency", [i]))
-            elif not any(r in g.ancestors(gt) for gt in gates for r in reviewers):
-                f.append(F("ERROR", "E_GATE_WITHOUT_EVIDENCE", f"irreversible task '{i}': no reviewer/verifier task precedes its human gate {gates}, so the approver gets no independent evidence", [i] + gates))
+                continue
+            anc_i = g.ancestors(i)
+            ia = ident(t.get("agent"))
+            # evidence = a reviewer/verifier (or a human with 'verifies') that precedes the gate AND verifies work the
+            # irreversible task depends on; AI evidence must come from a known agent different from the acting agent
+            cand = [r for r in reviewers if any(r in g.ancestors(gt) for gt in gates)
+                    and any(v in anc_i for v in lst(g.tasks[r], "verifies"))]
+            good = [r for r in cand if g.tasks[r].get("role") == "human"
+                    or (ident(g.tasks[r].get("agent")) and ia and ident(g.tasks[r].get("agent")) != ia)]
+            if not good:
+                why = ("no reviewer/verifier that verifies work this task depends on precedes its human gate" if not cand else
+                       "the only candidate evidence tasks have an unknown agent or the same agent as the irreversible task")
+                f.append(F("ERROR", "E_GATE_WITHOUT_EVIDENCE", f"irreversible task '{i}': {why} {gates}, so the approver gets no independent evidence", [i] + gates))
     # retries, timeouts, idempotency
     for i in ids:
         t = g.tasks[i]
@@ -636,6 +650,12 @@ def run(a):
                                  + ["BY CODE: " + ", ".join(f"{c}={n}" for c, n in sorted(Counter(x['code'] for x in o['findings']).items()))] * bool(o["findings"])
                                  + [f"RESULT: {o['errors']} error(s), {o['warnings']} warning(s)"]))
         return 1 if n_err else 0
+    if a.cmd in ("plan", "cost") and (g.dups or g.missing):
+        # N-02: duplicate ids are dropped first-wins and missing deps ignored, so totals would be silently wrong
+        o = {"error": "graph is invalid (duplicate ids or missing dependencies); %s refused, run `check` and fix first" % a.cmd,
+             "duplicate_ids": sorted(set(g.dups)), "missing_dependencies": [list(m) for m in g.missing]}
+        emit(o, a.json, lambda o: json.dumps(o, indent=2))
+        return 1
     if a.cmd == "plan":
         o = plan(g)
         emit(o, a.json, lambda o: json.dumps(o, indent=2))
