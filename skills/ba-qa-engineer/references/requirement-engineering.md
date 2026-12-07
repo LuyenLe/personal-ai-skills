@@ -1,6 +1,6 @@
 # Requirement engineering reference (capabilities A12, A17, A18, B1-B9)
 
-Sources of method: ISO/IEC/IEEE 29148 (characteristics of good requirements: necessary, unambiguous, complete, consistent, feasible, verifiable, singular, traceable), BDD/Gherkin practice, INVEST. These are professional conventions, not laws; where the user's organisation has its own standard, follow theirs.
+Sources of method: ISO/IEC/IEEE 29148 (characteristics of good requirements, adapted here as: necessary, unambiguous, complete, consistent, feasible, verifiable, singular, traceable), BDD/Gherkin practice, INVEST. These are professional conventions, not laws; where the user's organisation has its own standard, follow theirs.
 
 ## 1. Natural language -> structured specification (B1)
 Pipeline: (1) split the text into atomic statements (one obligation each: split on "and/or/also/as well as"); (2) label each with a level (BR/UR/FR/NFR/BRU/CON/SOL/assumption); (3) assign IDs and a source quote or location (so every requirement is traceable to the raw text); (4) rewrite as a verifiable "shall" statement keeping the user's meaning (never add a rule that is not in the source: add it to Questions); (5) run the ambiguity and testability screens below; (6) write acceptance criteria; (7) list gaps, contradictions, assumptions, open questions with an owner.

@@ -53,7 +53,8 @@ class Rtm(unittest.TestCase):
         r = tmp("r.csv", "﻿req_id;title;priority\nA1;x;high\n;no id;low\nA1;dup;low\nA2;y;low\n")
         t = tmp("t.csv", "test_id;req_ids\nT1;A1,A2\n")
         o = run("rtm_check.py", "coverage", "--reqs", r, "--tests", t)
-        self.assertEqual(3, o["summary"]["requirements"])  # A1, A1(dup), A2: blank id rejected
+        self.assertEqual(2, o["summary"]["requirements"])  # distinct IDs A1, A2 (duplicate A1 row reported, blank id rejected)
+        self.assertTrue(any("duplicate requirement IDs" in w for w in o["data_quality_warnings"]))
         self.assertEqual([{"line": 3, "reason": "empty req_id"}], o["input"]["rejected_rows"])
         self.assertEqual([{"id": "A1", "lines": [2, 4]}], o["input"]["duplicate_req_ids"])
 
@@ -271,7 +272,7 @@ class Release(unittest.TestCase):
 
     def test_rel_execution_counts_and_pass_rate_caveat(self):
         o = self.summary()
-        self.assertEqual({"PASS": 17, "FAIL": 0, "BLOCKED": 2, "NOT_RUN": 1, "SKIPPED": 0}, o["execution"]["counts"])
+        self.assertEqual({"PASS": 17, "FAIL": 0, "BLOCKED": 2, "NOT_RUN": 1, "SKIPPED": 0}, o["execution"]["counts"]); self.assertEqual(20, o["execution"]["tests_counted"])
         self.assertEqual(100.0, o["execution"]["pass_rate_of_executed_pct"]); self.assertEqual(85.0, o["execution"]["executed_pct_of_total"])
         self.assertTrue(any("blocked" in f for f in o["flags"])); self.assertTrue(any("not run" in f for f in o["flags"]))
 
@@ -290,9 +291,12 @@ class Release(unittest.TestCase):
 
     def test_rel_requirements_and_risk_exposure(self):
         o = self.summary("--defects", D, "--reqs", R, "--tests", T)
-        self.assertEqual(75.0, o["requirements"]["verified_pct"]); self.assertEqual(["R06", "R10"], o["requirements"]["unverified_high_priority"])
-        # exposure = sum impact*likelihood: hand total 106; unverified = R06 15 + R10 10 + R12 1 = 26
-        self.assertEqual(106, o["risk_exposure"]["total_score"]); self.assertEqual(26, o["risk_exposure"]["unverified_score"])
+        # tests alone verify 9/12; two more requirements carry an open/unverified High defect via defects.req_id (R02 fixed-awaiting-retest, R05 deferred) => 7/12
+        self.assertEqual(58.3, o["requirements"]["verified_pct"]); self.assertEqual(["R02", "R05", "R06", "R10"], o["requirements"]["unverified_high_priority"])
+        states = {r["req_id"]: r["state"] for r in o["requirements"]["not_verified"]}
+        self.assertEqual("VERIFIED_WITH_OPEN_DEFECT", states["R02"]); self.assertEqual("NOT_VERIFIED", states["R06"])
+        # exposure = sum impact*likelihood: hand total 106; unverified = R02 15 + R05 8 + R06 15 + R10 10 + R12 1 = 49
+        self.assertEqual(106, o["risk_exposure"]["total_score"]); self.assertEqual(49, o["risk_exposure"]["unverified_score"])
 
     def test_rel_no_criteria_means_no_verdict(self):
         o = self.summary("--defects", D)
@@ -325,6 +329,192 @@ class Release(unittest.TestCase):
         self.assertEqual("T2", o["execution"]["input"]["rejected_rows"][0]["test_id"]); self.assertEqual(["T1"], o["execution"]["input"]["duplicate_test_ids"])
         self.assertEqual(1, o["execution"]["counts"]["FAIL"])  # last row wins, duplicate is reported
         run("release_metrics.py", "summary", "--results", X, "--reqs", R, code=2)
+
+
+class Round2(unittest.TestCase):
+    """Regression tests for the independent review findings R-01..R-03, R-13..R-16 (hostile / vocabulary-drift inputs)."""
+
+    def rel(self, results, *extra, code=0, defects=None, reqs=None, tests=None, crit=None):
+        a = ["summary", "--results", tmp("x.csv", results)]
+        if defects: a += ["--defects", tmp("d.csv", defects)]
+        if reqs: a += ["--reqs", tmp("q.csv", reqs), "--tests", tmp("t.csv", tests)]
+        if crit is not None: a += ["--criteria", tmp("c.json", json.dumps(crit) if not isinstance(crit, str) else crit)]
+        return run("release_metrics.py", *a, *extra, code=code)
+
+    def met(self, o):
+        return {e["criterion"]: e["met"] for e in o["criteria_evaluation"]["results"]}
+
+    def test_r01_unknown_priority_vocabulary_is_unknown_not_met(self):
+        o = self.rel("test_id,status\nT1,FAIL\nT2,NOT_RUN\n", reqs="req_id,priority\nR1,P1\nR2,Must\n", tests="test_id,req_ids\nT1,R1\nT2,R2\n", crit={"all_high_priority_reqs_verified": True})
+        self.assertIn("UNKNOWN", self.met(o)["all_high_priority_reqs_verified"]); self.assertTrue(any("no requirement matched" in f for f in o["flags"]))
+        o = self.rel("test_id,status\nT1,FAIL\nT2,NOT_RUN\n", reqs="req_id,priority\nR1,P1\nR2,Must\n", tests="test_id,req_ids\nT1,R1\nT2,R2\n", crit={"all_high_priority_reqs_verified": True, "high_priority_values": ["P1", "Must"]})
+        self.assertIs(False, self.met(o)["all_high_priority_reqs_verified"])  # explicit vocabulary => evaluated, and it fails
+
+    def test_r01_severity_vocabularies(self):
+        d = "defect_id,severity,status\nA,1 - Critical,Open\nB,Showstopper,Open\nC,P1,Open\nD,Sev2,Open\n"
+        o = self.rel("test_id,status\nT1,PASS\n", defects=d, crit={"max_open_critical": 0})
+        self.assertEqual(2, sum(o["defects"]["not_closed_by_severity"]["Critical"].values()))  # "1 - Critical" and Showstopper
+        self.assertEqual([{"defect_id": "C", "severity": "P1"}], o["defects"]["unmapped_severity"])
+        self.assertIn("UNKNOWN", self.met(o)["max_open_critical"])  # never a silent true/false while a severity is unmapped
+        sm = tmp("m.json", json.dumps({"P1": "Critical"}))
+        o = self.rel("test_id,status\nT1,PASS\n", "--severity-map", sm, defects=d, crit={"max_open_critical": 0})
+        self.assertIs(False, self.met(o)["max_open_critical"]); self.assertEqual([], o["defects"]["unmapped_severity"])
+
+    def test_r02_status_synonyms_and_unrecognised(self):
+        o = self.rel("test_id,status\nT1,Passed\nT2,Failed\nT3,Untested\nT4,Not Run\nT5,Skipped\n")
+        self.assertEqual({"PASS": 1, "FAIL": 1, "BLOCKED": 0, "NOT_RUN": 2, "SKIPPED": 1}, o["execution"]["counts"])
+        o = self.rel("test_id,status\nT1,PASS\nT2,Banana\n", crit={"min_pass_rate_of_executed_pct": 90})
+        self.assertIsNone(o["execution"]["pass_rate_of_executed_pct"]); self.assertIn("UNKNOWN", self.met(o)["min_pass_rate_of_executed_pct"])
+        self.assertTrue(any("unrecognised status" in f for f in o["flags"]))
+
+    def test_r03_tests_without_result_rows_count_as_not_run(self):
+        o = self.rel("test_id,status\nT1,PASS\n", reqs="req_id,priority\nR1,high\n", tests="test_id,req_ids\nT1,R1\nT2,R1\nT3,R1\nT4,R1\n", crit={"min_executed_pct": 100})
+        self.assertEqual(4, o["execution"]["tests_counted"]); self.assertEqual(25.0, o["execution"]["executed_pct_of_total"])
+        self.assertEqual(["T2", "T3", "T4"], o["execution"]["tests_without_result_row_counted_NOT_RUN"]); self.assertIs(False, self.met(o)["min_executed_pct"])
+
+    def test_r13_unrecognised_found_in_makes_leakage_unreliable(self):
+        d = "defect_id,severity,status,found_in\nA,High,Closed,PRD\nB,High,Closed,test\n"
+        o = self.rel("test_id,status\nT1,PASS\n", defects=d, crit={"max_leakage_pct": 10})
+        self.assertFalse(o["defects"]["leakage"]["reliable"]); self.assertIn("UNKNOWN", self.met(o)["max_leakage_pct"])
+
+    def test_r14_open_critical_defect_blocks_requirement_verification(self):
+        d = "defect_id,severity,status,req_id\nD1,Critical,Open,R1\n"
+        o = self.rel("test_id,status\nT1,PASS\n", defects=d, reqs="req_id,priority\nR1,high\nR2,low\n", tests="test_id,req_ids\nT1,R1\nT2,R2\n")
+        self.assertEqual(["R1"], o["requirements"]["unverified_high_priority"]); self.assertEqual("VERIFIED_WITH_OPEN_DEFECT", o["requirements"]["not_verified"][0]["state"])
+
+    def test_r15_bad_arguments_exit_2_not_traceback(self):
+        x = tmp("x.csv", "test_id,status\nT1,PASS\n")
+        for crit in ('{"max_open_critical": "0"}', '{"max_open_critical": null}', "{not json"):
+            p = subprocess.run([sys.executable, os.path.join(S, "release_metrics.py"), "summary", "--results", x, "--criteria", tmp("c.json", crit)], capture_output=True, text=True)
+            self.assertEqual(2, p.returncode, crit); self.assertNotIn("Traceback", p.stderr)
+        for size in ("nan", "-5", "inf"):
+            p = subprocess.run([sys.executable, os.path.join(S, "release_metrics.py"), "summary", "--results", x, "--size", size], capture_output=True, text=True)
+            self.assertEqual(2, p.returncode, size)
+
+    def test_g2_design_progress(self):
+        o = self.rel("test_id,status\nT1,PASS\n", "--planned-tests", "10", reqs="req_id\nR1\n", tests="test_id,req_ids\nT1,R1\nT2,R1\n")
+        self.assertEqual({"designed": 2, "planned": 10, "pct": 20.0}, {k: o["test_design_progress"][k] for k in ("designed", "planned", "pct")})
+
+    def test_r16_rtm_links_not_lost(self):
+        r = tmp("r.csv", "req_id,priority\nR1,high\nR2,high\nR3,low\n")
+        t = tmp("t.csv", "test_id,req_ids\nT1,R1\nT1,R2\nT2,r3\nT3,R1,R2\n")  # T1 split over two rows; T2 wrong case; T3 unquoted multi-value cell
+        o = run("rtm_check.py", "coverage", "--reqs", r, "--tests", t)
+        self.assertEqual(["R3"], o["summary"]["without_test"])  # T2 cites 'r3' (wrong case): not silently matched
+        self.assertIn("R2", [x["req_id"] for x in o["requirements"] if x["tests"]])  # T1's second row was merged, not overwritten
+        self.assertEqual("R3", o["tests_citing_unknown_req"][0]["did_you_mean"])
+        self.assertTrue(any("more fields than header" in x["reason"] for x in o["input"]["rejected_rows"]))
+        self.assertTrue(any("duplicate test IDs" in w for w in o["data_quality_warnings"]))
+
+    def test_r16_partial_pass_counted_and_synonyms(self):
+        x = tmp("x.csv", "test_id,status\nTC-001,Passed\nTC-002,Failed\nTC-003,PASS\n")
+        o = run("rtm_check.py", "coverage", "--reqs", R, "--tests", T, "--results", x)
+        s = o["summary"]
+        self.assertEqual(s["with_linked_test"], s["verified_all_linked_pass"] + s["with_failing_test"] + s["not_executed_or_blocked_only"] + s["partial_pass_some_linked_not_passed"])
+
+
+class ApiRound2(unittest.TestCase):
+    """Regression tests for review findings R-05, R-19, R-20, R-21."""
+
+    def gen(self, spec, *extra, code=0):
+        return run("api_scenarios.py", tmp("s.json", json.dumps(spec)), *extra, code=code)
+
+    def body_spec(self, schema, extra_resp=None, path="/x"):
+        resp = {"201": {"description": "ok"}, "400": {"description": "b"}}
+        resp.update(extra_resp or {})
+        return {"openapi": "3.1.0", "paths": {path: {"post": {"requestBody": {"required": True, "content": {"application/json": {"schema": schema}}}, "responses": resp}}}}
+
+    def test_r05_openapi_31_type_arrays_oneof_empty_enum_exclusive_numeric(self):
+        o = self.gen(self.body_spec({"type": "object", "required": ["n"], "properties": {
+            "n": {"type": "integer", "exclusiveMinimum": 0, "maximum": 5}, "s": {"type": ["string", "null"], "maxLength": 3}, "e": {"type": "string", "enum": []}}}))
+        vals = {s_["input"]["body"]["n"] for s_ in o["scenarios"] if s_["category"] == "boundary" and "'n'" in s_["scenario"]}
+        self.assertEqual({1, 0, 5, 6}, vals)  # exclusive 0 => first valid 1, outside 0; inclusive max 5 / 6
+        self.assertTrue([s_ for s_ in o["scenarios"] if "'s'" in s_["scenario"] and "null" not in s_["scenario"].lower().split("=")[0]])
+        self.assertFalse([s_ for s_ in o["scenarios"] if "'s'" in s_["scenario"] and s_["category"] == "validation-null"])  # nullable via type array
+        o = self.gen(self.body_spec({"oneOf": [{"type": "object", "properties": {"a": {"type": "string", "maxLength": 2}}, "required": ["a"]}, {"type": "object", "properties": {"b": {"type": "integer"}}}]}))
+        self.assertTrue([s_ for s_ in o["scenarios"] if "'a'" in s_["scenario"]])  # first branch analysed, no crash
+
+    def test_r05_internal_error_isolated_to_one_operation(self):
+        spec = self.body_spec({"type": "object", "properties": {"a": {"type": "string"}}})
+        spec["paths"]["/ok"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        spec["paths"]["/bad"] = {"post": {"requestBody": {"content": {"application/json": {"schema": {"type": "object", "properties": ["not", "a", "mapping"]}}}}, "responses": {"200": {"description": "ok"}}}}
+        o = self.gen(spec)
+        self.assertTrue([s_ for s_ in o["scenarios"] if s_["operation"] == "GET /ok"])
+        self.assertTrue([g_ for g_ in o["gaps"] if g_["operation"] == "POST /bad" and "could not analyse" in g_["gap"]])
+
+    def test_r19_ref_response_range_keys_header_params_documented_errors(self):
+        spec = {"openapi": "3.0.0", "components": {"responses": {"Created": {"description": "c", "content": {"application/json": {"schema": {"type": "object"}}}, "headers": {"Location": {"schema": {"type": "string"}}}}}},
+                "security": [{"k": []}],
+                "paths": {"/r": {"post": {"parameters": [{"name": "X-Tenant", "in": "header", "required": True, "schema": {"type": "string"}}],
+                                          "requestBody": {"content": {"application/json": {"schema": {"type": "object", "properties": {"a": {"type": "string"}}}}}},
+                                          "responses": {"201": {"$ref": "#/components/responses/Created"}, "4XX": {"description": "client"}, "409": {"description": "conflict"}, "503": {"description": "down"}}}}}}
+        o = self.gen(spec)
+        cats = {s_["category"] for s_ in o["scenarios"]}
+        self.assertIn("contract", cats)  # $ref response dereferenced
+        no_cred = [s_ for s_ in o["scenarios"] if s_["scenario"] == "No credentials"][0]
+        self.assertEqual("401", no_cred["expected"])  # 4XX range counts as documented
+        self.assertTrue([s_ for s_ in o["scenarios"] if s_["category"] == "headers" and "X-Tenant" in s_["scenario"]])
+        self.assertTrue([s_ for s_ in o["scenarios"] if s_["category"] == "error-response" and "409" in s_["scenario"]])
+        self.assertTrue([s_ for s_ in o["scenarios"] if s_["category"] == "headers" and "'Location'" in s_["scenario"]])
+        self.assertTrue([s_ for s_ in o["scenarios"] if s_["category"] == "method"])
+
+    def test_r19_swagger2_rejected_cleanly(self):
+        o = run("api_scenarios.py", tmp("s.json", json.dumps({"swagger": "2.0", "paths": {"/x": {}}})), code=2)
+        self.assertIn("2.0", o["error"])
+
+    def test_r20_format_is_confirm_md_has_input_and_escapes_pipes_prefix_filter(self):
+        spec = self.body_spec({"type": "object", "properties": {"mail": {"type": "string", "format": "email"}, "k": {"type": "string", "enum": ["x|y"]}}})
+        o = self.gen(spec)
+        f = [s_ for s_ in o["scenarios"] if s_["category"] == "validation-format"][0]
+        self.assertEqual("CONFIRM", f["expected_basis"])
+        md = run("api_scenarios.py", tmp("s.json", json.dumps(spec)), "--format", "md")
+        self.assertIn("| Input |", md); self.assertIn("x\\|y", md)
+        spec["paths"]["/reorders"] = {"get": {"responses": {"200": {"description": "ok"}}}}
+        o = self.gen(spec, "--path-filter", "/x")
+        self.assertFalse([s_ for s_ in o["scenarios"] if "reorders" in s_["operation"]])
+
+    def test_r21_huge_limits_do_not_exhaust_memory(self):
+        o = self.gen(self.body_spec({"type": "object", "properties": {"blob": {"type": "string", "maxLength": 2000000000}, "l": {"type": "array", "items": {"type": "integer"}, "maxItems": 5000000}}}))
+        big = [s_ for s_ in o["scenarios"] if "maxLength+1" in s_["scenario"]][0]
+        self.assertEqual({"__generate__": "string of length 2000000001"}, big["input"]["body"]["blob"])
+
+    def test_op_level_param_overrides_and_pagination_only_for_get(self):
+        spec = {"openapi": "3.0.0", "paths": {"/p": {"parameters": [{"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 10}}],
+                "get": {"parameters": [{"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 5, "maximum": 20}}], "responses": {"200": {"description": "ok"}}},
+                "put": {"responses": {"200": {"description": "ok"}}}}}}
+        o = self.gen(spec)
+        lim = sorted({s_["input"]["params"]["limit"] for s_ in o["scenarios"] if s_["operation"] == "GET /p" and s_["category"] == "boundary"})
+        self.assertEqual([4, 5, 20, 21], lim)  # operation-level bounds win; no duplicates
+        self.assertFalse([s_ for s_ in o["scenarios"] if s_["operation"] == "PUT /p" and s_["category"] == "pagination"])
+
+
+class TestgenRound2(unittest.TestCase):
+    def test_r17_exclusive_bounds_and_nonfinite(self):
+        o = run("testgen.py", "bva", "--min", "0", "--max", "100", "--min-exclusive", "--max-exclusive")  # "greater than 0, less than 100"
+        self.assertEqual([("0", "invalid"), ("1", "valid"), ("99", "valid"), ("100", "invalid")], [(p["value"], p["class"]) for p in o["points"]])
+        for bad in ("NaN", "Infinity", "1e400"):
+            run("testgen.py", "bva", "--min", bad, code=2)
+        run("testgen.py", "bva", "--min", "0", "--max", "1", "--min-exclusive", "--max-exclusive", code=2)  # no integer strictly between 0 and 1
+
+    def test_r18_sampling_mode_feasible_recomputed_and_verified_from_raw_tests(self):
+        params = ";".join(f"P{i}=" + ",".join(f"v{j}" for j in range(4)) for i in range(12))  # 4^12 > exhaustive cap
+        ex = [f"P0=v0&P{i}=v{j}" for i in range(1, 12) for j in range(4)]  # every P0=v0 pair is infeasible
+        o = run("testgen.py", "pairwise", "--params", params, *sum((["--exclude", e] for e in ex), []))
+        self.assertTrue(o["verified_all_feasible_pairs_covered"]); self.assertEqual(o["required_pairs"], o["covered_pairs"])
+        self.assertEqual(11 * 4, o["infeasible_pairs_due_to_exclusions"])
+        self.assertTrue(all(t["P0"] != "v0" for t in o["tests"]))
+
+    def test_r18_size_guard_and_time_budget_exit_2(self):
+        big = ";".join(f"P{i}=" + ",".join(str(j) for j in range(10)) for i in range(60))
+        self.assertIn("too large", run("testgen.py", "pairwise", "--params", big, code=2)["error"])
+        mid = ";".join(f"P{i}=" + ",".join(str(j) for j in range(8)) for i in range(30))
+        self.assertIn("time budget", run("testgen.py", "pairwise", "--params", mid, "--max-seconds", "0.05", code=2)["error"])
+
+    def test_r26_dt_case_insensitive_actions_and_duplicate_conditions(self):
+        o = run("testgen.py", "decision-table", "--conditions", "A", "--rule", "T=Free", "--rule", "T=free", "--rule", "F=none")
+        self.assertEqual(0, o["summary"]["conflict"])
+        run("testgen.py", "decision-table", "--conditions", "A,A", "--rule", "T,T=x", code=2)
+        o = run("testgen.py", "state-transitions", "--states", "A,B", "--initial", "A", "--transition", "A\u2192B:go")
+        self.assertEqual(1, o["valid_transitions"])
 
 
 if __name__ == "__main__":

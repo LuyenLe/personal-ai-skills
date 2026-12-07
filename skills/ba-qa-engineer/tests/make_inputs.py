@@ -40,3 +40,12 @@ DEF = [("D-001","Critical","Open","test","N","R06","Double charge when retry fol
  ("D-008","Medium","Reopened","test","Y","R04","Rounding wrong for JPY"),
  ("D-009","High","Closed","production","N","R01","Authorisation fails for long names")]
 w("defects.csv",["defect_id","severity","status","found_in","reopened","req_id","title"],DEF)
+
+# ---- dirty-data scenario (B19): vocabulary drift, duplicate id, tests with no result row, mixed severity labels
+w("dirty_reqs.csv",["req_id","title","priority"],[("R1","Login","P1"),("R2","Invoices","P1"),("R3","Export","P3")])
+w("dirty_tests.csv",["test_id","req_ids"],[("T1","R1"),("T2","R1"),("T3","R2"),("T4","R2"),("T5","R2"),("T6","R3"),("T7","R3"),("T8","R3")])
+w("dirty_results.csv",["test_id","status"],[("T1","Passed"),("T2","Passed"),("T2","Failed"),("T3","Passed"),("T4","Banana"),("T5","Untested")])
+w("dirty_defects.csv",["defect_id","severity","status","found_in","req_id"],[
+ ("D1","1 - Critical","Open","test","R1"),("D2","P1","Open","PRD","R2"),("D3","Showstopper","Closed","test","R1"),("D4","Medium","In Progress","test","R3")])
+import json as _j
+open(os.path.join(D,"criteria.json"),"w").write(_j.dumps({"max_open_critical":0,"min_executed_pct":100,"min_pass_rate_of_executed_pct":95,"max_leakage_pct":10,"all_high_priority_reqs_verified":True},indent=1))

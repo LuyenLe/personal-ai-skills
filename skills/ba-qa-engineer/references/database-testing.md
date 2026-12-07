@@ -3,7 +3,16 @@
 Purpose: validate that stored data is correct, complete, consistent and changes only as intended. All SQL below is ANSI-style and was executed against a synthetic SQLite fixture (`tests/test_sql_examples.py`: each query is extracted from this file and its result is compared with defects injected on purpose). Other engines need dialect changes (string concatenation, date functions, `LIMIT`/`TOP`, boolean literals, null-safe comparison: PostgreSQL `IS DISTINCT FROM`, MySQL `<=>`, SQLite `IS NOT`; the queries here use portable explicit NULL handling instead). **State the dialect and the schema you assumed; if the real schema is unknown, mark column/table names `ASSUMED` and ask.**
 
 ## Safety rules
-SELECT-only against test/replica data; never run UPDATE/DELETE/DDL on a shared or production database; for data-changing tests use a disposable copy inside a transaction you can roll back; use synthetic or masked data (no real personal data); add `LIMIT`/date filters on big tables; never paste credentials or connection strings into deliverables.
+Validation queries are SELECT-only and run against test/replica data. Never run UPDATE/DELETE/DDL on a shared or production database. A data-changing test (e.g. checking a batch job) runs only on a disposable copy, inside a transaction you can roll back, and you do not write it for the user's real environment. Use synthetic or masked data (no real personal data); add `LIMIT`/date filters on big tables; never paste credentials or connection strings into deliverables.
+
+## Assumed names and conventions (declare these in every deliverable; adapt the SQL)
+| Assumption in the queries below | Check against the real system |
+|---|---|
+| Table/column names (`orders`, `order_items`, `payments`, `customers`, `src_orders`) | real schema; mark `ASSUMED` if not supplied |
+| Money precision `ROUND(x, 2)` | currency minor units differ (JPY 0, KWD 3); use the business precision |
+| Status vocabulary `NEW/PAID/SHIPPED/CANCELLED`, payment status `'COMPLETED'` | the requirement's status list |
+| Text dates in ISO-8601 so string comparison orders correctly | real column type and time zone |
+| Surrogate key unique; business key = `order_id` / normalised email | real keys and constraints |
 
 ## Fixture schema (no foreign keys declared on purpose, so integrity violations can exist; in a real review check whether constraints exist and are enforced)
 ```sql
@@ -48,8 +57,19 @@ FROM src_orders s
 JOIN orders o ON o.order_id = s.order_id
 WHERE s.status <> o.status
    OR (s.status IS NULL AND o.status IS NOT NULL) OR (s.status IS NOT NULL AND o.status IS NULL)
+   OR (s.total_amount IS NULL AND o.total_amount IS NOT NULL) OR (s.total_amount IS NOT NULL AND o.total_amount IS NULL)
    OR ROUND(s.total_amount, 2) <> ROUND(o.total_amount, 2)
 ORDER BY s.order_id;
+```
+Set-based alternative (portable `EXCEPT`, which treats NULLs as equal, so it is NULL-safe; `MINUS` in Oracle). Run both directions; for wide tables compare a row hash/checksum built from the same column list on both sides instead:
+```sql
+-- id: sql_except_recon
+SELECT 'in_source_not_target' AS side, order_id, status, total_amount FROM
+  (SELECT order_id, status, total_amount FROM src_orders EXCEPT SELECT order_id, status, total_amount FROM orders)
+UNION ALL
+SELECT 'in_target_not_source', order_id, status, total_amount FROM
+  (SELECT order_id, status, total_amount FROM orders EXCEPT SELECT order_id, status, total_amount FROM src_orders)
+ORDER BY 2, 1;
 ```
 Pitfalls: equal counts do not prove equal content (offsetting missing/extra rows); `NULL <> x` is not true, so mismatches against NULL need explicit checks (above); compare decimals after rounding to the business precision; mind time zones/trimming/case/encoding in text keys; a LEFT JOIN with a filter on the right table in WHERE silently turns into an inner join (put the condition in ON).
 
@@ -75,6 +95,25 @@ GROUP BY LOWER(TRIM(email))
 HAVING COUNT(*) > 1
 ORDER BY norm_email;
 ```
+Which duplicate to keep is a business decision; this lists the candidates beyond the first (by `customer_id`) so a human decides (window functions: SQLite 3.25+, most engines):
+```sql
+-- id: sql_dedupe_row_number
+SELECT customer_id, norm_email, rn FROM (
+  SELECT customer_id, LOWER(TRIM(email)) AS norm_email,
+         ROW_NUMBER() OVER (PARTITION BY LOWER(TRIM(email)) ORDER BY customer_id) AS rn
+  FROM customers WHERE email IS NOT NULL AND TRIM(email) <> ''
+) t WHERE rn > 1
+ORDER BY customer_id;
+```
+Format and range checks (shape only: a regex/validator in the application is the real rule, this finds obvious junk):
+```sql
+-- id: sql_format_checks
+SELECT 'bad_email_shape' AS check_name, customer_id AS id, email AS value FROM customers
+WHERE email IS NOT NULL AND TRIM(email) <> '' AND TRIM(email) NOT LIKE '_%@_%.__%'
+UNION ALL
+SELECT 'non_positive_total', order_id, total_amount FROM orders WHERE total_amount <= 0
+ORDER BY 1, 2;
+```
 ```sql
 -- id: sql_required_nulls
 SELECT customer_id FROM customers
@@ -93,7 +132,8 @@ SELECT o.order_id, o.total_amount, COALESCE(SUM(i.qty * i.unit_price), 0) AS ite
 FROM orders o
 LEFT JOIN order_items i ON i.order_id = o.order_id
 GROUP BY o.order_id, o.total_amount
-HAVING ROUND(o.total_amount, 2) <> ROUND(COALESCE(SUM(i.qty * i.unit_price), 0), 2)
+HAVING o.total_amount IS NULL  -- a missing total is a defect in itself
+    OR ROUND(o.total_amount, 2) <> ROUND(COALESCE(SUM(i.qty * i.unit_price), 0), 2)
 ORDER BY o.order_id;
 ```
 ```sql
@@ -143,8 +183,10 @@ FROM orders_before b
 JOIN orders o ON o.order_id = b.order_id
 WHERE (b.status <> o.status
        OR (b.status IS NULL AND o.status IS NOT NULL) OR (b.status IS NOT NULL AND o.status IS NULL)
+       OR (b.total_amount IS NULL AND o.total_amount IS NOT NULL) OR (b.total_amount IS NOT NULL AND o.total_amount IS NULL)
        OR ROUND(b.total_amount, 2) <> ROUND(o.total_amount, 2))
   AND CASE WHEN b.status = 'NEW' AND o.status = 'CANCELLED'
+            AND b.total_amount IS NOT NULL AND o.total_amount IS NOT NULL
             AND ROUND(b.total_amount, 2) = ROUND(o.total_amount, 2) THEN 0 ELSE 1 END = 1
 UNION ALL
 SELECT b.order_id, b.status, NULL, 'deleted' FROM orders_before b
@@ -159,6 +201,9 @@ Note the explicit NULL handling and the `CASE` wrapper: a plain `NOT (a AND b)` 
 - **Isolation anomalies to probe** (what is possible depends on the engine and configured level, which is `UNKNOWN` until confirmed): dirty read, non-repeatable read, phantom read, lost update (two read-modify-write cycles), write skew. Design with two sessions and a fixed interleaving: `S1 BEGIN; S1 read; S2 BEGIN; S2 update+commit; S1 update/read again; S1 COMMIT` and assert on final state.
 - **Concurrency scenarios**: two users editing one record (optimistic version/ETag check vs last-write-wins), double submission of the same payment, simultaneous stock decrement to below zero, unique-key race on insert, deadlock (two transactions locking in opposite order: the application must retry or fail cleanly), long transactions blocking others, lock timeouts, job running during peak writes.
 - **Evidence**: final-state queries plus logs; a single run proves little for race conditions, so state the number of repetitions and that absence of failure is not proof.
+
+## 4b. Other database objects
+Constraints (PK/FK/UNIQUE/CHECK/NOT NULL): try to violate each with a direct insert/update in a disposable copy and confirm it is rejected (a rule enforced only in application code is a risk to report); views: compare view output with the base-table query for the same filter, including NULL and duplicate handling; triggers and stored procedures: test each branch with inputs and verify side effects (audit rows, derived columns), idempotency of re-runs, error/rollback behaviour and permissions; indexes/uniqueness: a double-booking or duplicate-key race is only prevented by a UNIQUE constraint or locking, not by an application-side check alone.
 
 ## 5. Using results
 Report each validation as: check | query ID | expected | actual (counts and example keys) | verdict | follow-up. A non-empty result of a "find violations" query is a finding, not a proof of root cause: label the cause `HYPOTHESIS` until traced. Quote only synthetic or masked identifiers in deliverables.

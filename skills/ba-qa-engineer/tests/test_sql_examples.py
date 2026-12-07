@@ -21,7 +21,7 @@ def build():
     db.executemany("INSERT INTO customers VALUES(?,?,?,?)", [
         (1, "a@x.test", "active", "2025-12-01"), (2, "B@x.test", "active", "2025-12-01"),
         (3, " b@x.test ", "active", "2025-12-02"), (4, None, "active", "2025-12-03"),
-        (5, "", "active", "2025-12-03"), (6, "f@x.test", "active", "2025-12-04")])
+        (5, "", "active", "2025-12-03"), (6, "f@x.test", "active", "2025-12-04"), (7, "not-an-email", "active", "2025-12-05")])
     db.executemany("INSERT INTO orders VALUES(?,?,?,?,?,?)", [
         (101, 1, "PAID", 30, "USD", "2026-01-01"), (102, 1, "NEW", 10, "USD", "2026-01-05"),
         (103, 2, "SHIPPED", 50, "USD", "2026-01-02"), (104, 99, "PAID", 20, "USD", "2026-01-03"),
@@ -54,7 +54,8 @@ class SqlExamples(unittest.TestCase):
         expected = {"schema", "sql_count_recon", "sql_sum_recon", "sql_missing_in_target", "sql_extra_in_target", "sql_field_mismatch",
                     "sql_orphan_orders", "sql_orphan_items", "sql_duplicate_emails", "sql_required_nulls", "sql_invalid_status",
                     "sql_total_mismatch", "sql_paid_without_payment", "sql_overpaid", "sql_duplicate_payments",
-                    "sql_payment_before_order", "sql_latest_order_per_customer", "sql_before_after_unexpected"}
+                    "sql_payment_before_order", "sql_latest_order_per_customer", "sql_before_after_unexpected",
+                    "sql_except_recon", "sql_dedupe_row_number", "sql_format_checks"}
         self.assertEqual(expected, set(self.q))
 
     def test_sql_count_equal_but_content_differs(self):  # equal counts hide offsetting differences
@@ -100,6 +101,31 @@ class SqlExamples(unittest.TestCase):
         self.assertEqual([(104, "changed unexpectedly"), (107, "changed unexpectedly"), (130, "deleted")], [(r[0], r[3]) for r in rows])
         self.assertNotIn(108, [r[0] for r in rows])  # NEW -> CANCELLED is the expected change
 
+
+    def test_sql_set_based_recon_dedupe_and_format(self):
+        r = self.run_q("sql_except_recon")
+        self.assertEqual({("in_source_not_target", 104), ("in_source_not_target", 106), ("in_source_not_target", 107), ("in_source_not_target", 109),
+                          ("in_target_not_source", 104), ("in_target_not_source", 106), ("in_target_not_source", 107), ("in_target_not_source", 108)}, {(x[0], x[1]) for x in r})
+        self.assertEqual([(3, "b@x.test", 2)], self.run_q("sql_dedupe_row_number"))
+        self.assertEqual([("bad_email_shape", 7, "not-an-email")], self.run_q("sql_format_checks"))
+
+    def test_sql_null_amount_differences_are_not_silently_dropped(self):  # review finding R-04
+        db = sqlite3.connect(":memory:")
+        db.executescript(self.q["schema"])
+        db.executemany("INSERT INTO src_orders VALUES(?,?,?,?)", [(301, 1, 50, "PAID"), (302, 1, None, "PAID"), (303, 1, None, "PAID"), (304, 1, 10, "PAID")])
+        db.executemany("INSERT INTO orders VALUES(?,?,?,?,?,?)", [(301, 1, "PAID", None, "USD", "2026-01-01"), (302, 1, "PAID", 10, "USD", "2026-01-01"),
+                                                                    (303, 1, "PAID", None, "USD", "2026-01-01"), (304, 1, "PAID", 10, "USD", "2026-01-01"),
+                                                                    (321, 1, "NEW", None, "USD", "2026-01-01"), (322, 1, "NEW", None, "USD", "2026-01-01"), (323, 1, "NEW", -5, "USD", "2026-01-01")])
+        db.executemany("INSERT INTO order_items VALUES(?,?,?,?,?)", [(1, 321, 1, 1, 50)])
+        self.assertEqual([301, 302], [r[0] for r in db.execute(self.q["sql_field_mismatch"]).fetchall()])  # 303 NULL vs NULL is equal
+        self.assertEqual([301, 302, 303, 321, 322], [r[0] for r in db.execute(self.q["sql_total_mismatch"]).fetchall() if r[0] != 304][:5])
+        self.assertEqual([("non_positive_total", 323, -5)], [r for r in db.execute(self.q["sql_format_checks"]).fetchall()])
+        db.executemany("INSERT INTO orders_before VALUES(?,?,?)", [(301, "PAID", 50), (302, "PAID", None), (304, "PAID", 10)])
+        got = {r[0] for r in db.execute(self.q["sql_before_after_unexpected"]).fetchall()}
+        self.assertEqual({301, 302}, got)  # 50 -> NULL and NULL -> 10, status unchanged
+        self.assertEqual({("in_source_not_target", 301), ("in_source_not_target", 302), ("in_target_not_source", 301), ("in_target_not_source", 302), ("in_target_not_source", 321), ("in_target_not_source", 322), ("in_target_not_source", 323)},
+                         {(x[0], x[1]) for x in db.execute(self.q["sql_except_recon"]).fetchall()})
+
     def test_sql_negative_control_clean_data_returns_nothing(self):
         db = sqlite3.connect(":memory:")
         db.executescript(self.q["schema"])
@@ -110,7 +136,7 @@ class SqlExamples(unittest.TestCase):
         db.execute("INSERT INTO src_orders VALUES(1,1,10,'PAID')")
         for n in ("sql_missing_in_target", "sql_extra_in_target", "sql_field_mismatch", "sql_orphan_orders", "sql_orphan_items", "sql_duplicate_emails",
                   "sql_required_nulls", "sql_invalid_status", "sql_total_mismatch", "sql_paid_without_payment", "sql_overpaid",
-                  "sql_duplicate_payments", "sql_payment_before_order", "sql_before_after_unexpected"):
+                  "sql_duplicate_payments", "sql_payment_before_order", "sql_before_after_unexpected", "sql_except_recon", "sql_dedupe_row_number", "sql_format_checks"):
             self.assertEqual([], db.execute(self.q[n]).fetchall(), n)
 
     def test_sql_not_in_null_pitfall_documented_claim(self):  # the doc claims NOT IN with a NULL returns nothing

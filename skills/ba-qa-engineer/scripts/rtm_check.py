@@ -14,6 +14,15 @@ CSV columns (header names are case-insensitive; delimiter auto-detected: , ; tab
 import argparse, csv, io, json, sys
 
 STATUSES = {"PASS", "FAIL", "BLOCKED", "NOT_RUN", "SKIPPED"}
+SYN = {"PASS": "PASS", "PASSED": "PASS", "OK": "PASS", "SUCCESS": "PASS", "SUCCEEDED": "PASS", "FAIL": "FAIL", "FAILED": "FAIL", "FAILURE": "FAIL",
+       "ERROR": "FAIL", "BLOCKED": "BLOCKED", "NOT_RUN": "NOT_RUN", "NOTRUN": "NOT_RUN", "UNTESTED": "NOT_RUN", "NOT_EXECUTED": "NOT_RUN",
+       "NO_RUN": "NOT_RUN", "PENDING": "NOT_RUN", "TO_DO": "NOT_RUN", "TODO": "NOT_RUN", "": "NOT_RUN", "SKIPPED": "SKIPPED", "SKIP": "SKIPPED"}
+
+
+def norm_status(s):
+    """Map common tracker vocabularies (TestRail/Xray/Azure style) to the 5 canonical states; None = unrecognised."""
+    k = (s or "").strip().upper().replace("-", "_").replace(" ", "_")
+    return SYN.get(k)
 
 
 def die(msg):
@@ -49,6 +58,9 @@ def load_csv(path, id_col, aliases=()):
     for n, r in enumerate(rows[1:], start=2):
         if not any(c.strip() for c in r):
             continue
+        if len(r) > len(header) and any(c.strip() for c in r[len(header):]):
+            rejected.append({"line": n, "reason": "more fields than header (unquoted multi-value cell? quote it or use ';' inside the cell); row skipped"})
+            continue
         rec = {header[i]: (r[i].strip() if i < len(r) else "") for i in range(len(header))}
         rec["_id"] = rec.get(header[idx], "")
         rec["_line"] = n
@@ -75,9 +87,12 @@ def dups(recs):
 
 def tests_links(tests):
     links = {}
-    for t in tests:
+    for t in tests:  # duplicate test_id rows (one row per link) are MERGED, never overwritten
         raw = t.get("req_ids") or t.get("req_id") or t.get("requirements") or ""
-        links[t["_id"]] = split_ids(raw)
+        cur = links.setdefault(t["_id"], [])
+        for q in split_ids(raw):
+            if q not in cur:
+                cur.append(q)
     return links
 
 
@@ -87,9 +102,9 @@ def results_map(path):
     recs, rej = load_csv(path, "test_id")
     m, bad = {}, []
     for r in recs:
-        s = (r.get("status") or "NOT_RUN").upper().replace(" ", "_")
-        if s not in STATUSES:
-            bad.append({"line": r["_line"], "test_id": r["_id"], "status": r.get("status")})
+        s = norm_status(r.get("status"))
+        if s is None:
+            bad.append({"line": r["_line"], "test_id": r["_id"], "status": r.get("status"), "reason": "unrecognised status; treated as NOT_RUN"})
             continue
         if r["_id"] in m and m[r["_id"]] != s:
             bad.append({"line": r["_line"], "test_id": r["_id"], "reason": "duplicate result with different status"})
@@ -98,11 +113,16 @@ def results_map(path):
 
 
 def cmd_coverage(a):
-    reqs, rrej = load_csv(a.reqs, "req_id", ("id",))
+    reqs_all, rrej = load_csv(a.reqs, "req_id", ("id",))
     tests, trej = load_csv(a.tests, "test_id", ("id",))
     res, xrej = results_map(a.results)
     links = tests_links(tests)
+    reqs, seen_r = [], set()
+    for r in reqs_all:  # duplicate requirement IDs: first row wins, duplicates reported (denominator = distinct IDs)
+        if r["_id"] not in seen_r:
+            seen_r.add(r["_id"]); reqs.append(r)
     req_ids = {r["_id"] for r in reqs}
+    lower = {x.lower(): x for x in req_ids}
     per_req = {r["_id"]: [] for r in reqs}
     orphans, unknown_refs = [], []
     for tid, rl in links.items():
@@ -112,9 +132,12 @@ def cmd_coverage(a):
             if q in per_req:
                 per_req[q].append(tid)
             else:
-                unknown_refs.append({"test_id": tid, "unknown_req_id": q})
+                u = {"test_id": tid, "unknown_req_id": q}
+                if q.lower() in lower:
+                    u["did_you_mean"] = lower[q.lower()]
+                unknown_refs.append(u)
     detail, untested, one_test = [], [], []
-    cnt = {"with_test": 0, "executed": 0, "verified": 0, "has_fail": 0, "blocked_or_not_run_only": 0}
+    cnt = {"with_test": 0, "executed": 0, "verified": 0, "has_fail": 0, "blocked_or_not_run_only": 0, "partial_pass": 0}
     for r in reqs:
         ts = per_req[r["_id"]]
         st = [res.get(t, "NOT_RUN") if a.results else None for t in ts]
@@ -136,6 +159,7 @@ def cmd_coverage(a):
                     cnt["verified"] += 1
                     d["state"] = "VERIFIED"
                 elif any(s == "PASS" for s in st):
+                    cnt["partial_pass"] += 1
                     d["state"] = "PARTIAL_PASS"
                 else:
                     cnt["blocked_or_not_run_only"] += 1
@@ -153,12 +177,17 @@ def cmd_coverage(a):
         b["total"] += 1
         b["no_test"] += d["state"] == "NO_TEST"
     out = {
-        "input": {"reqs": n, "tests": len(tests), "rejected_rows": rrej + trej + xrej,
-                  "duplicate_req_ids": dups(reqs), "duplicate_test_ids": dups(tests)},
+        "input": {"reqs": n, "tests": len(links), "rejected_rows": rrej + trej + xrej,
+                  "duplicate_req_ids": dups(reqs_all), "duplicate_test_ids": dups(tests)},
         "summary": {"requirements": n, "with_linked_test": cnt["with_test"], "link_coverage_pct": pct(cnt["with_test"]),
                     "without_test": untested, "by_priority": byp, "requirements_with_only_one_test": one_test},
         "orphan_tests_without_req": orphans, "tests_citing_unknown_req": unknown_refs,
         "requirements": detail,
+        "data_quality_warnings": [w for w in (
+            f"{len(rrej) + len(trej) + len(xrej)} rejected/unrecognised input row(s): see input.rejected_rows" if (rrej or trej or xrej) else None,
+            f"duplicate requirement IDs {[d['id'] for d in dups(reqs_all)]}: first row used" if dups(reqs_all) else None,
+            f"duplicate test IDs {[d['id'] for d in dups(tests)]}: their requirement links were merged" if dups(tests) else None,
+            f"{len(unknown_refs)} test link(s) cite unknown requirement IDs" if unknown_refs else None) if w],
         "warnings": ["Link coverage counts traceability links, NOT test adequacy or defect-finding power.",
                      "A requirement with one linked test may still lack negative/boundary cases."],
     }
@@ -167,7 +196,7 @@ def cmd_coverage(a):
         stale = [t for t in res if t not in links]
         out["summary"].update({"executed_pct": pct(cnt["executed"]), "verified_all_linked_pass": cnt["verified"],
                                "verified_pct": pct(cnt["verified"]), "with_failing_test": cnt["has_fail"],
-                               "not_executed_or_blocked_only": cnt["blocked_or_not_run_only"]})
+                               "not_executed_or_blocked_only": cnt["blocked_or_not_run_only"], "partial_pass_some_linked_not_passed": cnt["partial_pass"]})
         out["tests_without_result_row_treated_as_NOT_RUN"] = missing
         out["results_for_unknown_tests"] = stale
     print(json.dumps(out, indent=1))

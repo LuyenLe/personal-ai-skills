@@ -12,7 +12,7 @@ Header: version, date, status, source documents. Table: `ID | Level | Requiremen
 ```
 US-nn  As a <role>, I want <capability> so that <benefit>.   [Req: FR-nn] [Priority: <given|UNKNOWN>]
   INVEST notes: <size/split/dependencies>
-  AC-1 (rule) ... | Scenario: <name> / Given ... / When ... / Then ...
+  AC-1 (rule) ... | Scenario: <name> / Given ... / When ... / Then ...    Depends on: <A-nn/C-nn/Q-nn or "-">   Status: READY | ASSUMPTION-BASED | BLOCKED
   Out of scope: ...   Open questions: Q-nn
 ```
 Include main success, each rule violation, boundaries, permission, failure/recovery.
@@ -27,10 +27,23 @@ flowchart TD
     B --> C{Valid?}
     C -- no --> D[Show errors] --> B
     C -- yes --> E[Create record]
+    E --> F([End])
   end
-  E --> F([End])
 ```
 Check: every decision has all exits labelled, every path ends, every step has an owner lane, exception paths exist. For lifecycles use `stateDiagram-v2`. Add a legend if the notation is non-obvious.
+
+## Use case (A10)
+```
+UC-nn <Verb Noun>        Actors: primary <role>, supporting <systems/roles>      Goal: ...
+Trigger: ...   Preconditions: ...   Business rules: BRU-nn   NFR: NFR-nn
+Main success scenario: 1. Actor ... 2. System ... 3. ...
+Extensions: 3a. <condition> -> <steps / end state>   3b. <failure> -> <recovery>   (at least one failure flow)
+Postconditions: success: ...   minimal guarantee on failure: ...
+Open questions: Q-nn
+```
+
+## UAT plan outline (business acceptance)
+Objectives and scope; participants (business owners/users, not the QA team) and their availability; entry criteria (system tested, UAT environment and data ready: owner-approved or PROPOSAL); scenarios derived from business processes/use cases, each owned by a named business tester; defect handling and severity vocabulary agreed with the business; exit/sign-off criteria and who signs (the business owner decides, QA reports evidence); schedule only if given; risks (data realism, user time, environment stability).
 
 ## O5 Traceability matrix
 `Req ID | Version | Priority | Story/UC | Test cases | Status (VERIFIED/HAS_FAIL/NOT_EXECUTED/NO_TEST) | Defects`. Append the computed summary from `rtm_check.py coverage` (link coverage %, no-test list, orphan tests, unknown refs) and the caveat that link coverage is not adequacy.
@@ -39,7 +52,7 @@ Check: every decision has all exits labelled, every path ends, every step has an
 Strategy and plan sections per `test-design.md` section 1: objectives, scope in/out, risk assessment table (feature | impact | likelihood | risk | depth/technique), test levels/types and approach, environments and data, entry/exit criteria (`owner-approved` or `PROPOSAL`), roles, schedule (only if given), tools/automation, defect process, metrics and reporting, risks/assumptions, deliverables, traceability.
 
 ## O7 Test cases
-`TC-nnn | Title | Req | Type | Priority | Preconditions/Data | Steps | Expected result | Notes`. Expected results come from requirements; if undefined: `UNKNOWN (Q-nn)`. For generated sets state the technique and the tool/verification used (e.g. "BVA 3-point from testgen.py", "pairwise: 36/36 feasible pairs covered").
+`TC-nnn | Title | Req | Type | Priority | Preconditions/Data | Steps | Expected result | Postconditions | Automation candidate | Depends on (A/C/Q) | Status (READY/ASSUMPTION-BASED/BLOCKED)`. A test whose expected result rests on an assumption or open conflict is not READY. Expected results come from requirements; if undefined: `UNKNOWN (Q-nn)`. For generated sets state the technique and the tool/verification used (e.g. "BVA 3-point from testgen.py", "pairwise: 36/36 feasible pairs covered").
 
 ## O8 API test scenarios
 `API-nnn | Operation | Category | Precondition/data | Request | Expected status/headers/body | Side effect check | Basis (SPEC/CONFIRM/REQ) | Req`. List the spec gaps (error format, rate limit, idempotency, timeouts) under the table as questions.

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Test-design generators with built-in verification (stdlib only). Prints JSON.
 
-  bva  --min A [--max B] [--step S] [--three-point]
+  bva  --min A [--max B] [--step S] [--three-point] [--min-exclusive] [--max-exclusive]
   pairwise --params "OS=Win,Mac;Browser=Chrome,Firefox" [--exclude "OS=Mac&Browser=IE" ...] [--seed N]
   decision-table --conditions "Member,Over100" --rule "T,T=free" --rule "T,F=none" ...   (values T / F / * = don't care (also "-", but a rule starting with "-" must be passed as --rule=...))
   state-transitions --states A,B,C --initial A [--terminal C] --transition "A->B:pay" ...
 
 These produce INPUTS and structure only. Expected results come from the requirements; the tools never invent them.
 """
-import argparse, itertools, json, random, sys
+import argparse, itertools, json, random, sys, time
 from collections import deque
 from decimal import Decimal, InvalidOperation
 
@@ -26,12 +26,22 @@ def cmd_bva(a):
         st = Decimal(a.step)
     except InvalidOperation:
         die("min/max/step must be numbers")
+    for v in (lo, hi, st):
+        if v is not None and (not v.is_finite() or abs(v) > Decimal("1e15")):
+            die("min/max/step must be finite numbers with magnitude <= 1e15")
     if lo is None and hi is None:
         die("give --min and/or --max")
     if st <= 0:
         die("--step must be > 0 (the smallest meaningful increment: 1 for integers, 0.01 for money)")
     if lo is not None and hi is not None and lo > hi:
         die("min > max: the requirement itself is contradictory; report it as a requirement defect")
+    lo_x, hi_x = bool(a.min_exclusive), bool(a.max_exclusive)  # "greater than" / "less than" requirements
+    if lo is not None and lo_x:
+        lo = lo + st  # first VALID value of an exclusive lower bound
+    if hi is not None and hi_x:
+        hi = hi - st
+    if lo is not None and hi is not None and lo > hi:
+        die("the (exclusive) bounds leave no valid value at this step: the requirement is contradictory or the step is too coarse")
     pts = []
 
     def add(v, label, valid):
@@ -52,9 +62,9 @@ def cmd_bva(a):
             continue
         seen.add(k)
         out.append(p)
-    print(json.dumps({"range": {"min": a.min, "max": a.max, "step": a.step, "inclusive": True},
+    print(json.dumps({"range": {"min": a.min, "max": a.max, "step": a.step, "min_exclusive": lo_x, "max_exclusive": hi_x},
                       "points": out, "mode": "3-point" if a.three_point else "2-point",
-                      "notes": ["Assumes the stated bounds are INCLUSIVE; confirm in the requirement (a '<' vs '<=' ambiguity is itself a finding).",
+                      "notes": ["Bounds are INCLUSIVE unless --min-exclusive/--max-exclusive is given; confirm which applies in the requirement (a '<' vs '<=' ambiguity is itself a finding).",
                                 "Also test: equivalence-class representative inside the range, empty/null, wrong type, and the next-larger magnitude (overflow) if relevant.",
                                 "Step = smallest meaningful increment of the field; UNKNOWN precision (e.g. money) must be confirmed."]}, indent=1))
 
@@ -106,6 +116,9 @@ def cmd_pairwise(a):
     total = 1
     for v in vals:
         total *= len(v)
+    if k > 40 or sum(len(x) for x in vals) > 400:
+        die("too large for this tool (max 40 parameters / 400 values in total): split the model or group parameters")
+    t0 = time.time()
     valid = lambda combo: not any(all(combo[names.index(n)] == v for n, v in e.items()) for e in ex)
     pairs_of = lambda combo: [(i, combo[i], j, combo[j]) for i in range(k) for j in range(i + 1, k)]
     all_pairs = {(i, vi, j, vj) for i in range(k) for j in range(i + 1, k) for vi in vals[i] for vj in vals[j]}
@@ -122,6 +135,8 @@ def cmd_pairwise(a):
     uncovered = set(feasible)
     tests = []
     while uncovered:
+        if time.time() - t0 > a.max_seconds:
+            die(f"time budget of {a.max_seconds}s exceeded: reduce parameters/values or raise --max-seconds")
         if exhaustive:
             best, bi = -1, None
             for i, cp in enumerate(cand_pairs):
@@ -147,13 +162,16 @@ def cmd_pairwise(a):
             newp = frozenset(pairs_of(chosen))
         tests.append(chosen)
         uncovered -= newp
-    # independent verification
-    got = {p for c in tests for p in pairs_of(c)}
-    ok = feasible <= got and all(valid(c) for c in tests)
+    feasible = feasible - infeasible  # pairs discovered infeasible while sampling are no longer required
+    # verification recomputed from the raw tests only (does not reuse generator state)
+    got = {(i, c[i], j, c[j]) for c in tests for i, j in itertools.combinations(range(k), 2)}
+    bad_rows = [c for c in tests if any(all(c[names.index(n)] == v for n, v in e.items()) for e in ex)]
+    ok = feasible <= got and not bad_rows
     print(json.dumps({
         "parameters": {n: v for n, v in params}, "exclusions": ex,
         "exhaustive_combinations": total, "generated_tests": len(tests),
         "required_pairs": len(feasible), "covered_pairs": len(feasible & got), "infeasible_pairs_due_to_exclusions": len(infeasible),
+        "values_with_special_chars_note": "values must not contain = & , ;",
         "verified_all_feasible_pairs_covered": ok, "mode": "exact-candidates" if exhaustive else "seeded-sampling (feasibility only checked per pair)",
         "tests": [{"id": f"PW-{i+1:02d}", **{n: c[j] for j, n in enumerate(names)}} for i, c in enumerate(tests)],
         "notes": ["2-way (pairwise) only: three-way interaction defects can be missed (empirical finding: most failures involve few factors, not a guarantee).",
@@ -165,6 +183,8 @@ def cmd_pairwise(a):
 # ---------------------------------------------------------------- decision table
 def cmd_dt(a):
     conds = [c.strip() for c in a.conditions.split(",") if c.strip()]
+    if len(set(conds)) != len(conds):
+        die("duplicate condition names")
     n = len(conds)
     if n < 1 or n > 14:
         die("1..14 conditions supported")
@@ -180,7 +200,7 @@ def cmd_dt(a):
     rows, summ = [], {"covered": 0, "uncovered": 0, "conflict": 0}
     for combo in itertools.product("TF", repeat=n):
         m = [i for i, (p, _) in enumerate(rules) if all(x == "-" or x == y for x, y in zip(p, combo))]
-        acts = sorted({rules[i][1] for i in m})
+        acts = sorted({rules[i][1].strip().lower() for i in m})
         state = "UNCOVERED" if not m else ("CONFLICT" if len(acts) > 1 else "COVERED")
         summ[state.lower()] += 1
         rows.append({"conditions": dict(zip(conds, combo)), "rules": [i + 1 for i in m], "actions": acts, "state": state,
@@ -204,7 +224,7 @@ def cmd_st(a):
     trans = []
     for t in a.transition:
         try:
-            lhs, ev = t.split(":", 1)
+            lhs, ev = t.replace("\u2192", "->").split(":", 1)
             s, d = [x.strip() for x in lhs.split("->")]
         except ValueError:
             die(f"bad transition '{t}' (use A->B:event)")
@@ -263,8 +283,8 @@ def cmd_st(a):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = p.add_subparsers(dest="cmd", required=True)
-    b = sp.add_parser("bva"); b.add_argument("--min"); b.add_argument("--max"); b.add_argument("--step", default="1"); b.add_argument("--three-point", action="store_true")
-    w = sp.add_parser("pairwise"); w.add_argument("--params", required=True); w.add_argument("--exclude", action="append"); w.add_argument("--seed", type=int, default=1)
+    b = sp.add_parser("bva"); b.add_argument("--min"); b.add_argument("--max"); b.add_argument("--step", default="1"); b.add_argument("--three-point", action="store_true"); b.add_argument("--min-exclusive", action="store_true"); b.add_argument("--max-exclusive", action="store_true")
+    w = sp.add_parser("pairwise"); w.add_argument("--params", required=True); w.add_argument("--exclude", action="append"); w.add_argument("--seed", type=int, default=1); w.add_argument("--max-seconds", type=float, default=30)
     d = sp.add_parser("decision-table"); d.add_argument("--conditions", required=True); d.add_argument("--rule", action="append", default=[])
     s = sp.add_parser("state-transitions"); s.add_argument("--states", required=True); s.add_argument("--initial", required=True); s.add_argument("--terminal"); s.add_argument("--transition", action="append", default=[])
     a = p.parse_args()

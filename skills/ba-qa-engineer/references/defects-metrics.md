@@ -25,11 +25,11 @@ Compute with `scripts/release_metrics.py summary` and `scripts/rtm_check.py cove
 | Metric | Definition | Limits |
 |---|---|---|
 | Requirement coverage (G1) | requirements with >=1 linked test / total; **verified coverage** = requirements whose linked tests all passed / total | link != adequacy; unlinked change requests invisible |
-| Test coverage (G2) | tests designed vs planned; code/branch coverage only if a tool report is supplied (never inferred) | high coverage with weak assertions proves little |
+| Test coverage (G2) | test design progress = tests designed / tests planned (`--planned-tests N`); requirement coverage above; code/branch coverage only if a tool report is supplied (never inferred) | high coverage with weak assertions proves little |
 | Execution progress (G3) | executed (PASS+FAIL) / total planned; by area/priority/day | planned set may be incomplete |
 | Pass/fail/blocked distribution (G4) | counts and % of each state incl. NOT_RUN/SKIPPED | pass rate of executed hides what was not run; blocked = unmeasured risk |
 | Defect density (G5) | valid defects / size (KLOC, function points, story points, pages...) | needs a size measure and comparable baselines; with no size: `UNKNOWN`, report counts by component instead |
-| Defect leakage (G6) | defects found after release / (found before + after) | immature right after release; depends on reporting completeness |
+| Defect leakage (G6) | defects found after release / (found before + after), counting only defects that belong to the release being assessed | immature right after release; depends on reporting completeness; a production defect of an older release is not leakage of this one |
 | Reopen rate (G7) | reopened / defects that reached fixed/closed | small samples; reflects fix quality and retest rigour |
 | Defect age/arrival trend | open defects over time, found vs fixed per period | trend, not a verdict |
 | Risk exposure (G8) | sum over requirements of impact x likelihood (user-supplied ordinal scores) for the unverified part | a relative indicator, not money or probability |
@@ -37,10 +37,11 @@ Present numbers with their denominators and data quality notes (rejected rows, u
 
 ## 7. Release readiness (G9, G10)
 **Pass count is never the sole indicator (G10).** A readiness assessment combines: (1) verified coverage of high-risk requirements, (2) open defects by severity with waiver status, (3) execution completeness (blocked/not-run/skipped explained), (4) regression done for the change set, (5) non-functional evidence actually obtained (performance, security, accessibility, recovery), (6) environment/data representativeness, (7) known limitations and workarounds, (8) rollback/monitoring/support readiness, (9) residual risk accepted by a named owner. Exit criteria are the **owner's**; if none are given, propose a set labelled `PROPOSAL (needs owner approval)` and evaluate only declared criteria (`--criteria`).
+Verified requirement (one definition used everywhere): at least one linked test, all linked tests PASS, and no open/unverified Critical or High defect linked to it. `PARTIAL_PASS` (some linked tests not passed) is not verified.
 Recommendation vocabulary (use exactly one): 
 - **GO**: all declared criteria met with evidence and no unaddressed Critical/High risk.
-- **CONDITIONAL GO**: declared criteria not all met, or residual risks exist, but each gap has a named mitigation/waiver and approver, listed explicitly.
-- **NO-GO**: a declared criterion is violated, or an open Critical defect / unverified critical requirement / unrecoverable-data risk exists without an approved waiver.
-- **INSUFFICIENT EVIDENCE**: key inputs missing (no criteria, no results, unknown scope); say what is needed.
+- **CONDITIONAL GO**: remaining gaps are closed by **verification steps completed before release** (fix + retest of the defect, execution of blocked/not-run tests, regression of the change set), each with an owner; lower-severity residual risks may be accepted by a named approver. A waiver alone never turns a Critical defect or an unverified critical requirement on a money/data/security path into CONDITIONAL GO.
+- **NO-GO**: readable evidence violates a declared (or proposed) criterion, e.g. an open Critical defect or unverified critical requirement without fix/retest. If the owner wants to ship anyway, that is "NO-GO unless the owner formally accepts the risk": the owner's risk acceptance, recorded as such, not evidence of readiness.
+- **INSUFFICIENT EVIDENCE**: the evidence is missing, numbers-only, contradictory or too dirty to interpret (no results, unknown scope, unrecognised statuses, unknown severity vocabulary); say exactly which inputs are needed. Tie-break with NO-GO: violated criterion on readable data = NO-GO; unreadable/missing data = INSUFFICIENT EVIDENCE.
 Default decision logic when the owner has no criteria yet (a proposal, not a standard): any open Critical defect without a waiver, or any critical-priority requirement with no PASS evidence, prevents GO. The decision authority is the release owner; you provide the evidence-based recommendation, the reasoning and the residual risks, never a guarantee of quality.
 Format: recommendation first (one line), then the three most decisive reasons, then evidence table, residual-risk list, conditions/actions with owners, and what would change the recommendation.

@@ -15,8 +15,8 @@ Risk-based prioritisation: for each feature estimate impact (business, safety, l
 | System (C4) | whole product against requirements in a production-like environment | end-to-end flows, NFRs, configuration |
 | Acceptance (UAT/OAT) | business fit/operability | business-owned scenarios; do not substitute QA's view |
 | Functional (C2) | behaviour per requirement | design with the techniques below |
-| Smoke (C6) | build is testable at all | minimal, fast, covers critical entry paths only |
-| Sanity (C6) | a specific fix/change works, narrowly | scoped to the change |
+| Smoke (C6) | build is testable at all | minimal, fast, covers critical entry paths only (convention: sources differ on smoke vs sanity) |
+| Sanity (C6) | a specific fix/change works, narrowly | scoped to the change (same caveat) |
 | Regression (C5) | change did not break existing behaviour | select by impact (`rtm_check.py impact`), risk and history, not "everything"; keep an automation candidate list; re-run failed/changed areas first |
 | Confirmation/retest | a fixed defect is fixed | exact original steps + variations |
 | Exploratory (C7) | learn and find the unscripted | time-boxed charters |
