@@ -1,16 +1,16 @@
 # PROGRESS
 
-Last updated: 2026-12-07 20:00 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
+Last updated: 2026-12-07 ~21:00 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-Run 9 started 2026-12-07 20:12 ICT (skill 03 re-tests, matrix, gate). Stale-lock rule: a lock older than 50 min is treated as dead.
+None (run 9 finished 2026-12-07 ~21:00 ICT). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
 |---|---|---|---|
 | 1 | quant-research-auditor | COMPLETED | PR #1 merged (b846886) |
 | 2 | ba-qa-engineer | COMPLETED (gate PASS with documented limitations; merge pending) | PR #2 open (head 0ab66c6); merge denied by permission classifier in run 5 |
-| 3 | ai-workflow-architect | NEEDS_IMPROVEMENT (round-2 behavioral: 3 PASS, 3 FAIL on G6/lease; patches not re-tested) | skill/03-ai-workflow-architect (302c4b1), no PR yet |
+| 3 | ai-workflow-architect | COMPLETED (gate PASS with documented limitations; merge pending) | PR #3 open (head dc7b9d3, branch skill/03-ai-workflow-architect) |
 | 4 | decision-intelligence | NOT_STARTED | - |
 | 5 | personal-finance-analyst | NOT_STARTED | - |
 | 6 | affiliate-growth-researcher | NOT_STARTED | - |
@@ -147,3 +147,16 @@ Run 9 started 2026-12-07 20:12 ICT (skill 03 re-tests, matrix, gate). Stale-lock
 9. Branch/PR: skill/03-ai-workflow-architect, no PR (gate not passed). PR #2 (skill 02) still open, merge needs Founder.
 10. Blockers: PR #2 merge (Founder). None for skill 03.
 11. Next: re-run B06, B10, B11 once on the patched skill and grade independently (if G6 slips persist, record as limitation like skill 02, not as fixed); fill capability matrix with exact test names/evidence (R-14); short third review of run-7/8 fixes; quality-gate report; PR; README/CHANGELOG; then skill 04.
+
+### Run 9 final - 2026-12-07 20:12-~21:00 ICT
+1. Time: 2026-12-07 20:12-~21:00 ICT (run 8 lock released; no overlap)
+2. Skill: ai-workflow-architect (03)
+3. Stage: COMPLETED (quality gate PASS with documented limitations: reports/skill-reviews/03-quality-gate.md); merge to main PENDING
+4. Work: B06, B10, B11 re-run on the patched skill and graded by 3 independent graders; third adversarial review (18 findings: 0 Critical, 1 High, 9 Medium, 8 Low); fixed High N-01 (irreversible-task gate evidence must verify work the task depends on, by a known agent different from the acting one), N-02 (plan/cost refuse duplicate ids/missing deps), N-03/N-04 (human verifier relabel; human verifier counts as evidence), N-08; capability matrix filled with evidence (51 TESTED, 6 IMPLEMENTED, 8 PARTIAL); quality-gate report.
+5. Tests: unit 91/91 (8 new Run9 tests; mutant of the N-01 rule killed by 4); behavioral round 3 B06, B10, B11.
+6. Results: B10 PASS; B06 FAIL (G6 count slip, options A/B gate timing inconsistent); B11 FAIL (G6 cross-refs only; lease timing now correct). All M/N criteria passed in all three. Latest per scenario: 11 PASS, 2 FAIL (B06, B11). The N-01..N-04/N-08 fixes were NOT re-run behaviourally. See skills/ai-workflow-architect/tests/results/ROUND3-SUMMARY.md.
+7. Review: reports/skill-reviews/03-ai-workflow-architect-review-round3.md. Open non-blocking: Medium N-05, N-06, N-07, N-09, N-10; Low N-12..N-18. No Critical/High open.
+8. Commit: dc7b9d3 on skill/03-ai-workflow-architect (verified on remote via ls-remote).
+9. Branch/PR: skill/03-ai-workflow-architect, PR #3 open. PR #2 (skill 02) also still open (merge denied earlier by permission classifier, not retried).
+10. Blockers: merge of PR #2 and #3 needs the Founder (or permission for the builder to merge). README/CHANGELOG are updated after merges to avoid conflicts. Weak points recorded for the Founder: G6 slips in B06/B11; Test Evidence rated Moderate.
+11. Next: start skill 04 decision-intelligence on branch skill/04-decision-intelligence (from main; capability matrix FIRST, then SKILL.md, references, tests with pre-registered expectations, independent graders). Lesson: build any cross-reference/count hygiene (stable IDs, generated counts) into the skill from the start.
