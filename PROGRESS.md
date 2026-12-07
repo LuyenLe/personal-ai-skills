@@ -1,15 +1,15 @@
 # PROGRESS
 
-Last updated: 2026-12-07 08:33 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
+Last updated: 2026-12-07 09:50 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-Run 1 finished 2026-12-07 08:33 ICT (no active run). Active branch: none (PR #1 merged). Next: skill 02 ba-qa-engineer.
+Run 2 in progress since 2026-12-07 09:07 ICT (lock refreshed at each checkpoint; last checkpoint 09:50). Active branch: skill/02-ba-qa-engineer (skill 02 NEEDS_IMPROVEMENT). Do not modify skill 02 from another session.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
 |---|---|---|---|
 | 1 | quant-research-auditor | COMPLETED | PR #1 merged (b846886) |
-| 2 | ba-qa-engineer | NOT_STARTED | - |
+| 2 | ba-qa-engineer | NEEDS_IMPROVEMENT | branch skill/02-ba-qa-engineer, no PR yet |
 | 3 | ai-workflow-architect | NOT_STARTED | - |
 | 4 | decision-intelligence | NOT_STARTED | - |
 | 5 | personal-finance-analyst | NOT_STARTED | - |
@@ -69,3 +69,16 @@ Run 1 finished 2026-12-07 08:33 ICT (no active run). Active branch: none (PR #1 
 9. Branch/PR: skill/01-quant-research-auditor -> PR #1 merged.
 10. Blockers: none. Deviation recorded: capability matrix written after first implementation draft, not before.
 11. Next: skill 02 ba-qa-engineer. Create branch skill/02-ba-qa-engineer; write the capability coverage matrix FIRST, then implement. Lesson from skill 01: write behavioral tests with pre-registered expectations, use independent graders, and grade every reply for unsupported CONFIRMED claims (G4).
+
+### Run 2 checkpoint 1 - 2026-12-07 09:50 ICT
+1. Time: 09:50 ICT
+2. Skill: ba-qa-engineer (02)
+3. Stage: NEEDS_IMPROVEMENT (implemented, tested, independently reviewed; fixes pending)
+4. Work: capability matrix first (commit 9e22900), SKILL.md + 7 references + 4 scripts (rtm_check, testgen, api_scenarios, release_metrics), 41 script unit tests + 16 SQL tests on a SQLite fixture, 16 behavioral scenarios B01-B16 with pre-registered expectations (committed before the runs), independent grading, independent review.
+5. Tests: tests/test_scripts.py (41), tests/test_sql_examples.py (16), mutation sensitivity check (6/6 mutations caught), behavioral B01-B16 run by fresh agents and graded by separate graders.
+6. Results: 57/57 unit+SQL PASS. Behavioral round 1: 13/16 PASS; FAIL B04 (NOT IN/NULL pitfall absent from prose), B09 (expectation about /health, weakly specified), B14 (spec gaps not listed). SKILL.md/test-design.md patched; B03/B04/B14 re-run.
+7. Review findings: reports/skill-reviews/02-ba-qa-engineer-review.md: 28 findings (1 Critical R-01 release_metrics reports criteria as met on unrecognised vocabularies; 8 High; 15 Medium; 4 Low). SQL queries tested by the review missed NULL-amount differences (R-04), api_scenarios crashes on OpenAPI 3.1/oneOf (R-05), examples/ empty (R-06), several capabilities mapped to tests that do not exercise them (R-08), no dirty-data scenario (R-09).
+8. Commit: see next entry (branch pushed; remote verified at 3a6eeba for pre-review state).
+9. Branch/PR: skill/02-ba-qa-engineer, no PR (quality gate not passed).
+10. Blockers: none.
+11. Next: fix R-01..R-09 (scripts, SQL NULL handling, examples, general dependency rule instead of test-specific rule 10, new scenarios B17-B23 incl. dirty data and held-out variants), re-run, re-review the fixes, then update capability matrix with evidence, quality gate report, PR and merge.
