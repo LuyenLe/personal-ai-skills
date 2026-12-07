@@ -1,9 +1,9 @@
 # PROGRESS
 
-Last updated: 2026-12-07 13:15 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
+Last updated: 2026-12-07 13:25 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-Run 3 in progress since 2026-12-07 13:08 ICT (lock refreshed at each checkpoint; last checkpoint 13:15). Active branch: skill/02-ba-qa-engineer (head c5e7ccb, NEEDS_IMPROVEMENT). Do not modify skill 02 from another session. Stale-lock rule: a lock older than 50 min is treated as dead.
+Run 3 in progress since 2026-12-07 13:08 ICT (lock refreshed at each checkpoint; last checkpoint 13:25). Active branch: skill/02-ba-qa-engineer (head b9c8408, NEEDS_IMPROVEMENT). Do not modify skill 02 from another session. Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
@@ -82,3 +82,16 @@ Run 3 in progress since 2026-12-07 13:08 ICT (lock refreshed at each checkpoint;
 9. Branch/PR: skill/02-ba-qa-engineer, no PR (quality gate not passed).
 10. Blockers: none.
 11. Next: fix R-01..R-09 (scripts, SQL NULL handling, examples, general dependency rule instead of test-specific rule 10, new scenarios B17-B23 incl. dirty data and held-out variants), re-run, re-review the fixes, then update capability matrix with evidence, quality gate report, PR and merge.
+
+### Run 3 checkpoint 1 - 2026-12-07 13:25 ICT
+1. Time: 2026-12-07 13:25 ICT (run 3 started 13:08)
+2. Skill: ba-qa-engineer (02)
+3. Stage: NEEDS_IMPROVEMENT (round-2 behavioral tests graded; review round 2 found 6 High; fixes pending)
+4. Work: ran 13 round-2 behavioral scenarios (B03, B04, B06, B09, B12, B14 re-runs; B17-B23 new) by fresh agents, graded by 3 independent graders who re-ran scripts/SQL/arithmetic; patched SKILL.md/defects-metrics.md/test-design.md (recount quoted counts, data-quality before recommendation, unmapped labels from tool lists); re-ran B03/B09/B19 (round 3, ungraded); second independent adversarial review of scripts/skill.
+5. Tests: unit 62/62 + SQL 18/18 PASS (re-run this run); behavioral round 2: 10/13 PASS.
+6. Results: FAIL B03 (G6 wrong 'unblock N' count), B09 (M7/G6 wrong 'ready' count), B19 (M1 recommendation before data-quality; SKILL.md vs defects-metrics.md contradiction). Rubric error recorded: B23 expected 15 not 20. See skills/ba-qa-engineer/tests/results/round2/SUMMARY.md.
+7. Review findings: reports/skill-reviews/02-ba-qa-engineer-review-round2.md: 24 findings (0 Critical, 6 High N-01..N-06, 12 Medium, 6 Low). High = release_metrics drops unknown statuses from denominator without --tests, duplicate results/requirements resolved silently by order, partial high_priority_values/blank priority excluded, rtm_check diff misses status/AC changes, api_scenarios treats 4XX as 401/415/429 documented.
+8. Commit: b9c8408 on skill/02-ba-qa-engineer (verified on remote).
+9. Branch/PR: skill/02-ba-qa-engineer, no PR (quality gate not passed).
+10. Blockers: none.
+11. Next: fix N-01..N-06 and cheap Medium (N-07, N-08, N-11..N-17) with unit tests, grade round-3 B03/B09/B19, fill capability matrix with evidence, third review pass over fixes, quality-gate report, PR and merge, then skill 03.
