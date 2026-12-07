@@ -1,0 +1,21 @@
+test_id,req_ids,title
+TC-001,R01,synthetic test TC-001
+TC-002,R01,synthetic test TC-002
+TC-003,R01;R04,synthetic test TC-003
+TC-004,R02,synthetic test TC-004
+TC-005,R02;R11,synthetic test TC-005
+TC-006,R03,synthetic test TC-006
+TC-007,R04,synthetic test TC-007
+TC-008,R05,synthetic test TC-008
+TC-009,R05,synthetic test TC-009
+TC-010,R06,synthetic test TC-010
+TC-011,R06,synthetic test TC-011
+TC-012,R07,synthetic test TC-012
+TC-013,R08,synthetic test TC-013
+TC-014,R09,synthetic test TC-014
+TC-015,R09,synthetic test TC-015
+TC-016,R10,synthetic test TC-016
+TC-017,R11,synthetic test TC-017
+TC-018,R01,synthetic test TC-018
+TC-019,R99,synthetic test TC-019
+TC-020,,synthetic test TC-020

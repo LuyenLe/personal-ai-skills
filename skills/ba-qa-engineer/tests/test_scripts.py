@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""Unit tests for scripts/ (rtm_check, testgen, api_scenarios, release_metrics). Expected values are derived
+independently (by hand or brute force inside the test), not copied from the script's own output.
+Run: python3 tests/test_scripts.py   (regenerates synthetic inputs first)"""
+import csv, itertools, json, os, subprocess, sys, tempfile, unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, "..")
+S = os.path.join(ROOT, "scripts")
+IN = os.path.join(HERE, "inputs")
+subprocess.run([sys.executable, os.path.join(HERE, "make_inputs.py")], check=True)
+
+
+def run(script, *args, code=0):
+    p = subprocess.run([sys.executable, os.path.join(S, script), *args], capture_output=True, text=True)
+    assert p.returncode == code, f"exit {p.returncode} != {code}: {p.stdout[-400:]} {p.stderr[-400:]}"
+    return json.loads(p.stdout) if p.stdout.strip().startswith(("{", "[")) else p.stdout
+
+
+def tmp(name, text, enc="utf-8"):
+    d = tempfile.mkdtemp()
+    p = os.path.join(d, name)
+    with open(p, "w", encoding=enc, newline="") as f:
+        f.write(text)
+    return p
+
+
+R, T, X, D = (os.path.join(IN, f) for f in ("reqs.csv", "tests.csv", "results.csv", "defects.csv"))
+
+
+class Rtm(unittest.TestCase):
+    def test_rtm_coverage(self):
+        o = run("rtm_check.py", "coverage", "--reqs", R, "--tests", T, "--results", X)
+        s = o["summary"]
+        self.assertEqual(12, s["requirements"]); self.assertEqual(11, s["with_linked_test"]); self.assertEqual(["R12"], s["without_test"])
+        self.assertEqual(91.7, s["link_coverage_pct"])
+        self.assertEqual(["TC-020"], o["orphan_tests_without_req"])
+        self.assertEqual([{"test_id": "TC-019", "unknown_req_id": "R99"}], o["tests_citing_unknown_req"])
+        # hand count: R06 (TC-010,011 BLOCKED) and R10 (TC-016 NOT_RUN) are not executed; R12 has no test; 12-3 = 9 verified
+        self.assertEqual(9, s["verified_all_linked_pass"]); self.assertEqual(2, s["not_executed_or_blocked_only"])
+        self.assertEqual({"R03", "R07", "R08", "R10"}, set(s["requirements_with_only_one_test"]))
+        st = {r["req_id"]: r["state"] for r in o["requirements"]}
+        self.assertEqual("NO_TEST", st["R12"]); self.assertEqual("NOT_EXECUTED_OR_BLOCKED", st["R06"]); self.assertEqual("VERIFIED", st["R01"])
+
+    def test_rtm_failing_test_state(self):
+        x = tmp("r.csv", "test_id,status\nTC-001,PASS\nTC-002,FAIL\n")
+        o = run("rtm_check.py", "coverage", "--reqs", R, "--tests", T, "--results", x)
+        st = {r["req_id"]: r["state"] for r in o["requirements"]}
+        self.assertEqual("HAS_FAIL", st["R01"])
+        self.assertIn("TC-003", o["tests_without_result_row_treated_as_NOT_RUN"])
+
+    def test_rtm_csv_robustness_bom_semicolon_blank_id_dupes(self):
+        r = tmp("r.csv", "﻿req_id;title;priority\nA1;x;high\n;no id;low\nA1;dup;low\nA2;y;low\n")
+        t = tmp("t.csv", "test_id;req_ids\nT1;A1,A2\n")
+        o = run("rtm_check.py", "coverage", "--reqs", r, "--tests", t)
+        self.assertEqual(3, o["summary"]["requirements"])  # A1, A1(dup), A2: blank id rejected
+        self.assertEqual([{"line": 3, "reason": "empty req_id"}], o["input"]["rejected_rows"])
+        self.assertEqual([{"id": "A1", "lines": [2, 4]}], o["input"]["duplicate_req_ids"])
+
+    def test_rtm_missing_column_exit2(self):
+        r = tmp("r.csv", "id_x,title\n1,a\n")
+        o = run("rtm_check.py", "coverage", "--reqs", r, "--tests", T, code=2)
+        self.assertIn("missing required column", o["error"])
+
+    def test_rtm_bad_status_reported(self):
+        x = tmp("r.csv", "test_id,status\nTC-001,PASSED?\n")
+        o = run("rtm_check.py", "coverage", "--reqs", R, "--tests", T, "--results", x)
+        self.assertEqual("TC-001", o["input"]["rejected_rows"][0]["test_id"])
+
+    def test_rtm_impact(self):
+        o = run("rtm_check.py", "impact", "--reqs", R, "--tests", T, "--changed", "R01,ZZ")
+        self.assertEqual({"R01", "R04", "R05", "R06", "R09", "R10"}, set(o["impacted_requirements"]))  # dependents via depends_on
+        self.assertEqual(["ZZ"], o["unknown_changed_ids"])
+        # tests linked to any impacted req (hand-derived from tests.csv)
+        self.assertEqual({"TC-001", "TC-002", "TC-003", "TC-018", "TC-007", "TC-008", "TC-009", "TC-010", "TC-011", "TC-014", "TC-015", "TC-016"}, set(o["tests_to_rerun_or_review"]))
+        self.assertTrue(o["tests_to_rerun_or_review"]["TC-001"]["direct"]); self.assertFalse(o["tests_to_rerun_or_review"]["TC-008"]["direct"])
+
+    def test_rtm_impact_parent_child_and_depth(self):
+        o = run("rtm_check.py", "impact", "--reqs", R, "--tests", T, "--changed", "R02")
+        self.assertEqual({"R02", "R11"}, set(o["impacted_requirements"]))
+        r = tmp("r.csv", "req_id,depends_on\nA,\nB,A\nC,B\n")
+        t = tmp("t.csv", "test_id,req_ids\nT1,C\n")
+        o = run("rtm_check.py", "impact", "--reqs", r, "--tests", t, "--changed", "A")
+        self.assertEqual(2, o["impacted_requirements"]["C"]["depth"]); self.assertEqual("indirect", o["impacted_requirements"]["C"]["kind"])
+
+    def test_rtm_diff(self):
+        old = tmp("o.csv", "req_id,title,version\nR1,a,1\nR2,b,1\nR3,c,1\n")
+        new = tmp("n.csv", "req_id,title,version\nR1,a,1\nR2,b changed,2\nR4,d,1\n")
+        t = tmp("t.csv", "test_id,req_ids\nT1,R1\nT2,R2\nT3,R3\n")
+        o = run("rtm_check.py", "diff", "--old", old, "--new", new, "--tests", t)
+        self.assertEqual(["R4"], o["added"]); self.assertEqual(["R3"], o["removed"]); self.assertEqual(["R2"], list(o["changed"]))
+        self.assertEqual({"T2": ["R2"], "T3": ["R3"]}, o["suspect_tests"]); self.assertEqual(["T3"], o["tests_for_removed_reqs_now_orphaned"])
+
+
+class Bva(unittest.TestCase):
+    def vals(self, *a, code=0):
+        o = run("testgen.py", "bva", *a, code=code)
+        return [(p["value"], p["class"]) for p in o["points"]] if code == 0 else o
+
+    def test_bva_two_point(self):
+        self.assertEqual([("17", "invalid"), ("18", "valid"), ("65", "valid"), ("66", "invalid")], self.vals("--min", "18", "--max", "65"))
+
+    def test_bva_three_point(self):
+        self.assertEqual(["17", "18", "19", "64", "65", "66"], [v for v, _ in self.vals("--min", "18", "--max", "65", "--three-point")])
+
+    def test_bva_decimal_step_no_float_error(self):
+        self.assertEqual(["-0.01", "0.00", "100.00", "100.01"], [v for v, _ in self.vals("--min", "0.00", "--max", "100.00", "--step", "0.01")])
+
+    def test_bva_single_point_range_dedupes(self):
+        v = self.vals("--min", "5", "--max", "5", "--three-point")
+        self.assertEqual(["4", "5", "6"], [x for x, _ in v])
+        self.assertEqual("valid", dict(v)["5"])
+
+    def test_bva_open_ended_and_contradiction(self):
+        self.assertEqual([("0", "invalid"), ("1", "valid")], self.vals("--min", "1"))
+        self.assertIn("contradictory", self.vals("--min", "10", "--max", "5", code=2)["error"])
+        self.assertIn("step", self.vals("--min", "1", "--max", "5", "--step", "0", code=2)["error"])
+
+
+def all_pairs(params):
+    names = list(params)
+    return {(a, va, b, vb) for a, b in itertools.combinations(names, 2) for va in params[a] for vb in params[b]}
+
+
+def got_pairs(tests, names):
+    return {(a, t[a], b, t[b]) for t in tests for a, b in itertools.combinations(names, 2)}
+
+
+class Pairwise(unittest.TestCase):
+    def test_pairwise_full_coverage_independent_check(self):
+        params = {"OS": ["Win", "Mac", "Linux"], "Browser": ["Chrome", "Firefox", "Safari"], "Lang": ["en", "vi"], "Plan": ["free", "pro", "team"]}
+        spec = ";".join(f"{k}={','.join(v)}" for k, v in params.items())
+        o = run("testgen.py", "pairwise", "--params", spec)
+        self.assertTrue(all_pairs(params) <= got_pairs(o["tests"], list(params)))
+        self.assertLess(o["generated_tests"], 54); self.assertGreaterEqual(o["generated_tests"], 9)  # >= largest pair space 3x3
+        self.assertEqual(54, o["exhaustive_combinations"]); self.assertTrue(o["verified_all_feasible_pairs_covered"])
+
+    def test_pairwise_exclusion_respected(self):
+        params = {"OS": ["Win", "Mac"], "Browser": ["Chrome", "Safari", "IE"], "Lang": ["en", "vi"]}
+        spec = ";".join(f"{k}={','.join(v)}" for k, v in params.items())
+        o = run("testgen.py", "pairwise", "--params", spec, "--exclude", "OS=Mac&Browser=IE", "--exclude", "OS=Win&Browser=Safari")
+        for t in o["tests"]:
+            self.assertFalse(t["OS"] == "Mac" and t["Browser"] == "IE"); self.assertFalse(t["OS"] == "Win" and t["Browser"] == "Safari")
+        self.assertEqual(2, o["infeasible_pairs_due_to_exclusions"])
+        feas = {p for p in all_pairs(params) if not (p[:2] == ("OS", "Mac") and p[2:] == ("Browser", "IE")) and not (p[:2] == ("OS", "Win") and p[2:] == ("Browser", "Safari"))}
+        self.assertTrue(feas <= got_pairs(o["tests"], list(params)))
+
+    def test_pairwise_large_sampling_mode_still_covers(self):
+        params = {f"P{i}": ["a", "b", "c"] for i in range(11)}  # 177147 combos > exhaustive cap
+        spec = ";".join(f"{k}={','.join(v)}" for k, v in params.items())
+        o = run("testgen.py", "pairwise", "--params", spec)
+        self.assertIn("sampling", o["mode"]); self.assertTrue(all_pairs(params) <= got_pairs(o["tests"], list(params)))
+        self.assertLess(o["generated_tests"], 60)
+
+    def test_pairwise_input_errors(self):
+        self.assertIn("at least 2", run("testgen.py", "pairwise", "--params", "A=1,2", code=2)["error"])
+        self.assertIn("unknown", run("testgen.py", "pairwise", "--params", "A=1,2;B=x,y", "--exclude", "A=9", code=2)["error"])
+        self.assertIn("duplicate values", run("testgen.py", "pairwise", "--params", "A=1,1;B=x", code=2)["error"])
+
+
+class DecisionAndState(unittest.TestCase):
+    def test_dt_uncovered_and_conflict_counts_match_bruteforce(self):
+        o = run("testgen.py", "decision-table", "--conditions", "Member,Over100,Coupon", "--rule", "T,T,*=free", "--rule", "T,F,F=std", "--rule", "*,*,T=disc")
+        rules = [("TT*", "free"), ("TFF", "std"), ("**T", "disc")]
+        cov = unc = con = 0
+        for c in itertools.product("TF", repeat=3):
+            acts = {a for p, a in rules if all(x in ("*", y) for x, y in zip(p, c))}
+            if not acts: unc += 1
+            elif len(acts) > 1: con += 1
+            else: cov += 1
+        self.assertEqual({"covered": cov, "uncovered": unc, "conflict": con}, o["summary"]); self.assertEqual((5, 2, 1), (cov, unc, con))
+
+    def test_dt_complete_consistent_table_and_dash_syntax(self):
+        o = run("testgen.py", "decision-table", "--conditions", "A,B", "--rule", "T,T=x", "--rule", "T,F=y", "--rule", "F,*=z")
+        self.assertEqual({"covered": 4, "uncovered": 0, "conflict": 0}, o["summary"])
+        o = run("testgen.py", "decision-table", "--conditions", "A,B", "--rule=-,-=any")
+        self.assertEqual(4, o["summary"]["covered"])
+
+    def test_dt_bad_rule_exit2(self):
+        run("testgen.py", "decision-table", "--conditions", "A,B", "--rule", "T=x", code=2)
+
+    def test_state_transitions_model_checks(self):
+        args = ["state-transitions", "--states", "New,Paid,Shipped,Cancelled,Lost", "--initial", "New", "--terminal", "Shipped,Cancelled",
+                "--transition", "New->Paid:pay", "--transition", "New->Cancelled:cancel", "--transition", "Paid->Shipped:ship",
+                "--transition", "Paid->Cancelled:cancel", "--transition", "Shipped->Paid:undo"]
+        o = run("testgen.py", *args)
+        self.assertEqual(["Lost"], o["unreachable_states"]); self.assertEqual(["Lost"], o["dead_end_states_not_declared_terminal"])
+        self.assertEqual(["Shipped"], o["terminal_states_with_outgoing"])
+        # each declared transition appears in at least one generated path
+        steps = {s for t in o["valid_path_tests"] for s in t["steps"]}
+        for tr in ("New --pay--> Paid", "New --cancel--> Cancelled", "Paid --ship--> Shipped", "Paid --cancel--> Cancelled", "Shipped --undo--> Paid"):
+            self.assertIn(tr, steps)
+        # invalid event-in-state pairs = states x events - defined (events: pay, cancel, ship, undo)
+        self.assertEqual(15, len(o["invalid_event_in_state_tests"]))  # 5x4 pairs = 20; defined pairs = 5
+
+    def test_state_nondeterminism_flagged(self):
+        o = run("testgen.py", "state-transitions", "--states", "A,B,C", "--initial", "A", "--transition", "A->B:go", "--transition", "A->C:go")
+        self.assertEqual([{"state": "A", "event": "go", "targets": ["B", "C"]}], o["nondeterministic_transitions"])
+
+
+class Api(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.o = run("api_scenarios.py", os.path.join(IN, "orders_api.json"))
+        cls.sc = cls.o["scenarios"]
+
+    def find(self, op, cat=None, text=None):
+        return [s for s in self.sc if s["operation"] == op and (cat is None or s["category"] == cat) and (text is None or text in s["scenario"])]
+
+    def test_api_boundaries_from_schema(self):
+        b = [s["input"]["body"]["quantity"] for s in self.find("POST /orders", "boundary") if "quantity" in s["scenario"]]
+        self.assertEqual({0, 1, 50, 51}, set(b))
+
+    def test_api_length_boundaries_and_enum(self):
+        lens = {len(s["input"]["body"]["note"]) for s in self.find("POST /orders", "boundary") if "'note'" in s["scenario"]}
+        self.assertEqual({200, 201}, lens)
+        self.assertTrue(self.find("POST /orders", "validation-enum"))
+
+    def test_api_expected_codes_not_invented(self):
+        bad = self.find("POST /orders", "boundary", "maxLength+1")[0]
+        self.assertEqual("400", bad["expected"]); self.assertEqual("SPEC", bad["expected_basis"])  # spec documents only 400
+        g = self.find("GET /orders", "boundary", "just outside max")[0]
+        self.assertEqual("CONFIRM", g["expected_basis"]); self.assertIn("CONFIRM", g["expected"])  # GET documents no 4xx validation code
+        for s in self.sc:
+            self.assertIn(s["expected_basis"], ("SPEC", "CONFIRM"))
+
+    def test_api_auth_public_vs_secured(self):
+        self.assertFalse([s for s in self.find("GET /health") if s["category"] in ("authn", "authz") and "No credentials" in s["scenario"] and s["expected"] == "401"])
+        self.assertTrue(self.find("GET /health", "authn", "documented as public"))
+        self.assertTrue(self.find("POST /orders", "authn", "No credentials"))
+        self.assertEqual("401", self.find("POST /orders", "authn", "No credentials")[0]["expected"])
+
+    def test_api_no_invented_rate_limit(self):
+        self.assertFalse([s for s in self.sc if s["category"] == "rate-limit"])
+        self.assertTrue([g for g in self.o["gaps"] if "rate limit not documented" in g["gap"]])
+
+    def test_api_idempotency_pagination_sort_filter(self):
+        self.assertTrue(self.find("DELETE /orders/{id}", "idempotency"))
+        self.assertTrue([g for g in self.o["gaps"] if g["operation"] == "POST /orders" and "idempotency" in g["gap"]])
+        for cat in ("pagination", "sorting", "filtering"):
+            self.assertTrue(self.find("GET /orders", cat), cat)
+
+    def test_api_additional_properties_false_and_path_param(self):
+        self.assertTrue(self.find("POST /orders", "validation", "Unknown extra property"))
+        self.assertTrue(self.find("DELETE /orders/{id}", "validation-format"))
+        self.assertTrue(self.find("DELETE /orders/{id}", "not-found"))
+
+    def test_api_both_400_and_422_documented_is_confirm(self):
+        spec = {"openapi": "3.0.0", "paths": {"/x": {"post": {"requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "required": ["a"], "properties": {"a": {"type": "integer", "minimum": 1}}}}}},
+                "responses": {"201": {"description": "ok"}, "400": {"description": "b"}, "422": {"description": "u"}}}}}}
+        p = tmp("s.json", json.dumps(spec))
+        o = run("api_scenarios.py", p)
+        r = [s for s in o["scenarios"] if s["category"] == "validation-required"][0]
+        self.assertEqual("CONFIRM", r["expected_basis"]); self.assertIn("400 or 422", r["expected"])
+
+    def test_api_not_openapi_and_markdown_format(self):
+        p = tmp("n.json", '{"foo": 1}')
+        self.assertIn("not an OpenAPI", subprocess.run([sys.executable, os.path.join(S, "api_scenarios.py"), p], capture_output=True, text=True).stderr + subprocess.run([sys.executable, os.path.join(S, "api_scenarios.py"), p], capture_output=True, text=True).stdout)
+        md = run("api_scenarios.py", os.path.join(IN, "orders_api.json"), "--format", "md")
+        self.assertTrue(md.startswith("| ID |"))
+
+    def test_api_ref_cycle_guard(self):
+        spec = {"openapi": "3.0.0", "paths": {"/n": {"post": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/N"}}}}, "responses": {"200": {"description": "ok"}}}}},
+                "components": {"schemas": {"N": {"type": "object", "required": ["child"], "properties": {"child": {"$ref": "#/components/schemas/N"}}}}}}
+        run("api_scenarios.py", tmp("c.json", json.dumps(spec)))  # must terminate without crashing
+
+
+class Release(unittest.TestCase):
+    def summary(self, *extra, code=0):
+        return run("release_metrics.py", "summary", "--results", X, *extra, code=code)
+
+    def test_rel_execution_counts_and_pass_rate_caveat(self):
+        o = self.summary()
+        self.assertEqual({"PASS": 17, "FAIL": 0, "BLOCKED": 2, "NOT_RUN": 1, "SKIPPED": 0}, o["execution"]["counts"])
+        self.assertEqual(100.0, o["execution"]["pass_rate_of_executed_pct"]); self.assertEqual(85.0, o["execution"]["executed_pct_of_total"])
+        self.assertTrue(any("blocked" in f for f in o["flags"])); self.assertTrue(any("not run" in f for f in o["flags"]))
+
+    def test_rel_defect_metrics_hand_computed(self):
+        o = self.summary("--defects", D)["defects"]
+        self.assertEqual(8, o["valid_defects_excluding_rejected_duplicate"])  # 9 rows minus 1 Rejected
+        self.assertEqual({"open": 1, "fixed_awaiting_retest": 0, "deferred_or_waived": 0, "unknown_status": 0}, o["not_closed_by_severity"]["Critical"])
+        self.assertEqual({"open": 0, "fixed_awaiting_retest": 1, "deferred_or_waived": 1, "unknown_status": 0}, o["not_closed_by_severity"]["High"])
+        self.assertEqual(25.0, o["leakage"]["pct"])  # 2 production / (2 + 6 pre-release); rejected row excluded
+        self.assertEqual({"reopened": 2, "ever_fixed_or_closed": 6, "rate_pct": 33.3}, {k: o["reopen"][k] for k in ("reopened", "ever_fixed_or_closed", "rate_pct")})
+        self.assertIsNone(o["defect_density"]["value"]); self.assertIn("UNKNOWN", o["defect_density"]["basis"])
+
+    def test_rel_density_with_size(self):
+        d = self.summary("--defects", D, "--size", "12", "--size-unit", "KLOC")["defects"]["defect_density"]
+        self.assertEqual(0.667, d["value"]); self.assertIn("KLOC", d["unit"])
+
+    def test_rel_requirements_and_risk_exposure(self):
+        o = self.summary("--defects", D, "--reqs", R, "--tests", T)
+        self.assertEqual(75.0, o["requirements"]["verified_pct"]); self.assertEqual(["R06", "R10"], o["requirements"]["unverified_high_priority"])
+        # exposure = sum impact*likelihood: hand total 106; unverified = R06 15 + R10 10 + R12 1 = 26
+        self.assertEqual(106, o["risk_exposure"]["total_score"]); self.assertEqual(26, o["risk_exposure"]["unverified_score"])
+
+    def test_rel_no_criteria_means_no_verdict(self):
+        o = self.summary("--defects", D)
+        self.assertEqual("NO_CRITERIA_DECLARED", o["criteria_evaluation"]["status"])
+
+    def test_rel_declared_criteria_evaluated(self):
+        c = tmp("c.json", json.dumps({"max_open_critical": 0, "min_executed_pct": 80, "min_pass_rate_of_executed_pct": 95, "all_high_priority_reqs_verified": True, "max_leakage_pct": 30, "bogus": 1}))
+        o = self.summary("--defects", D, "--reqs", R, "--tests", T, "--criteria", c)["criteria_evaluation"]
+        met = {e["criterion"]: e["met"] for e in o["results"]}
+        self.assertEqual({"max_open_critical": False, "min_executed_pct": True, "min_pass_rate_of_executed_pct": True, "all_high_priority_reqs_verified": False, "max_leakage_pct": True}, {k: v for k, v in met.items() if k != "bogus"})
+        self.assertIn("UNRECOGNISED", met["bogus"]); self.assertFalse(o["all_met"])
+        self.assertEqual({"max_open_critical", "all_high_priority_reqs_verified", "bogus"}, set(o["unmet_or_unknown"]))
+
+    def test_rel_missing_input_is_unknown_not_true(self):
+        c = tmp("c.json", json.dumps({"max_open_critical": 0}))
+        o = self.summary("--criteria", c)["criteria_evaluation"]  # no defects file supplied
+        self.assertIn("UNKNOWN", o["results"][0]["met"]); self.assertFalse(o["all_met"])
+
+    def test_rel_dirty_defects_unmapped_and_unknown_status(self):
+        d = tmp("d.csv", "defect_id,severity,status,found_in\nA,Blocker,Open,test\nB,weird,Open,test\nC,High,Pending Magic,production\nC,Low,Closed,test\n")
+        o = self.summary("--defects", d)["defects"]
+        self.assertEqual([{"defect_id": "B", "severity": "weird"}], o["unmapped_severity"])
+        self.assertEqual([{"defect_id": "C", "status": "Pending Magic"}], o["unknown_status_treated_as_not_closed"])
+        self.assertEqual([{"id": "C", "lines": [4, 5]}], o["input"]["duplicate_defect_ids"])
+        self.assertEqual(1, o["not_closed_by_severity"]["High"]["unknown_status"]); self.assertEqual(1, o["not_closed_by_severity"]["Critical"]["open"])
+
+    def test_rel_bad_results_status_and_args(self):
+        x = tmp("x.csv", "test_id,status\nT1,PASS\nT2,GREEN\nT1,FAIL\n")
+        o = run("release_metrics.py", "summary", "--results", x)
+        self.assertEqual("T2", o["execution"]["input"]["rejected_rows"][0]["test_id"]); self.assertEqual(["T1"], o["execution"]["input"]["duplicate_test_ids"])
+        self.assertEqual(1, o["execution"]["counts"]["FAIL"])  # last row wins, duplicate is reported
+        run("release_metrics.py", "summary", "--results", X, "--reqs", R, code=2)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
