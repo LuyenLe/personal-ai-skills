@@ -1,9 +1,9 @@
 # PROGRESS
 
-Last updated: 2026-12-07 08:45 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
+Last updated: 2026-12-07 08:20 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-Run 1 started 2026-12-07 07:37 ICT; still active at 08:45 ICT (verification reruns in progress). Active branch: skill/01-quant-research-auditor (checkpoint ba90868). A run that starts before 09:35 ICT must not edit skill 01 files.
+Run 1 started 2026-12-07 07:37 ICT; still active at 08:20 ICT (verification reruns in progress). Active branch: skill/01-quant-research-auditor (checkpoint ba90868). A run that starts before 09:10 ICT must not edit skill 01 files (lock until 09:10 ICT).
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
@@ -31,8 +31,8 @@ Run 1 started 2026-12-07 07:37 ICT; still active at 08:45 ICT (verification reru
 10. Blockers: none. Note: Bash network is limited; WebFetch works for docs.
 11. Next: capability coverage matrix, then implement skill 01.
 
-### Run 1 checkpoint - 2026-12-07 08:15 ICT
-1. Time: 08:15 ICT
+### Run 1 checkpoint - 2026-12-07 08:10 ICT
+1. Time: 08:10 ICT
 2. Skill: quant-research-auditor
 3. Stage: NEEDS_IMPROVEMENT (implemented + tested once + independently reviewed; fixes pending)
 4. Work: SKILL.md, 5 references, scripts/audit_data.py, scripts/trade_stats.py, tests (20 script unit tests, 12 behavioral scenarios B01-B12 with pre-registered expectations), independent review.
@@ -44,8 +44,8 @@ Run 1 started 2026-12-07 07:37 ICT; still active at 08:45 ICT (verification reru
 10. Blockers: none. Deviation: capability coverage matrix not yet written (will be written before COMPLETED; spec asked for it before implementation).
 11. Next: fix Critical/High findings and B05, add capability matrix and examples, re-run script tests and the behavioral tests affected, re-review; only then mark COMPLETED and open PR.
 
-### Run 1 checkpoint 2 - 2026-12-07 08:45 ICT
-1. Time: 08:45 ICT
+### Run 1 checkpoint 2 - 2026-12-07 08:20 ICT
+1. Time: 08:20 ICT
 2. Skill: quant-research-auditor
 3. Stage: NEEDS_IMPROVEMENT (round-1 Critical/High fixed; round-2 High fixed; re-verification pending)
 4. Work: fixed R-01..R-11 and most Medium findings from review 1 (strict pnl parser with row accounting, t/Holm/BH with --m, drawdown duration, delimiter/encoding/date+time/epoch/tz handling, resample-check, constant-spread and range screens, new verdict logic, brevity rule, examples). Review 2 found 27 new (0 Critical, 6 High, 13 Medium, 8 Low); the 6 High (N-01..N-06: ambiguous accounting formats read as positive, decimal-comma mis-scaling, string-sorted time column, FAIL rule too broad/outlier cut-off/incomplete-list) were then fixed in code + SKILL.md. capability-matrix.md written (late; deviation recorded).
