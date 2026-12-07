@@ -21,6 +21,7 @@ A re-run of the same step with the same input must not duplicate side effects: u
 ## 5. Collision prevention
 You cannot assume visibility into other sessions. Use evidence you can verify: a lock/lease entry in the state store with owner, start time, expiry; branch and commit activity; open pull requests; work-in-progress markers.
 - Acquire: read lock -> if free or expired (stale-lock rule: older than the owner-defined window with no heartbeat/checkpoint) write own lock -> push/commit -> verify. A race between two runs is detected by the push/commit conflict; the loser exits without changing anything else.
+- Size the lease/stale window to the worst case of one unit between checkpoints, including retries (sum of timeout x (1 + retries) of the tasks in the unit), or renew the lease inside long tasks; a lease shorter than that lets a live run be taken over as stale. State the worst case and the cap you chose, and if worst case exceeds the cap say so and what happens (renewal, shorter units).
 - Release at the end; renew at each checkpoint. A stale lock may be taken over only after checking that the other run left no uncommitted state you would clobber; record the takeover.
 - Different units on different branches reduce collisions; never force-push over another session's work.
 - Never state that you verified all sessions; say what evidence you checked.
@@ -35,4 +36,5 @@ Write them as checkable conditions: absolute end (timezone explicit), a stop fil
 - A failure that is not recorded in the state file did not happen as far as the next run is concerned: always write it.
 
 ## 8. Verify capabilities, do not assume
+List the scheduler's maximum run duration (per-run timeout) explicitly as UNKNOWN in the capability table next to end date, minimum interval, timezone, concurrency control and notification.
 Before relying on: file system persistence between runs, network access, ability to push to a repo, a notification tool, a scheduler's end-date feature, subagent availability, access to another session's state - check tool descriptions or perform a harmless probe (read-only first). Record result with date in the state file (`capability: verified | assumed | unavailable`). Design each dependency with a fallback. Environment facts can change between runs: re-verify cheaply at the start of every run for the ones the run needs.
