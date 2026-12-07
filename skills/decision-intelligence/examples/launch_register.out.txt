@@ -1,5 +1,6 @@
-REGISTER COUNTS (generated; quote these, do not retype):
+REGISTER COUNTS (generated; quote these verbatim, do not retype):
   evidence items: 5  FACT=2  INFERENCE=1  ASSUMPTION=1  HYPOTHESIS=0  UNKNOWN=1  RECOMMENDATION=0
+  of which FACT owner-stated/unverified: 0
   options: 3  actions: 2  review triggers: 2
-  per option (supports/against): O-1=0/1, O-2=2/1, O-3=1/2
+  per option (supports/against; items with an invalid label are not counted): O-1=0/1, O-2=2/2, O-3=1/2
 SUMMARY: 0 error(s), 0 warning(s)

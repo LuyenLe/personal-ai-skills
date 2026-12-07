@@ -9,7 +9,7 @@ Rank assumptions by "if false, would the preferred option change?" Only those ar
 Label each unknown R or I; spend effort only on R unknowns that matter (D1).
 
 ## 3. Value of additional information (D3)
-- **Ceiling first:** the most information could be worth is the expected improvement from knowing the scenario in advance (EVPI). With owner-supplied payoffs and probabilities, `decision_calc.py ev` prints it. If EVPI is small relative to the cost of getting information, decide now. If EVPI is large, information is worth buying, up to that ceiling, less than that for an imperfect test.
+- **Ceiling first:** the most information could be worth is the expected improvement from knowing the scenario in advance (EVPI). With owner-supplied payoffs and probabilities, `decision_calc.py ev` prints it. If EVPI is below the cost of the test plus the cost of delay, do not test: decide now. If EVPI is higher, a test *may* be worth it; that depends on how accurate the test is (an imperfect test is worth less than EVPI), its cost and the delay. A large EVPI alone never justifies a test. EVPI is about the whole scenario; experiments usually test one assumption, so also ask whether the plausible results would change the choice. This tool does not value imperfect tests (no EVSI): say so.
 - Without probabilities do not compute EV or EVPI; use the qualitative form: "would plausible findings change my choice? how often (owner's judgement)? how costly is being wrong in each direction? what does the test cost in money and time and does delay itself lose value?"
 - The value of information is zero if no result could change the decision.
 

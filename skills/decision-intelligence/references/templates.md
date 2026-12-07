@@ -27,17 +27,20 @@ Close with **Open items** (UNKNOWNs and questions to the owner) and, if relevant
   {"id": "O-1", "name": "do nothing", "payoffs": {"worst": -5, "base": 0, "best": 10}},
   {"id": "O-2", "name": "pilot", "payoffs": {"worst": -10, "base": 15, "best": 40}}]}
 ```
-`p` fields are optional, all-or-none; they must be the OWNER's estimates (label ASSUMPTION). Without them the tool prints only dominance, maximin, maximax and minimax regret and states that EV/EVPI were not computed. Payoffs are the owner's. Run: `python3 scripts/decision_calc.py ev file.json [--sweep best]`.
+Scenarios are shared states of the world (see `options.md` s3), not each option's own best/base/worst. `p` fields are optional, all-or-none; they must be the OWNER's estimates (label ASSUMPTION). Without them the tool prints only dominance, maximin, maximax and minimax regret and states that EV/EVPI were not computed. Payoffs are the owner's. Run: `python3 scripts/decision_calc.py ev file.json [--sweep best]`.
 
 ## 4. Register file for `decision_calc.py register`
 ```json
 {"options": [{"id": "O-1", "status_quo": true}, {"id": "O-2"}],
  "recommended_option": "O-2",
  "evidence": [
-  {"id": "E-1", "label": "FACT", "text": "...", "source": "owner's March report", "reliability": "medium", "date": "2026-03-01", "supports": ["O-2"], "against": ["O-1"]},
+  {"id": "E-1", "label": "FACT", "text": "...", "source": "owner's March report", "source_type": "owner", "reliability": "medium", "date": "2026-03-01", "supports": ["O-2"], "against": ["O-1"]},
   {"id": "E-2", "label": "INFERENCE", "text": "...", "basis": ["E-1"], "supports": ["O-2"]},
   {"id": "E-3", "label": "UNKNOWN", "text": "customer willingness to pay at the new price", "against": []}],
  "actions": [{"id": "S-1", "owner": "owner", "deadline": "2026-12-20", "depends_on": []}],
  "review_triggers": [{"kind": "stop", "condition": "fewer than N of M pilot users return in week 3"}]}
 ```
-Run: `python3 scripts/decision_calc.py register file.json --today YYYY-MM-DD --max-age-days N`. Quote its generated counts; fix every `E_*`; explain or fix each `W_*`.
+Run: `python3 scripts/decision_calc.py register file.json --today YYYY-MM-DD --max-age-days N` (always both flags). `source_type: "owner"` marks owner-stated facts. Trigger kinds: continue/change/stop/review/go/no-go/escalate/deadline. Paste its generated counts verbatim; fix every `E_*`; explain or fix each `W_*`. Findings you add yourself are "manual observations", not tool output.
+
+## 5. Decision memo (short form)
+Header (decision, owner, date, status); Decision in one sentence; Evidence summary (labels, counts from `register`); Options considered (incl. do-nothing); Recommendation (RECOMMENDATION) with strongest case against; Conditions/triggers to revisit; Open items. One page; the owner decides.

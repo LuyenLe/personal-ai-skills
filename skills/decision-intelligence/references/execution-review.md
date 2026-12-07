@@ -20,3 +20,6 @@ Pre-commitment guards against sunk-cost escalation; the owner may still override
 
 ## 5. After the decision
 Support the owner's authority: record the final decision they made (it may differ from the recommendation; record both), the reason for any deviation, and update the plan. Do not re-litigate a decision without new evidence or a fired trigger.
+
+## Dates and thresholds
+Derive every date from a stated anchor (pilot start date, deadline); if the anchor is UNKNOWN, give offsets ("start + 6 weeks") rather than calendar dates. When you use calendar dates, recompute them from the anchor once in the final text and keep one wording for each (end of week 6 = one date everywhere). Thresholds for indicators and stop rules come from the owner; otherwise write "owner to set" and the question, never a suggested percentage.
