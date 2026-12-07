@@ -3,7 +3,7 @@
 Last updated: 2026-12-07 14:12 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-RUN IN PROGRESS: run 4 started 2026-12-07 14:09 ICT (skill 02 finalisation). Active branch: skill/02-ba-qa-engineer (head 4ee05b6, NEEDS_IMPROVEMENT). Stale-lock rule: a lock older than 50 min is treated as dead.
+RUN IN PROGRESS: run 5 started 2026-12-07 15:10 ICT (skill 02: matrix evidence, N-09/N-10/N-18, gate, PR). Run 4 lock (14:09) was stale (>50 min, no checkpoint). Active branch: skill/02-ba-qa-engineer (head 4ee05b6). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
