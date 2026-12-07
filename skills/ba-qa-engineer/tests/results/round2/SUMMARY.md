@@ -15,3 +15,11 @@
 | B22 | PASS | |
 | B23 | PASS | rubric figure 20 corrected to 15 (recorded in behavioral-tests.md) |
 10/13 PASS, 3 FAIL. Corrective changes: SKILL.md quality check (recount quoted counts, unmapped labels from tool lists, data-quality-first wording), defects-metrics.md format exception for dirty data, test-design.md (invalid-event count formula, edits in non-draft states). The three FAILs must be re-run with the patched skill (round 3).
+
+## Re-runs with the patched skill (results/round3 = after doc patch only, ungraded; results/round4 = final skill incl. script fixes, graded in round4/grades-round3.md)
+| ID | Result | Residual defect |
+|---|---|---|
+| B03 | FAIL (G6, minor) | all M/N pass; question table 'Affects' cells disagree with criteria's own Depends-on (Q-03/AC-04, AC-10; Q-04/AC-01; Q-07/AC-02) |
+| B09 | PASS | counts 35/11/15 recounted by script |
+| B19 | FAIL (G6, minor) | all M/N pass, data-quality now before verdict; claims D3 'Showstopper' unmapped (tool maps it to Critical); 'ranked by unblock' order wrong |
+Residual class across 3 rounds: slips in hand-written cross-references/counts in prose (G6). A generate-from-Depends-on rule was added to SKILL.md after this grading and is NOT re-tested; the skill therefore keeps a documented limitation, not a claimed fix.
