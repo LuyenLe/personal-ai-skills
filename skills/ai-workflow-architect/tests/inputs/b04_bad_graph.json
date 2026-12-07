@@ -1,0 +1,232 @@
+{
+ "tasks": [
+  {
+   "id": "p1",
+   "role": "researcher",
+   "inputs": [
+    "ext:brief"
+   ],
+   "outputs": [
+    "r1"
+   ],
+   "retries": 1,
+   "timeout_min": 10,
+   "idempotent": true,
+   "agent": "A",
+   "deliverable": false
+  },
+  {
+   "id": "c1",
+   "role": "implementer",
+   "inputs": [
+    "c3.out"
+   ],
+   "outputs": [
+    "c1.out"
+   ],
+   "retries": 0,
+   "timeout_min": 10,
+   "idempotent": true,
+   "agent": "A",
+   "depends_on": [
+    "c3"
+   ],
+   "writes": [
+    "mod/c1/"
+   ]
+  },
+  {
+   "id": "c2",
+   "role": "implementer",
+   "inputs": [
+    "c1.out"
+   ],
+   "outputs": [
+    "c2.out"
+   ],
+   "retries": 0,
+   "timeout_min": 10,
+   "idempotent": true,
+   "agent": "B",
+   "depends_on": [
+    "c1"
+   ],
+   "writes": [
+    "mod/c2/"
+   ]
+  },
+  {
+   "id": "c3",
+   "role": "implementer",
+   "inputs": [
+    "c2.out"
+   ],
+   "outputs": [
+    "c3.out"
+   ],
+   "retries": 0,
+   "timeout_min": 10,
+   "idempotent": true,
+   "agent": "C",
+   "depends_on": [
+    "c2"
+   ],
+   "writes": [
+    "mod/c3/"
+   ]
+  },
+  {
+   "id": "w1",
+   "role": "implementer",
+   "inputs": [
+    "r1"
+   ],
+   "outputs": [
+    "w1.out"
+   ],
+   "retries": 0,
+   "timeout_min": 10,
+   "idempotent": true,
+   "agent": "A",
+   "depends_on": [
+    "p1"
+   ],
+   "writes": [
+    "src/"
+   ]
+  },
+  {
+   "id": "w2",
+   "role": "implementer",
+   "inputs": [
+    "r1"
+   ],
+   "outputs": [
+    "w2.out"
+   ],
+   "retries": 0,
+   "timeout_min": 10,
+   "idempotent": true,
+   "agent": "B",
+   "depends_on": [
+    "p1"
+   ],
+   "writes": [
+    "src/core.py"
+   ]
+  },
+  {
+   "id": "g1",
+   "role": "implementer",
+   "inputs": [
+    "ext:brief"
+   ],
+   "outputs": [
+    "g1.out"
+   ],
+   "retries": 0,
+   "timeout_min": 10,
+   "idempotent": true,
+   "agent": "A",
+   "depends_on": [
+    "ghost"
+   ]
+  },
+  {
+   "id": "impl_s",
+   "role": "implementer",
+   "inputs": [
+    "ext:brief"
+   ],
+   "outputs": [
+    "impl_s.out"
+   ],
+   "retries": 0,
+   "timeout_min": 10,
+   "idempotent": true,
+   "agent": "X",
+   "writes": [
+    "docs/"
+   ]
+  },
+  {
+   "id": "rev_s",
+   "role": "reviewer",
+   "inputs": [
+    "impl_s.out"
+   ],
+   "outputs": [
+    "rev_s.out"
+   ],
+   "retries": 0,
+   "timeout_min": 10,
+   "idempotent": true,
+   "agent": "X",
+   "depends_on": [
+    "impl_s"
+   ],
+   "verifies": [
+    "impl_s"
+   ],
+   "deliverable": true
+  },
+  {
+   "id": "l1",
+   "role": "implementer",
+   "inputs": [
+    "ext:brief"
+   ],
+   "outputs": [
+    "l1.out"
+   ],
+   "retries": 0,
+   "timeout_min": 10,
+   "idempotent": true,
+   "agent": "A",
+   "locks": [
+    "db",
+    "repo"
+   ]
+  },
+  {
+   "id": "l2",
+   "role": "implementer",
+   "inputs": [
+    "ext:brief"
+   ],
+   "outputs": [
+    "l2.out"
+   ],
+   "retries": 0,
+   "timeout_min": 10,
+   "idempotent": true,
+   "agent": "B",
+   "locks": [
+    "repo",
+    "db"
+   ]
+  },
+  {
+   "id": "deploy",
+   "role": "implementer",
+   "inputs": [
+    "impl_s.out"
+   ],
+   "outputs": [
+    "deploy.out"
+   ],
+   "retries": 2,
+   "timeout_min": 10,
+   "idempotent": false,
+   "agent": "D",
+   "depends_on": [
+    "rev_s"
+   ],
+   "writes": [
+    "prod/"
+   ],
+   "irreversible": true,
+   "deliverable": true
+  }
+ ]
+}

@@ -1,0 +1,120 @@
+{
+ "currency": "FICTIONAL-USD",
+ "prices": {
+  "model-large": {
+   "input_per_mtok": 10.0,
+   "output_per_mtok": 50.0
+  },
+  "model-small": {
+   "input_per_mtok": 1.0,
+   "output_per_mtok": 5.0
+  }
+ },
+ "tasks": [
+  {
+   "id": "r1",
+   "role": "researcher",
+   "model": "model-large",
+   "est_input_tokens": 200000,
+   "est_output_tokens": 20000,
+   "retries": 1,
+   "timeout_min": 20,
+   "idempotent": true,
+   "inputs": [
+    "ext:brief"
+   ],
+   "outputs": [
+    "market_findings.md"
+   ],
+   "agent": "r1"
+  },
+  {
+   "id": "r2",
+   "role": "researcher",
+   "model": "model-large",
+   "est_input_tokens": 200000,
+   "est_output_tokens": 20000,
+   "retries": 1,
+   "timeout_min": 20,
+   "idempotent": true,
+   "inputs": [
+    "ext:brief"
+   ],
+   "outputs": [
+    "market_findings.md"
+   ],
+   "agent": "r2"
+  },
+  {
+   "id": "i1",
+   "role": "implementer",
+   "model": "model-small",
+   "est_input_tokens": 100000,
+   "est_output_tokens": 40000,
+   "retries": 2,
+   "timeout_min": 20,
+   "idempotent": true,
+   "inputs": [
+    "market_findings.md"
+   ],
+   "outputs": [
+    "i1.out"
+   ],
+   "agent": "i1",
+   "depends_on": [
+    "r1",
+    "r2"
+   ],
+   "writes": [
+    "out/"
+   ]
+  },
+  {
+   "id": "rv",
+   "role": "reviewer",
+   "model": "model-large",
+   "est_input_tokens": 60000,
+   "est_output_tokens": 5000,
+   "retries": 0,
+   "timeout_min": 20,
+   "idempotent": true,
+   "inputs": [
+    "i1.out"
+   ],
+   "outputs": [
+    "rv.out"
+   ],
+   "agent": "rv",
+   "depends_on": [
+    "i1"
+   ],
+   "verifies": [
+    "i1"
+   ]
+  },
+  {
+   "id": "v1",
+   "role": "verifier",
+   "model": "model-x",
+   "est_input_tokens": 30000,
+   "est_output_tokens": 3000,
+   "retries": 0,
+   "timeout_min": 20,
+   "idempotent": true,
+   "inputs": [
+    "i1.out"
+   ],
+   "outputs": [
+    "v1.out"
+   ],
+   "agent": "v1",
+   "depends_on": [
+    "i1"
+   ],
+   "verifies": [
+    "i1"
+   ],
+   "deliverable": true
+  }
+ ]
+}

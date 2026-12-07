@@ -1,0 +1,287 @@
+"""Unit tests for scripts/workflow_check.py. Run: python3 tests/test_workflow_check.py"""
+import json, os, subprocess, sys, tempfile, unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPT = os.path.join(HERE, "..", "scripts", "workflow_check.py")
+sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
+import workflow_check as wc  # noqa: E402
+
+
+def T(id, role="implementer", **kw):
+    d = {"id": id, "role": role, "inputs": ["ext:x"], "outputs": [f"o_{id}"], "retries": 0, "timeout_min": 10}
+    d.update(kw)
+    return d
+
+
+def codes(tasks, **extra):
+    data = {"tasks": tasks}
+    data.update(extra)
+    return sorted({f["code"] for f in wc.check(wc.Graph(data))})
+
+
+def good():
+    return [
+        T("res", "researcher", agent="a1", deliverable=False, writes=[]),
+        T("impl", agent="a2", depends_on=["res"], inputs=["o_res"], writes=["src/a.py"]),
+        T("rev", "reviewer", agent="a3", depends_on=["impl"], inputs=["o_impl"], verifies=["impl"], deliverable=True),
+    ]
+
+
+class Check(unittest.TestCase):
+    def test_clean_graph_no_errors(self):
+        c = codes(good())
+        self.assertFalse([x for x in c if x.startswith("E_")], c)
+
+    def test_cycle_detected_with_path(self):
+        t = [T("a", depends_on=["c"]), T("b", depends_on=["a"]), T("c", depends_on=["b"])]
+        fs = wc.check(wc.Graph({"tasks": t}))
+        cyc = [f for f in fs if f["code"] == "E_CYCLE"]
+        self.assertEqual(len(cyc), 1)
+        self.assertEqual(set(cyc[0]["tasks"]), {"a", "b", "c"})
+        self.assertIn("->", cyc[0]["message"])
+
+    def test_two_separate_cycles(self):
+        t = [T("a", depends_on=["b"]), T("b", depends_on=["a"]), T("c", depends_on=["d"]), T("d", depends_on=["c"])]
+        n = len([f for f in wc.check(wc.Graph({"tasks": t})) if f["code"] == "E_CYCLE"])
+        self.assertEqual(n, 2)
+
+    def test_self_dep_and_missing_dep_and_dup(self):
+        t = [T("a", depends_on=["a", "zzz"]), T("a")]
+        c = codes(t)
+        for e in ("E_SELF_DEP", "E_MISSING_DEP", "E_DUP_ID"):
+            self.assertIn(e, c)
+
+    def test_write_conflict_between_parallel_tasks(self):
+        t = [T("a", writes=["src/"]), T("b", writes=["src/x.py"])]
+        self.assertIn("E_WRITE_CONFLICT", codes(t))
+
+    def test_no_conflict_when_ordered(self):
+        t = [T("a", writes=["src/x.py"]), T("b", depends_on=["a"], inputs=["o_a"], writes=["src/x.py"])]
+        self.assertNotIn("E_WRITE_CONFLICT", codes(t))
+
+    def test_no_conflict_disjoint_paths_and_prefix_boundary(self):
+        t = [T("a", writes=["src/ab"]), T("b", writes=["src/abc.py"])]
+        self.assertNotIn("E_WRITE_CONFLICT", codes(t))
+
+    def test_wildcard_root_overlaps_all(self):
+        t = [T("a", writes=["*"]), T("b", writes=["docs/x.md"])]
+        self.assertIn("E_WRITE_CONFLICT", codes(t))
+
+    def test_read_write_race_warns(self):
+        t = [T("a", writes=["data/"]), T("b", reads=["data/in.csv"])]
+        self.assertIn("W_READ_WRITE_RACE", codes(t))
+
+    def test_self_approval_same_agent(self):
+        t = good()
+        t[2]["agent"] = "a2"
+        self.assertIn("E_SELF_APPROVAL", codes(t))
+
+    def test_verifier_must_be_downstream(self):
+        t = good()
+        t[2]["depends_on"] = []
+        t[2]["inputs"] = ["ext:y"]
+        self.assertIn("E_VERIFY_NOT_DOWNSTREAM", codes(t))
+
+    def test_unknown_agent_cannot_prove_independence(self):
+        t = good()
+        del t[2]["agent"]
+        c = codes(t)
+        self.assertIn("W_AGENT_UNKNOWN", c)
+        self.assertNotIn("E_SELF_APPROVAL", c)
+
+    def test_unverified_state_change_warns_and_irreversible_errors(self):
+        t = [T("impl", writes=["a"])]
+        self.assertIn("W_UNVERIFIED", codes(t))
+        t = [T("impl", writes=["a"], irreversible=True)]
+        c = codes(t)
+        self.assertIn("E_UNVERIFIED", c)
+        self.assertIn("E_NO_APPROVAL_GATE", c)
+
+    def test_irreversible_with_human_gate_ok(self):
+        t = [T("impl", agent="a", writes=["a"]),
+             T("rev", "reviewer", agent="b", depends_on=["impl"], verifies=["impl"], inputs=["o_impl"]),
+             {"id": "gate", "role": "human", "depends_on": ["rev"]},
+             T("deploy", agent="c", depends_on=["gate"], irreversible=True, writes=["prod"], inputs=["ext:z"])]
+        t.append(T("rev2", "verifier", agent="d", depends_on=["deploy"], verifies=["deploy"], inputs=["o_deploy"]))
+        c = codes(t)
+        self.assertNotIn("E_NO_APPROVAL_GATE", c)
+        self.assertNotIn("E_UNVERIFIED", c)
+
+    def test_input_not_produced_and_unordered(self):
+        t = [T("a", inputs=["missing_art"])]
+        self.assertIn("E_INPUT_NOT_PRODUCED", codes(t))
+        t = [T("a"), T("b", inputs=["o_a"])]
+        self.assertIn("E_INPUT_UNORDERED", codes(t))
+
+    def test_external_inputs_allowed(self):
+        t = [T("a", inputs=["ext:brief"])]
+        self.assertNotIn("E_INPUT_NOT_PRODUCED", codes(t))
+
+    def test_retry_nonidempotent_error_and_unknown_warn(self):
+        self.assertIn("E_RETRY_NONIDEMPOTENT", codes([T("a", retries=2, idempotent=False)]))
+        c = codes([T("a", retries=2)])
+        self.assertIn("W_IDEMPOTENCY_UNKNOWN", c)
+        self.assertNotIn("E_RETRY_NONIDEMPOTENT", c)
+        self.assertIn("W_RETRY_HIGH", codes([T("a", retries=9, idempotent=True)]))
+
+    def test_missing_timeout_and_retries_warn(self):
+        t = [{"id": "a", "role": "implementer", "inputs": ["ext:x"], "outputs": ["o"]}]
+        c = codes(t)
+        self.assertIn("W_NO_TIMEOUT", c)
+        self.assertIn("W_RETRIES_UNSET", c)
+
+    def test_lock_order_deadlock(self):
+        t = [T("a", locks=["db", "repo"]), T("b", locks=["repo", "db"])]
+        self.assertIn("E_LOCK_ORDER", codes(t))
+
+    def test_consistent_lock_order_ok_and_ordered_tasks_ok(self):
+        t = [T("a", locks=["db", "repo"]), T("b", locks=["db", "repo"])]
+        self.assertNotIn("E_LOCK_ORDER", codes(t))
+        t = [T("a", locks=["db", "repo"]), T("b", depends_on=["a"], inputs=["o_a"], locks=["repo", "db"])]
+        self.assertNotIn("E_LOCK_ORDER", codes(t))
+
+    def test_bad_role(self):
+        self.assertIn("E_BAD_ROLE", codes([T("a", role="wizard")]))
+
+    def test_duplicate_output_warns(self):
+        t = [T("a", outputs=["same"]), T("b", outputs=["same"])]
+        self.assertIn("W_DUP_OUTPUT", codes(t))
+
+    def test_parallel_limit(self):
+        t = [T(f"t{i}") for i in range(5)]
+        self.assertIn("W_PARALLEL_LIMIT", codes(t, max_parallel=3))
+
+
+class Plan(unittest.TestCase):
+    def test_waves_and_critical_path_minutes(self):
+        t = [T("a", est_minutes=5), T("b", est_minutes=30), T("c", depends_on=["a", "b"], est_minutes=5)]
+        p = wc.plan(wc.Graph({"tasks": t}))
+        self.assertEqual(p["waves"], [["a", "b"], ["c"]])
+        self.assertEqual(p["critical_path"], ["b", "c"])
+        self.assertEqual(p["critical_path_length"], 35)
+        self.assertEqual(p["length_unit"], "minutes")
+
+    def test_unknown_durations_not_invented(self):
+        t = [T("a", est_minutes=5), T("b", depends_on=["a"])]
+        p = wc.plan(wc.Graph({"tasks": t}))
+        self.assertEqual(p["critical_path_length"], 2)
+        self.assertIn("UNKNOWN", p["length_unit"])
+
+    def test_cycle_gives_no_plan(self):
+        t = [T("a", depends_on=["b"]), T("b", depends_on=["a"])]
+        self.assertIn("error", wc.plan(wc.Graph({"tasks": t})))
+
+
+class Resume(unittest.TestCase):
+    NOW = "2026-12-07T12:00:00+07:00"
+
+    def run_resume(self, tasks):
+        return wc.resume(wc.Graph({"tasks": tasks}), self.NOW)
+
+    def test_ready_and_waiting(self):
+        r = self.run_resume([T("a", status="done"), T("b", depends_on=["a"], status="pending"),
+                             T("c", depends_on=["b"], status="pending")])
+        self.assertEqual(r["ready"], ["b"])
+        self.assertEqual(r["waiting"], ["c"])
+
+    def test_stale_running_detected(self):
+        r = self.run_resume([T("a", status="running", started_at="2026-12-07T10:00:00+07:00", timeout_min=30),
+                             T("b", status="running", started_at="2026-12-07T11:50:00+07:00", timeout_min=30)])
+        self.assertEqual(r["stale_running"], ["a"])
+
+    def test_running_without_timeout_is_unknown(self):
+        t = {"id": "a", "role": "implementer", "status": "running", "started_at": "2026-12-07T10:00:00+07:00"}
+        r = self.run_resume([t])
+        self.assertEqual(r["stale_running"], [])
+        self.assertTrue(r["unknown"])
+
+    def test_upstream_rerun_invalidates_downstream_done(self):
+        r = self.run_resume([T("a", status="done", finished_at="2026-12-07T11:00:00+07:00"),
+                             T("b", depends_on=["a"], status="done", finished_at="2026-12-07T10:00:00+07:00"),
+                             T("c", depends_on=["b"], status="done", finished_at="2026-12-07T10:30:00+07:00")])
+        self.assertEqual(r["redo"], ["b", "c"])
+        self.assertEqual(r["ready"], ["b"])
+
+    def test_done_with_not_done_dependency_is_inconsistent(self):
+        r = self.run_resume([T("a", status="failed", attempts=1, retries=0), T("b", depends_on=["a"], status="done")])
+        self.assertEqual(r["redo"], ["b"])
+        self.assertEqual(r["escalate"], ["a"])
+
+    def test_failed_retry_only_if_idempotent_and_attempts_left(self):
+        r = self.run_resume([T("a", status="failed", attempts=1, retries=2, idempotent=True),
+                             T("b", status="failed", attempts=1, retries=2, idempotent=False),
+                             T("c", status="failed", attempts=3, retries=2, idempotent=True),
+                             T("d", status="failed", attempts=1, retries=2)])
+        self.assertEqual(r["retry"], ["a"])
+        self.assertEqual(r["escalate"], ["b", "c", "d"])
+
+
+class Cost(unittest.TestCase):
+    def data(self):
+        return {"currency": "USD", "prices": {"m1": {"input_per_mtok": 2.0, "output_per_mtok": 10.0}},
+                "tasks": [T("a", model="m1", est_input_tokens=1_000_000, est_output_tokens=100_000, retries=1),
+                          T("b", model="m1", est_input_tokens=500_000, est_output_tokens=50_000, retries=0)]}
+
+    def test_cost_math_and_worst_case(self):
+        c = wc.cost(wc.Graph(self.data()))
+        self.assertAlmostEqual(c["expected_cost_known_tasks"], 3.0 + 1.5)   # (2+1) + (1+0.5)
+        self.assertAlmostEqual(c["worst_case_cost_known_tasks"], 3.0 * 2 + 1.5)
+        self.assertEqual(c["expected_tokens"], 1_650_000)
+        self.assertEqual(c["worst_case_tokens"], 1_100_000 * 2 + 550_000)
+        self.assertFalse(c["lower_bound"])
+
+    def test_missing_price_is_unknown_not_zero(self):
+        d = self.data()
+        d["tasks"][1]["model"] = "m_unpriced"
+        c = wc.cost(wc.Graph(d))
+        self.assertTrue(c["lower_bound"])
+        self.assertAlmostEqual(c["expected_cost_known_tasks"], 3.0)
+        self.assertTrue(any("m_unpriced" in u for u in c["unknown"]))
+        self.assertEqual(c["expected_tokens"], 1_650_000)
+
+    def test_missing_tokens_unknown(self):
+        d = self.data()
+        del d["tasks"][0]["est_output_tokens"]
+        c = wc.cost(wc.Graph(d))
+        self.assertTrue(any(u.startswith("a:") for u in c["unknown"]))
+
+    def test_budget_flags_use_worst_case(self):
+        c = wc.cost(wc.Graph(self.data()), budget_money=5.0, budget_tokens=2_000_000)
+        self.assertEqual(len(c["flags"]), 2)
+        c = wc.cost(wc.Graph(self.data()), budget_money=100.0)
+        self.assertEqual(c["flags"], [])
+
+    def test_human_tasks_excluded(self):
+        d = self.data()
+        d["tasks"].append({"id": "g", "role": "human"})
+        self.assertEqual(len(wc.cost(wc.Graph(d))["tasks"]), 2)
+
+
+class CLI(unittest.TestCase):
+    def run_cli(self, data, *args):
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
+            json.dump(data, fh)
+        try:
+            return subprocess.run([sys.executable, SCRIPT, args[0], fh.name, *args[1:]], capture_output=True, text=True)
+        finally:
+            os.unlink(fh.name)
+
+    def test_exit_codes(self):
+        self.assertEqual(self.run_cli({"tasks": good()}, "check").returncode, 0)
+        bad = [T("a", depends_on=["b"]), T("b", depends_on=["a"])]
+        r = self.run_cli({"tasks": bad}, "check")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("E_CYCLE", r.stdout)
+        self.assertEqual(self.run_cli({"nope": 1}, "check").returncode, 2)
+
+    def test_json_output_parses(self):
+        r = self.run_cli({"tasks": good()}, "check", "--json")
+        self.assertIn("findings", json.loads(r.stdout))
+
+    def test_resume_bad_timestamp(self):
+        r = self.run_cli({"tasks": good()}, "resume", "--now", "not-a-time")
+        self.assertEqual(r.returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)
