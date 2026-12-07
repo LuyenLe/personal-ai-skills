@@ -3,7 +3,7 @@
 Last updated: 2026-12-08 04:10 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-Run 14 ACTIVE since 2026-12-08 04:10 ICT (skill 04 re-tests; run 13 lock from 01:08 was stale, no run-13 commits after the lock). Stale-lock rule: a lock older than 50 min is treated as dead.
+Run 15 ACTIVE since 2026-12-08 06:25 ICT (skill 04: grade round-4 outputs; run 14 lock from 04:10 was stale, last run-14 commit 04:11). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
