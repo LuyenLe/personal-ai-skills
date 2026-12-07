@@ -71,6 +71,7 @@ def defect_block(path, size, unit, custom):
     recs, rej = rc.load_csv(path, "defect_id", ("id",))
     ids = rc.dups(recs)
     sev_open, status_ct, unmapped, unknown_status, unknown_found = {}, {}, [], [], []
+    label_map = {}  # raw severity label -> {"mapped_to", "how", "defects"}
     valid = escaped = prerel = reopened = ever_fixed = 0
     open_list, open_by_req = [], {}
     for r in recs:
@@ -80,6 +81,10 @@ def defect_block(path, size, unit, custom):
             continue
         valid += 1
         sv = sev_of(r.get("severity"), custom)
+        raw_lab = (r.get("severity") or "").strip()
+        how = "custom --severity-map" if (raw_lab in custom or norm(raw_lab) in custom) else ("exact built-in label" if norm(raw_lab) in SEV else ("token rule (label contains a known word)" if sv else "unmapped"))
+        ent = label_map.setdefault(raw_lab or "(blank)", {"mapped_to": sv or "UNMAPPED", "how": how, "defects": []})
+        ent["defects"].append(r["_id"])
         if sv is None:
             unmapped.append({"defect_id": r["_id"], "severity": r.get("severity")})
             sv = "UNMAPPED"
@@ -122,7 +127,8 @@ def defect_block(path, size, unit, custom):
         "input": {"rows": len(recs), "rejected_rows": rej, "duplicate_defect_ids": ids, "status_counts": status_ct},
         "valid_defects_excluding_rejected_duplicate": valid,
         "not_closed_by_severity": sev_open, "not_closed_list": open_list,
-        "unmapped_severity": unmapped, "unknown_status_treated_as_not_closed": unknown_status,
+        "unmapped_severity": unmapped, "severity_label_mapping": label_map,
+        "unknown_status_treated_as_not_closed": unknown_status,
         "defect_density": dens, "leakage": leak,
         "reopen": {"reopened": reopened, "ever_fixed_or_closed": ever_fixed, "rate_pct": pct(reopened, ever_fixed),
                    "basis": "reopened / defects that reached fixed/resolved/closed at least once"},
@@ -240,6 +246,10 @@ def main():
                 blockers[k] = "defects file has no rows"
         if d["input"]["duplicate_defect_ids"]:
             flags.append(f"duplicate defect ids {[x['id'] for x in d['input']['duplicate_defect_ids']]}: both rows are counted; confirm which is current")
+        lm = d.get("severity_label_mapping", {})
+        mixed = [k for k, v in lm.items() if k.strip().lower() not in ("critical", "high", "medium", "low")]
+        if len(lm) > 1 and mixed:
+            flags.append("severity labels are not uniform; the tool mapped " + "; ".join(f"{k!r} -> {lm[k]['mapped_to']} ({lm[k]['how']})" for k in mixed) + ". Report this mapping as a data-quality finding and have the owner confirm it (or supply --severity-map)")
         if d["unmapped_severity"]:
             flags.append(f"{len(d['unmapped_severity'])} defect(s) with unmapped severity {sorted({u['severity'] for u in d['unmapped_severity']})}: Critical/High counts are NOT reliable; supply --severity-map")
             for k in ("open_critical", "open_high"):

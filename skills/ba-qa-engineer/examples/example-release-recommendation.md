@@ -1,6 +1,6 @@
 # Example: release recommendation from computed evidence (synthetic fixtures)
 
-Command: `python3 scripts/release_metrics.py summary --results tests/inputs/results.csv --defects tests/inputs/defects.csv --reqs tests/inputs/reqs.csv --tests tests/inputs/tests.csv --size 12 --size-unit KLOC`
+Command: `python3 scripts/release_metrics.py summary --results examples/inputs/results.csv --defects examples/inputs/defects.csv --reqs examples/inputs/reqs.csv --tests examples/inputs/tests.csv --size 12 --size-unit KLOC`
 
 Computed: 20 tests: 17 PASS, 0 FAIL, 2 BLOCKED, 1 NOT_RUN; executed 17/20 = 85.0%; pass rate of executed = 100.0%. Requirements verified (all linked tests PASS and no open Critical/High defect linked): 7/12 = 58.3%. Unverified high-priority: R02, R05, R06, R10. Risk exposure (impact x likelihood, ordinal): 49 of 106 unverified (46.2%). Not closed: 1 Critical (open), 2 High (one fixed awaiting retest, one deferred), 1 Medium. Leakage 25.0% (2 of 8 with a recognised origin; assumes the two production defects belong to this release, UNKNOWN), reopen 33.3% (2 of 6, small sample), density 0.667 per KLOC (no baseline: not comparable).
 

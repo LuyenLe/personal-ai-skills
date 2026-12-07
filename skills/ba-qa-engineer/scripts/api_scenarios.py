@@ -105,6 +105,47 @@ class Gen:
         self.gaps.append({"operation": op, "gap": text})
 
 
+def num_valid_range(t, lo, lex, hi, hex_):
+    """-> (lo_valid, hi_valid) the closed range of valid values (None = open). Integers: exclusive bounds step by 1."""
+    import math
+    if t == "integer":
+        lov = None if lo is None else (math.floor(lo) + 1 if lex else math.ceil(lo))
+        hiv = None if hi is None else (math.ceil(hi) - 1 if hex_ else math.floor(hi))
+        return lov, hiv
+    return lo, hi
+
+
+def num_empty(t, lo, lex, hi, hex_):
+    """True when the schema admits no value (minimum > maximum, or empty exclusive/integer interval)."""
+    if lo is None or hi is None:
+        return False
+    lov, hiv = num_valid_range(t, lo, lex, hi, hex_)
+    if t == "integer":
+        return lov > hiv
+    return lo > hi or (lo == hi and (lex or hex_))
+
+
+def num_sample(t, lo, lex, hi, hex_):
+    """A value that satisfies the schema bounds; if the interval is empty returns the lower bound (a gap is emitted elsewhere)."""
+    lov, hiv = num_valid_range(t, lo, lex, hi, hex_)
+    if t == "integer":
+        v = 1
+        if lov is not None and v < lov:
+            v = lov
+        if hiv is not None and v > hiv:
+            v = hiv
+        return int(v)
+    if lo is not None and hi is not None:
+        if lo < hi:
+            return float(1 if lo < 1 < hi else (lo + hi) / 2.0)
+        return float(lo)
+    if lo is not None:
+        return float(lo + 1 if lex else max(1, lo))
+    if hi is not None:
+        return float(hi - 1 if hex_ else min(1, hi))
+    return 1.0
+
+
 def sample(spec, schema, depth=0):
     s = deref(spec, schema)
     t, _ = tnorm(s)
@@ -117,13 +158,7 @@ def sample(spec, schema, depth=0):
     if t == "array":
         return [sample(spec, s.get("items", {}), depth + 1)] if depth < 5 else []
     if t in ("integer", "number"):
-        lo, lex, hi, hex_ = bounds(s)
-        v = 1 if lo is None else (lo + 1 if lex else max(lo, 1) if lo <= 1 else lo)
-        if lo is not None and lo > 1:
-            v = lo + 1 if lex else lo
-        if hi is not None and v > (hi - 1 if hex_ else hi):
-            v = (hi - 1 if hex_ else hi)
-        return int(v) if t == "integer" else float(v)
+        return num_sample(t, *bounds(s))
     if t == "boolean":
         return True
     fmt = s.get("format")
@@ -144,6 +179,8 @@ def field_cases(g, op, src, name, sch, required, body_base, where):
     t, nullable = tnorm(s)
     fmt = s.get("format")
     ok_code, tag = validation_code(g.codes)
+    if s.get("_variants"):
+        g.gap(op, f"'{name}' has oneOf/anyOf with {s['_variants']} variants: only variant 1 analysed; write scenarios for the other {s['_variants'] - 1} by hand")
     mk = lambda v: {where: {**body_base, name: v}} if where == "body" else {where: {name: v}}
     if required:
         miss = {k: v for k, v in body_base.items() if k != name}
@@ -154,6 +191,8 @@ def field_cases(g, op, src, name, sch, required, body_base, where):
             g.add(op, "validation-type", f"'{name}' sent with wrong type (schema type {t})", mk(wrong), ok_code, src, tag)
         if not nullable and where == "body":
             g.add(op, "validation-null", f"'{name}' = null where schema is not nullable", mk(None), ok_code, src, tag)
+        if nullable and where == "body":
+            g.add(op, "equivalence", f"'{name}' = null (schema declares it nullable)", mk(None), "accepted (2xx per spec); check how null differs from omitted", src)
     if t == "string":
         mn, mx = s.get("minLength"), s.get("maxLength")
         if mn is not None:
@@ -170,6 +209,9 @@ def field_cases(g, op, src, name, sch, required, body_base, where):
         g.add(op, "validation-empty", f"'{name}' empty string", mk(""), "rejected if minLength>=1 or required semantic; else CONFIRM", src, "CONFIRM")
     if t in ("integer", "number"):
         lo, lex, hi, hex_ = bounds(s)
+        if num_empty(t, lo, lex, hi, hex_):
+            g.gap(op, f"'{name}': contradictory schema (minimum/maximum admit no value): ask the owner; no boundary scenarios generated")
+            return
         step = 1 if t == "integer" else None
         for v, ex, lab, sign in ((lo, lex, "min", -1), (hi, hex_, "max", 1)):
             if v is None:
@@ -218,6 +260,8 @@ def run_op(g, spec, path, item, m, gsec):
             if "json" in ct and c.get("schema"):
                 body_schema = deref(spec, c["schema"])
     # happy path
+    if body_schema and body_schema.get("_variants"):
+        g.gap(op, f"request body has oneOf/anyOf with {body_schema['_variants']} variants: only variant 1 analysed; write scenarios for the other {body_schema['_variants'] - 1} by hand")
     base = sample(spec, body_schema) if body_schema else None
     hp_in = {k: v for k, v in {"body": base, "params": {p["name"]: sample(spec, p.get("schema", {})) for p in params if p.get("required")} or None}.items() if v is not None}
     succ = sorted(c for c in resp if c.startswith("2"))
@@ -329,6 +373,10 @@ def run(spec, path_filter=None):
                 g.gap(f"{m.upper()} {path}", f"could not analyse this operation ({type(e).__name__}: {e}); write its scenarios by hand")
         defined = [mm.upper() for mm in METHODS if mm in item]
         g.add(f"* {path}", "method", f"Unsupported method on this path (not one of {defined}): rejected with 405 and an Allow header listing the supported methods", "any undocumented method", "405 + Allow (CONFIRM: not stated in the spec)", f"paths.{path}", "CONFIRM")
+    if not g.items:
+        g.gap("*", "0 scenarios generated: 'paths' is empty or the path filter matched nothing; check the input before trusting an empty result")
+    if spec.get("webhooks"):
+        g.gap("webhooks", "OpenAPI 'webhooks' are not analysed; write callback/webhook scenarios (signature, retries, idempotency) by hand")
     cats = {}
     for i in g.items:
         cats[i["category"]] = cats.get(i["category"], 0) + 1
@@ -356,7 +404,7 @@ def main():
         spec = load(a.spec)
     except OSError as e:
         print(json.dumps({"error": str(e)})); sys.exit(2)
-    if not isinstance(spec, dict) or "paths" not in spec:
+    if not isinstance(spec, dict) or ("paths" not in spec and not (isinstance(spec, dict) and spec.get("webhooks"))):
         print(json.dumps({"error": "not an OpenAPI document (no 'paths')"})); sys.exit(2)
     if "swagger" in spec:
         print(json.dumps({"error": "Swagger/OpenAPI 2.0 is not supported (request bodies use 'in: body'); convert to OpenAPI 3.x"})); sys.exit(2)

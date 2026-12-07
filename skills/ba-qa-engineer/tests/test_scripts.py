@@ -597,5 +597,57 @@ class Round3(unittest.TestCase):
         self.assertTrue(any("rate limit not documented" in g["gap"] for g in o["gaps"])); self.assertTrue(any("401" in g["gap"] for g in o["gaps"]))
 
 
+class Round4(unittest.TestCase):
+    """Regression tests for review round-2 findings N-09 and N-10 (api_scenarios under-generation / invalid samples)."""
+
+    def spec(self, **kw):
+        base = {"openapi": "3.1.0", "info": {"title": "t", "version": "1"}}
+        base.update(kw)
+        return tmp("s.json", json.dumps(base))
+
+    def test_n09_numeric_sample_respects_exclusive_bounds(self):
+        op = {"get": {"parameters": [{"name": "d", "in": "query", "required": True, "schema": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1}},
+                                     {"name": "n", "in": "query", "required": True, "schema": {"type": "integer", "exclusiveMinimum": 4, "exclusiveMaximum": 7}}],
+                      "responses": {"200": {"description": "ok"}}}}
+        o = run("api_scenarios.py", self.spec(paths={"/a": op}))
+        happy = o["scenarios"][0]["input"]["params"]
+        self.assertTrue(0 < happy["d"] < 1, happy); self.assertIn(happy["n"], (5, 6), happy)
+
+    def test_n09_contradictory_bounds_give_gap_not_boundary_cases(self):
+        sch = {"type": "object", "required": ["b"], "properties": {"b": {"type": "integer", "minimum": 10, "maximum": 5}}}
+        op = {"post": {"requestBody": {"content": {"application/json": {"schema": sch}}}, "responses": {"200": {"description": "ok"}}}}
+        o = run("api_scenarios.py", self.spec(paths={"/a": op}))
+        self.assertTrue(any("contradictory schema" in g["gap"] for g in o["gaps"]))
+        self.assertFalse(any(s["category"] == "boundary" and "'b'" in s["scenario"] for s in o["scenarios"]))
+
+    def test_n10_oneof_variants_and_nullable_reported(self):
+        sch = {"oneOf": [{"type": "object", "required": ["a"], "properties": {"a": {"type": ["string", "null"]}}}, {"type": "object", "properties": {"z": {"type": "string"}}}]}
+        op = {"post": {"requestBody": {"content": {"application/json": {"schema": sch}}}, "responses": {"200": {"description": "ok"}}}}
+        o = run("api_scenarios.py", self.spec(paths={"/u": op}))
+        self.assertTrue(any("2 variants" in g["gap"] and "only variant 1" in g["gap"] for g in o["gaps"]))
+        self.assertTrue(any("nullable" in s["scenario"] for s in o["scenarios"]))
+
+    def test_n10_empty_paths_filter_miss_and_webhooks_are_reported_not_silent(self):
+        o = run("api_scenarios.py", self.spec(paths={}))
+        self.assertEqual(0, o["summary"]["scenarios"]); self.assertTrue(any("0 scenarios generated" in g["gap"] for g in o["gaps"]))
+        op = {"get": {"responses": {"200": {"description": "ok"}}}}
+        o = run("api_scenarios.py", self.spec(paths={"/a": op}), "--path-filter", "/nomatch")
+        self.assertTrue(any("0 scenarios generated" in g["gap"] for g in o["gaps"]))
+        o = run("api_scenarios.py", self.spec(webhooks={"evt": {"post": {}}}))
+        self.assertTrue(any("webhooks" in g["operation"] for g in o["gaps"]))
+
+    def test_n25_nonuniform_severity_labels_are_disclosed_with_mapping(self):
+        d = tmp("d.csv", "defect_id,status,severity,found_in\nD1,Open,1 - Critical,UAT\nD2,Open,Showstopper,UAT\nD3,Open,P1,UAT\nD4,Open,Medium,UAT\n")
+        r = tmp("r.csv", "test_id,status\nT1,Passed\n")
+        o = run("release_metrics.py", "summary", "--results", r, "--defects", d)
+        lm = o["defects"]["severity_label_mapping"]
+        self.assertEqual("Critical", lm["1 - Critical"]["mapped_to"]); self.assertEqual("Critical", lm["Showstopper"]["mapped_to"])
+        self.assertEqual("UNMAPPED", lm["P1"]["mapped_to"]); self.assertEqual(["D4"], lm["Medium"]["defects"])
+        self.assertTrue(any("severity labels are not uniform" in f and "Showstopper" in f for f in o["flags"]))
+        d2 = tmp("d2.csv", "defect_id,status,severity,found_in\nD1,Open,Critical,UAT\nD2,Open,High,UAT\n")
+        o2 = run("release_metrics.py", "summary", "--results", r, "--defects", d2)
+        self.assertFalse(any("severity labels are not uniform" in f for f in o2["flags"]))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

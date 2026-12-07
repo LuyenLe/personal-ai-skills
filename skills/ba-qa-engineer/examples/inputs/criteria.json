@@ -1,0 +1,7 @@
+{
+ "max_open_critical": 0,
+ "min_executed_pct": 100,
+ "min_pass_rate_of_executed_pct": 95,
+ "max_leakage_pct": 10,
+ "all_high_priority_reqs_verified": true
+}
