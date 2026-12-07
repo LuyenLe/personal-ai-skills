@@ -1,6 +1,6 @@
 # Capability Coverage Matrix - quant-research-auditor
 
-Status as of 2026-12-07 08:35 ICT. DEVIATION: the spec asks for this matrix before implementation; it was written after the first implementation draft (recorded in PROGRESS.md). Status rules: TESTED only with real test evidence; IMPLEMENTED = present in SKILL.md/references/scripts but no test that specifically exercises it; PARTIAL = only part present.
+Status as of 2026-12-07 08:20 ICT. DEVIATION: the spec asks for this matrix before implementation; it was written after the first implementation draft (recorded in PROGRESS.md). Status rules: TESTED only with real test evidence; IMPLEMENTED = present in SKILL.md/references/scripts but no test that specifically exercises it; PARTIAL = only part present.
 Test legend: `U:<name>` = unit test in `tests/test_scripts.py` (52 tests, all PASS on 2026-12-07 after the last code change); `Bxx` = behavioral scenario (`behavioral-tests.md`; round-1 grades `results/grades.md`, round-2 grades `results/grades-round2.md`; B07/B08 only round 1). Behavioral grading by a separate grader agent.
 
 | ID | Required capability (spec) | Implementation | Test | Status | Evidence |
