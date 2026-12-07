@@ -1,0 +1,45 @@
+{
+ "options": [
+  {"id": "O-1", "name": "do nothing / keep current onboarding", "status_quo": true},
+  {"id": "O-2", "name": "6-week pilot of new onboarding flow with 30 customers (owner's decision)"}
+ ],
+ "recommended_option": "O-2",
+ "evidence": [
+  {"id": "E-1", "label": "FACT", "text": "Owner's final decision: run a 6-week pilot of the new onboarding flow with 30 customers.", "source": "owner message 2026-12-07", "source_type": "owner", "reliability": "medium", "date": "2026-12-07", "supports": ["O-2"], "against": ["O-1"]},
+  {"id": "E-2", "label": "FACT", "text": "Owner's stop rule: stop if the pilot has used more than 20k in total cost.", "source": "owner message 2026-12-07", "source_type": "owner", "reliability": "medium", "date": "2026-12-07"},
+  {"id": "E-3", "label": "FACT", "text": "Team is three people: an ops lead, an engineer and the owner.", "source": "owner message 2026-12-07", "source_type": "owner", "reliability": "medium", "date": "2026-12-07"},
+  {"id": "E-4", "label": "UNKNOWN", "text": "Who runs the customer interviews (owner has not decided). Impact: gates interview guide, schedule and capacity."},
+  {"id": "E-5", "label": "UNKNOWN", "text": "Pilot start date. Impact: every date in the plan is an offset from start (T0) until it is set."},
+  {"id": "E-6", "label": "UNKNOWN", "text": "Success criteria and indicator thresholds for the new flow, and a baseline for the current flow. Impact: without them the stop rule is the only rule and the pilot can end with nothing to compare against."},
+  {"id": "E-7", "label": "UNKNOWN", "text": "What counts in 'total cost' (cash only, or staff time, tooling, incentives, support), the currency/unit, and the expected weekly spend. Impact: decides when the 20k rule fires and whether it can be forecast."},
+  {"id": "E-8", "label": "UNKNOWN", "text": "How the 30 customers are selected and whether any comparison group exists. Impact: self-selected or friendly customers bias what the pilot shows."},
+  {"id": "E-9", "label": "INFERENCE", "text": "With three people, interviews, pilot support, engineering fixes and cost tracking draw on the same few people, so capacity is a likely failure point.", "basis": ["E-3"], "reliability": "medium", "date": "2026-12-07", "against": ["O-2"]},
+  {"id": "E-10", "label": "INFERENCE", "text": "A spend cap alone does not end a pilot that stays under 20k but shows no benefit; a stop rule on spend does not test whether the flow works.", "basis": ["E-2", "E-6"], "reliability": "medium", "date": "2026-12-07", "against": ["O-2"]},
+  {"id": "E-11", "label": "ASSUMPTION", "text": "30 customers over 6 weeks is enough to show a usable signal (confirm: owner sets the minimum difference that would matter and checks it against the baseline spread once measured; small samples support weak conclusions)."},
+  {"id": "E-12", "label": "HYPOTHESIS", "text": "The new onboarding flow improves the outcomes the owner cares about versus the current flow (this is what the pilot tests; no result exists yet)."}
+ ],
+ "actions": [
+  {"id": "S-1", "owner": "owner", "deadline_offset": "this week, before T0", "depends_on": []},
+  {"id": "S-2", "owner": "owner", "deadline_offset": "before T0", "depends_on": ["S-1"]},
+  {"id": "S-3", "owner": "owner", "deadline_offset": "before T0", "depends_on": []},
+  {"id": "S-4", "owner": "PROPOSAL: ops lead (to confirm)", "deadline_offset": "before T0", "depends_on": ["S-2"]},
+  {"id": "S-5", "owner": "PROPOSAL: ops lead (to confirm)", "deadline_offset": "before T0", "depends_on": ["S-1"]},
+  {"id": "S-6", "owner": "PROPOSAL: engineer (to confirm)", "deadline_offset": "before T0", "depends_on": ["S-2"]},
+  {"id": "S-7", "owner": "UNKNOWN: whoever takes S-3", "deadline_offset": "before T0", "depends_on": ["S-3", "S-4"]},
+  {"id": "S-8", "owner": "PROPOSAL: engineer (to confirm)", "deadline_offset": "before T0", "depends_on": ["S-1"]},
+  {"id": "S-9", "owner": "owner", "deadline_offset": "T0", "depends_on": ["S-4", "S-5", "S-6", "S-7", "S-8"]},
+  {"id": "S-10", "owner": "PROPOSAL: ops lead (to confirm)", "deadline_offset": "end of each week, weeks 1-6", "depends_on": ["S-9"]},
+  {"id": "S-11", "owner": "owner", "deadline_offset": "end of week 1, end of week 3", "depends_on": ["S-9"]},
+  {"id": "S-12", "owner": "owner", "deadline_offset": "end of week 6", "depends_on": ["S-10", "S-11"]}
+ ],
+ "review_triggers": [
+  {"kind": "go", "condition": "before T0: S-1..S-8 done (cost definition, success criteria, interviewer, cost log, baseline, unwind plan) or the owner records why launching without one"},
+  {"kind": "stop", "condition": "cumulative pilot total cost (as defined in S-1) exceeds 20k at any weekly cost check; owner calls it and runs the S-8 unwind"},
+  {"kind": "escalate", "condition": "at any weekly check, cost to date plus the current weekly rate projects past 20k before the end of week 6: owner decides cut scope or accept an early stop"},
+  {"kind": "change", "condition": "end of week 3: a leading indicator is below the owner-set threshold from S-2, or interviews completed are below the owner-set minimum"},
+  {"kind": "stop", "condition": "owner-set harm condition (e.g. customers unable to complete onboarding beyond an owner-set limit) is met at any weekly check"},
+  {"kind": "review", "condition": "end of week 1: first indicator reading and cost reading versus baseline; confirm measurement works"},
+  {"kind": "continue", "condition": "end of week 6: spend within 20k and indicators meet the owner-set thresholds from S-2 (continue = proceed to the owner's next-step decision)"},
+  {"kind": "deadline", "condition": "end of week 6: decide with the data available; no extension without a recorded owner decision and a new cost ceiling"}
+ ]
+}
