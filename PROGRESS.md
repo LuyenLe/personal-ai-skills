@@ -1,14 +1,14 @@
 # PROGRESS
 
-Last updated: 2026-12-07 08:20 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
+Last updated: 2026-12-07 08:33 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-Run 1 started 2026-12-07 07:37 ICT; still active at 08:20 ICT (verification reruns in progress). Active branch: skill/01-quant-research-auditor (checkpoint ba90868). A run that starts before 09:10 ICT must not edit skill 01 files (lock until 09:10 ICT).
+Run 1 finished 2026-12-07 08:33 ICT (no active run). Active branch: none (PR #1 merged). Next: skill 02 ba-qa-engineer.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
 |---|---|---|---|
-| 1 | quant-research-auditor | NEEDS_IMPROVEMENT | skill/01-quant-research-auditor |
+| 1 | quant-research-auditor | COMPLETED | PR #1 merged (b846886) |
 | 2 | ba-qa-engineer | NOT_STARTED | - |
 | 3 | ai-workflow-architect | NOT_STARTED | - |
 | 4 | decision-intelligence | NOT_STARTED | - |
@@ -56,3 +56,16 @@ Run 1 started 2026-12-07 07:37 ICT; still active at 08:20 ICT (verification reru
 9. Branch/PR: skill/01-quant-research-auditor, no PR yet.
 10. Blockers: none.
 11. Next: rerun B02, B09, B13, B03, B14 against current SKILL.md (G4 fixes + N-04..N-06 rule changes); third review pass over the N-01..N-06 fixes; address cheap Medium items (N-15 MT5 angle-bracket headers, N-17, N-11 two-line verdict in contract); if all gates pass mark COMPLETED, open PR, merge, start skill 02.
+
+### Run 1 final - 2026-12-07 08:33 ICT
+1. Time: 2026-12-07 08:33 ICT
+2. Skill: quant-research-auditor
+3. Stage: COMPLETED (quality gate PASS with documented limitations: reports/skill-reviews/01-quality-gate.md)
+4. Work: round-2/3 review fixes (strict pnl parser + row accounting, decimal/date ambiguity warnings, t-CI, FAIL/PASS logic with completeness and dependence requirements, periods/montecarlo/block-bootstrap/Wilson tools, examples refreshed), capability matrix, behavioral tests B13-B16.
+5. Tests: unit tests/test_scripts.py (60); behavioral B01-B16 (final-revision reruns for B02, B03, B07, B08, B09, B10, B13, B14; B15, B16 new).
+6. Results: unit 60/60 PASS. Behavioral latest grade per test: all 16 PASS (grades.md, grades-round2.md, grades-round3.md, grades-round3b.md; B07/B08/B10 final rerun checked by orchestrator). Each scenario run once (variance not measured); behavioral runs simulate skill loading via subagents, not a production install.
+7. Review: 3 independent rounds (39 + 27 + 11 findings). Open, non-blocking: Medium N-07..N-12, N-14..N-19, M-02/M-05 partial; Low N-20..N-27. PARTIAL capabilities: A9, A10, A11, B5, B8, C3, D4, E3; text-only: A13, B9 (capability-matrix.md).
+8. Commit: 80e34df (branch), merge b846886 on main (verified on remote).
+9. Branch/PR: skill/01-quant-research-auditor -> PR #1 merged.
+10. Blockers: none. Deviation recorded: capability matrix written after first implementation draft, not before.
+11. Next: skill 02 ba-qa-engineer. Create branch skill/02-ba-qa-engineer; write the capability coverage matrix FIRST, then implement. Lesson from skill 01: write behavioral tests with pre-registered expectations, use independent graders, and grade every reply for unsupported CONFIRMED claims (G4).
