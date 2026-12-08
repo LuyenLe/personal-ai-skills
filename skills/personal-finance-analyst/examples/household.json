@@ -1,0 +1,28 @@
+{
+  "currency": "VND",
+  "as_of": "2026-12-01",
+  "income": [
+    {"id": "I1", "name": "Salary (employer A)", "amount": 28000000, "period": "month", "type": "fixed"},
+    {"id": "I2", "name": "Freelance design", "amount": 7000000, "period": "month", "type": "variable", "history": [3000000, 9000000, 5000000, 11000000, 4000000, 10000000]}
+  ],
+  "expenses": [
+    {"id": "X1", "name": "Rent", "amount": 9000000, "period": "month", "category": "essential"},
+    {"id": "X2", "name": "Food and groceries", "amount": 6000000, "period": "month", "category": "essential"},
+    {"id": "X3", "name": "Utilities and phone", "amount": 1800000, "period": "month", "category": "essential"},
+    {"id": "X4", "name": "Transport", "amount": 1500000, "period": "month", "category": "essential"},
+    {"id": "X5", "name": "Eating out and entertainment", "amount": 3500000, "period": "month", "category": "discretionary"},
+    {"id": "X6", "name": "Subscriptions", "amount": 600000, "period": "month", "category": "discretionary"},
+    {"id": "X7", "name": "Health insurance premium", "amount": 12000000, "period": "year", "category": "irregular"},
+    {"id": "X8", "name": "Motorbike service and registration", "amount": 3000000, "period": "year", "category": "irregular"}
+  ],
+  "debts": [
+    {"id": "D1", "name": "Credit card", "principal": 24000000, "annual_rate_pct": 30, "rate_type": "fixed", "monthly_payment": 2000000, "early_repayment_allowed": true},
+    {"id": "D2", "name": "Personal loan", "principal": 60000000, "annual_rate_pct": 18, "rate_type": "fixed", "monthly_payment": 3200000, "term_months_remaining": 24, "early_repayment_allowed": false},
+    {"id": "D3", "name": "Home loan", "principal": 900000000, "annual_rate_pct": 9.5, "rate_type": "floating", "monthly_payment": 8500000, "term_months_remaining": 180, "collateral": "apartment", "early_repayment_allowed": null}
+  ],
+  "assets": [
+    {"id": "A1", "name": "Bank current account", "value": 18000000, "liquidity": "liquid"},
+    {"id": "A2", "name": "Savings deposit (term, penalty on early withdrawal)", "value": 40000000, "liquidity": "semi"},
+    {"id": "A3", "name": "Apartment", "value": 1500000000, "liquidity": "illiquid"}
+  ]
+}

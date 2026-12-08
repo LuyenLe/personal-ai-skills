@@ -1,0 +1,71 @@
+{
+ "currency": "VND",
+ "income": [
+  {
+   "id": "I1",
+   "name": "Salary",
+   "amount": 18000000,
+   "period": "month",
+   "type": "fixed"
+  }
+ ],
+ "expenses": [
+  {
+   "id": "X1",
+   "name": "Rent",
+   "amount": 6000000,
+   "period": "month",
+   "category": "essential"
+  },
+  {
+   "id": "X1b",
+   "name": "Rent",
+   "amount": 6000000,
+   "period": "month",
+   "category": "essential"
+  },
+  {
+   "id": "X2",
+   "name": "Food",
+   "amount": 5000000,
+   "period": "month",
+   "category": "essential"
+  }
+ ],
+ "debts": [
+  {
+   "id": "D1",
+   "name": "Bank loan",
+   "principal": 120000000,
+   "annual_rate_pct": 0.12,
+   "rate_type": "fixed",
+   "monthly_payment": 900000,
+   "term_months_remaining": 36
+  },
+  {
+   "id": "D2",
+   "name": "Store credit",
+   "principal": -3000000,
+   "annual_rate_pct": 15,
+   "rate_type": "fixed",
+   "monthly_payment": 300000
+  },
+  {
+   "id": "D3",
+   "name": "Online lender",
+   "principal": 10000000,
+   "annual_rate_pct": 24,
+   "rate_type": "fixed",
+   "monthly_payment": 150000,
+   "early_repayment_allowed": true
+  }
+ ],
+ "assets": [
+  {
+   "id": "A1",
+   "name": "Cash",
+   "value": 4000000,
+   "liquidity": "liquid"
+  }
+ ]
+}
