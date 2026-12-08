@@ -5,6 +5,7 @@
 2. One variable changed; everything else listed as held constant or as a known confound (time of day, product, audience source, posting platform).
 3. Primary metric with definition and source (e.g. orders per click from the platform's report). Secondary metrics named in advance.
 4. Sample: `samplesize --p1 <baseline> --p2 <target>` (alpha and power are the owner's choices; defaults printed as conventions). If the needed clicks exceed what the owner can generate in the time limit, say the test cannot resolve that effect; redesign (bigger effect, upstream metric such as CTR, longer window) rather than reading noise.
+   `samplesize` prints CLICKS for any rate pair: if the rates are views-to-click or views-to-order, say the unit is views. Fix the look dates and the stopping rule before the test; peeking or choosing the best of several hooks inflates false positives.
 5. Stop limits: maximum duration and maximum spend.
 6. Decision rule, written now: SCALE if <condition on metric and interval>, ITERATE if <condition>, STOP if <condition>, NOT ENOUGH DATA otherwise. The owner supplies the thresholds; if they have none, offer options and mark the choice as theirs.
 
