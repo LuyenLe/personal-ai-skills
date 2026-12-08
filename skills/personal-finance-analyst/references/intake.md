@@ -11,7 +11,7 @@ debts[]    id, name, principal, annual_rate_pct, rate_period year|month (default
 assets[]   id, name, value, liquidity liquid|semi|illiquid, monthly_income (optional, lost if sold)
 budget[]   name, amount (monthly), bucket (envelope: essential|debt|irregular|discretionary|goal|reserve ...)
 ```
-Unknown values stay unknown: use `"annual_rate_pct": null` for a rate you do not have (never a placeholder like 0), and `"income": []` when income is currently zero. `debt`/`refi` refuse to run without the rates.
+Unknown values stay unknown: use `"annual_rate_pct": null` for a rate you do not have (never a placeholder like 0), and `"income": []` when income is currently zero. `debt`/`refi` refuse to run without the rates. `collateral`: leave null when none or unknown (do not type "none"; the script ignores common none-words, but null is the schema).
 period: day, week, biweekly, month, quarter, semiannual, year. Rates are nominal annual percent (12 means 12%). A rate quoted per month goes in with `"rate_period": "month"`.
 
 ## Classification rules

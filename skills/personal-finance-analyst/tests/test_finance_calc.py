@@ -494,5 +494,34 @@ class TestRound1Fixes(unittest.TestCase):
         self.assertIn("(= 48% nominal annual)", out)
 
 
+class TestRun20Patches(unittest.TestCase):
+    def test_collateral_none_text_not_counted_as_secured(self):
+        x = copy.deepcopy(BASE)
+        x["debts"][2]["collateral"] = "none stated"
+        _, out = run(["cashflow"], x)
+        self.assertNotIn("secured by collateral 91.46%", out)
+        self.assertIn("I_COLLATERAL", out)
+
+    def test_total_principal_and_assumptions_lines(self):
+        _, out = run(["cashflow"], copy.deepcopy(BASE))
+        self.assertIn("TOTAL DEBT PRINCIPAL =", out)
+        self.assertIn("ASSUMPTIONS no inflation", out)
+
+    def test_expenses_exceed_income_names_largest_line(self):
+        x = copy.deepcopy(BASE)
+        x["expenses"].append({"id": "X99", "name": "Big", "amount": 900_000_000, "period": "month", "category": "essential"})
+        _, out = run(["cashflow"], x)
+        self.assertIn("largest line X99", out)
+
+    def test_refi_penalty_unknown_when_not_given(self):
+        _, out = run(["refi", "--balance", "100000", "--rate", "12", "--term", "12", "--new-rate", "11", "--new-term", "12"])
+        self.assertIn("penalty=UNKNOWN", out)
+        self.assertIn("EXCLUDES interest still to be paid", out)
+
+    def test_reserve_does_not_claim_owner_set(self):
+        _, out = run(["reserve", "--target-months", "3"], copy.deepcopy(BASE))
+        self.assertNotIn("owner-set", out)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

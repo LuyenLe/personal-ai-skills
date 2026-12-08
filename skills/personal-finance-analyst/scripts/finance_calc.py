@@ -188,7 +188,8 @@ def validate(data):
                 add("W", "W_UNIT", f"expense {it.get('id')} '{it.get('name')}' = {fmt(mval(it))}/month exceeds total monthly income {fmt(inc_total)}: unit, period or typo error?")
         exp_total = sum(mval(e) for e in exp if e.get("period") in PERIOD and e.get("category") != "debt")
         if exp_total > inc_total:
-            add("W", "W_EXPENSES_EXCEED_INCOME", f"listed expenses {fmt(exp_total)}/month exceed income {fmt(inc_total)}/month before debt service: check periods/units or the deficit is real")
+            _big = max((e for e in exp if e.get("period") in PERIOD and e.get("category") != "debt"), key=mval)
+            add("W", "W_EXPENSES_EXCEED_INCOME", f"listed expenses {fmt(exp_total)}/month exceed income {fmt(inc_total)}/month before debt service (largest line {_big.get('id')} '{_big.get('name')}' = {fmt(mval(_big))}/month): check periods/units or the deficit is real")
 
     for d in debts:
         check_id("debt", d)
@@ -230,7 +231,7 @@ def validate(data):
             add("W", "W_TERM_MISMATCH", f"debt {i}: stated payment {fmt(pay)} differs by more than 5% from the annuity payment {fmt(annuity(d['principal'], debt_rate_month(d), d['term_months_remaining']))} implied by principal, rate and remaining term {d['term_months_remaining']}: one of the four figures is wrong, or the loan has a balloon/grace period")
         elif how == "stated" and d["principal"] > 0 and pay <= d["principal"] * debt_rate_month(d) + 1e-9:
             add("W", "W_NEG_AMORT", f"debt {i}: payment {fmt(pay)} <= monthly interest {fmt(d['principal'] * debt_rate_month(d))}: balance never falls (interest-only or negative amortisation); check payment, rate or period")
-        if d.get("collateral") in (None, ""):
+        if not has_collateral(d):
             add("I", "I_COLLATERAL", f"debt {i}: collateral not stated (assumed unsecured; confirm)")
 
     for a in assets:
@@ -292,12 +293,21 @@ def core(data):
                 debts_total=sum(d["principal"] for d in debts))
 
 
+NO_COLLATERAL_WORDS = {"", "none", "no", "n/a", "na", "null", "unsecured", "none stated", "khong", "không"}
+
+
+def has_collateral(d):
+    v = d.get("collateral")
+    return bool(v) and str(v).strip().lower() not in NO_COLLATERAL_WORDS
+
+
 def cmd_cashflow(data, horizon):
     if report_validation(data):
         return 1
     c = core(data)
     cur = data.get("currency", "UNITS-UNKNOWN")
     print(f"CONVENTIONS currency={cur}; amounts normalised to per month (day x365/12, week x52/12, quarter /3, year /12); rates nominal annual, monthly rate = rate/12/100")
+    print("ASSUMPTIONS no inflation, no taxes, no price changes; amounts are the owner's stated figures; variable income uses the stated history only; no illiquid asset is treated as cash")
     if c["excluded"]:
         print(f"NOTE excluded {fmt(c['excluded'])}/month of expenses with category 'debt' because debts[] is present (double-count guard)")
     print(f"INCOME monthly total={fmt(c['income'])} fixed={fmt(c['fixed'])} variable={fmt(c['variable'])}")
@@ -333,9 +343,11 @@ def cmd_cashflow(data, horizon):
         dl = c["drows"]
         big = max(dl, key=lambda r: r["d"]["principal"])["d"]
         fl = sum(r["d"]["principal"] for r in dl if r["d"].get("rate_type") == "floating")
-        sec = sum(r["d"]["principal"] for r in dl if r["d"].get("collateral"))
+        sec = sum(r["d"]["principal"] for r in dl if has_collateral(r["d"]))
         unk = sum(r["d"]["principal"] for r in dl if r["d"].get("rate_type") not in ("fixed", "floating"))
         print(f"DEBT CONCENTRATION largest {big['id']} '{big['name']}' = {pct(big['principal'] / c['debts_total'] * 100)} of principal; floating-rate {pct(fl / c['debts_total'] * 100)}; rate type unknown {pct(unk / c['debts_total'] * 100)}; secured by collateral {pct(sec / c['debts_total'] * 100)}")
+    if c["debts_total"] > 0:
+        print(f"TOTAL DEBT PRINCIPAL = {fmt(c['debts_total'])} (sum of all debts[] principal)")
     # debt register
     for r in c["drows"]:
         d = r["d"]
@@ -347,7 +359,7 @@ def cmd_cashflow(data, horizon):
             int_txt = fmt(r["interest"])
         else:
             rate_txt = int_txt = "UNKNOWN"
-        print(f"DEBT {d['id']} '{d['name']}': principal={fmt(d['principal'])} rate={rate_txt} type={d.get('rate_type', 'UNKNOWN')} monthly-interest={int_txt} payment={pay_txt} remaining-term={d.get('term_months_remaining', 'UNKNOWN')} collateral={d.get('collateral') or 'none stated'}")
+        print(f"DEBT {d['id']} '{d['name']}': principal={fmt(d['principal'])} rate={rate_txt} type={d.get('rate_type', 'UNKNOWN')} monthly-interest={int_txt} payment={pay_txt} remaining-term={d.get('term_months_remaining', 'UNKNOWN')} collateral={d.get('collateral') if has_collateral(d) else 'none stated'}")
     # liquidity
     liq = c["liq"]
     assets_total = sum(liq.values())
@@ -367,6 +379,7 @@ def cmd_cashflow(data, horizon):
             fund = liq["liquid"] + max(net, 0) * m
             gap = max(0.0, amt - fund)
             print(f"LIQUIDITY GAP debt {did}: lump {fmt(amt)} due in {m} months; funding from available cash + positive net cashflow x months = {fmt(fund)}; gap = {fmt(gap)}")
+            print("NOTE lump treated as a fixed amount due on that date; payments made on that debt before the due date are not netted against it")
             if gap > 0 and liq["illiquid"] + liq["semi"] > 0:
                 print(f"NOTE gap exists while semi-liquid {fmt(liq['semi'])} and illiquid {fmt(liq['illiquid'])} assets are held: converting them takes time and costs UNKNOWN (haircut, delay not assumed)")
     # irregular sinking fund
@@ -421,7 +434,7 @@ def cmd_reserve(data, months, contribution, basis):
     target = burn * months
     have = c["liq"]["liquid"]
     gap = max(0.0, target - have)
-    print(f"RESERVE basis={basis} monthly burn={fmt(burn)}; owner target={months:g} months (owner-set, not a recommendation) -> target amount={fmt(target)}")
+    print(f"RESERVE basis={basis} monthly burn={fmt(burn)}; target={months:g} months (value passed via --target-months, taken from the owner; not a recommendation; if the owner gave none this is an illustration only) -> target amount={fmt(target)}")
     print(f"RESERVE available cash={fmt(have)} coverage={have / burn:.2f} months; gap={fmt(gap)}")
     if gap == 0:
         print("RESERVE target already met")
@@ -662,13 +675,13 @@ def cmd_refi(a):
     pay1 = annuity(a.balance, r1, a.new_term)
     cost0 = pay0 * n0
     print(f"CURRENT balance={fmt(a.balance)} rate={pct(a.rate)} payment={fmt(pay0)} remaining months={n0} remaining payments total={fmt(cost0)} (interest {fmt(cost0 - a.balance)})")
-    print(f"NEW rate={pct(a.new_rate)} term={a.new_term} payment={fmt(pay1)} one-off fee={fmt(fee)} + current-loan prepayment penalty={fmt(pen)}")
+    print(f"NEW rate={pct(a.new_rate)} term={a.new_term} payment={fmt(pay1)} one-off fee={fmt(fee)} + current-loan prepayment penalty={fmt(pen) if a.prepay_penalty_pct is not None else 'UNKNOWN (not given; 0.00 used in this arithmetic)'}")
     print(f"PAYMENT CHANGE monthly = {fmt(pay1 - pay0)} ({'lower' if pay1 < pay0 else 'higher or equal'})")
     T = n0
     cum1 = pay1 * min(T, a.new_term)
     rem1 = max(0.0, balance_after(a.balance, r1, pay1, min(T, a.new_term)))
     net_new = cum1 + rem1 + fee + pen
-    print(f"COST AT MONTH {T} (when the current loan would end): current = {fmt(cost0)}; new = payments so far {fmt(cum1)} + balance still owed {fmt(rem1)} + fees/penalty {fmt(fee + pen)} = {fmt(net_new)}; difference (new - current) = {fmt(net_new - cost0)}")
+    print(f"COST AT MONTH {T} (when the current loan would end): current = {fmt(cost0)}; new = payments so far {fmt(cum1)} + balance still owed {fmt(rem1)} + fees/penalty {fmt(fee + pen)} = {fmt(net_new)}; difference (new - current) = {fmt(net_new - cost0)}. This line EXCLUDES interest still to be paid after month {T} on the balance still owed; use COST TO FINAL PAYOFF for the full comparison")
     total_new = pay1 * a.new_term + fee + pen
     print(f"COST TO FINAL PAYOFF: current = {fmt(cost0)}; new = {fmt(total_new)} (payments {fmt(pay1 * a.new_term)} + fees/penalty {fmt(fee + pen)}); difference = {fmt(total_new - cost0)}")
     sav = pay0 - pay1
@@ -783,7 +796,7 @@ def cmd_scenario(data, args):
         if unk:
             print("NOTE debts with unknown rate type were NOT shocked: " + ", ".join(unk) + " (confirm whether they are floating)")
     if shock["first_short"] is not None:
-        sec = [d for d in data.get("debts", []) if d.get("collateral")]
+        sec = [d for d in data.get("debts", []) if has_collateral(d)]
         if sec:
             print("NOTE shortfall while secured debts exist (" + ", ".join(f"{d['id']}:{d['collateral']}" for d in sec) + "): missed payments put the collateral at risk (consequences depend on the contract: UNKNOWN)")
     return 0
