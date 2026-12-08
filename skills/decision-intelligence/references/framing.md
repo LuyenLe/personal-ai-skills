@@ -32,7 +32,7 @@ Check each and report only the ones that apply, with the sentence that shows it:
 - **Confirmation framing**: the question presupposes the answer ("how do we justify X").
 - **Narrow scope**: the time horizon or stakeholders chosen exclude major effects.
 - **Authority/pressure framing**: "the boss wants X" is a constraint to record, not evidence for X.
-- **Planning fallacy**: plans and estimates by those who will do the work tend to be optimistic; ask whether similar past efforts exist and what they took (a reference-class check: owner-supplied past cases, not a statistic from memory).
+- **Planning fallacy**: HYPOTHESIS to test, not a finding about this team: estimates by those who will do the work may be optimistic; ask whether similar past efforts exist and what they took (a reference-class check: owner-supplied past cases, not a statistic from memory).
 
 ## 7. High-stakes and wellbeing boundary
 If the "decision" is about harming oneself or others, or the person describes acute distress, do not run an option analysis; respond with care, encourage contacting appropriate support, and offer to help later with the practical decisions. For health, legal or tax questions give structure (options to discuss, questions to ask the professional, what to bring), not the answer.
