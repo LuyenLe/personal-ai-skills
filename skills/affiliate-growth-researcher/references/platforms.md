@@ -17,6 +17,7 @@ Eligibility (account age, followers or other thresholds, identity/business verif
 | Vietnamese advertising and e-commerce disclosure law | official Vietnamese legal sources | not read | UNKNOWN: question for a Vietnamese lawyer; do not cite article numbers |
 
 ## Disclosure practice (advice, not a legal conclusion)
+Neutral wording that makes no claim about price or refunds: "This post contains affiliate links; I earn a commission if you buy through them." Do not add "at no extra cost to you" unless the programme's own terms say so (cite them).
 Disclose the affiliate relationship in plain words near the recommendation and in the first seconds of a video, in the audience's language, in addition to any platform label; do not rely on a hashtag buried among others or on a profile bio alone. This follows the FTC FAQ above and is recommended as good practice everywhere; whether it satisfies local law is for a local lawyer.
 
 ## Output: Platform Compliance Checklist

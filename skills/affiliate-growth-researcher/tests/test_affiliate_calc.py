@@ -182,6 +182,14 @@ class TestSamplesize(unittest.TestCase):
         for args in (["--p1", "2", "--p2", "0.03"], ["--p1", "0.03", "--p2", "0.03"], ["--p1", "0.1", "--p2", "0.2", "--alpha", "0"]):
             rc, out = run("samplesize", *args); self.assertEqual(rc, 2, out)
 
+    def test_ratio_input_exact(self):
+        rc, out = run("samplesize", "--p1", "8/400", "--p2", "14/380")
+        self.assertEqual(rc, 0); self.assertIn("CLICKS NEEDED PER ARM 1527", out)
+
+    def test_bad_ratio(self):
+        rc, out = run("samplesize", "--p1", "a/b", "--p2", "0.3")
+        self.assertEqual(rc, 2); rc, out = run("samplesize", "--p1", "1/0", "--p2", "0.3"); self.assertEqual(rc, 2)
+
     def test_assumption_disclosed(self):
         rc, out = run("samplesize", "--p1", "0.02", "--p2", "0.03")
         self.assertIn("alpha=0.05, power=0.8", out)

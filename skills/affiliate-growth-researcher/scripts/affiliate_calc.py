@@ -7,7 +7,7 @@ Subcommands (JSON input unless noted):
   breakeven FILE
   series FILE
   abtest --a-clicks N --a-orders N --b-clicks N --b-orders N
-  samplesize --p1 R --p2 R [--alpha A] [--power P]
+  samplesize --p1 R --p2 R [--alpha A] [--power P]   (R = 0.03 or a ratio like 14/380)
 
 Rates are FRACTIONS (0.03 = 3%). A value above 1 is an error, never auto-corrected.
 Missing values are null. Nothing here is a benchmark: no thresholds are invented.
@@ -329,7 +329,19 @@ def cmd_abtest(a):
     return 0
 
 
+def _frac(x):
+    if isinstance(x, str) and "/" in x:
+        n, d = x.split("/", 1)
+        return float(n) / float(d)
+    return float(x)
+
+
 def cmd_samplesize(a):
+    try:
+        a.p1, a.p2 = _frac(a.p1), _frac(a.p2)
+    except (ValueError, ZeroDivisionError):
+        print("E_INPUT p1/p2 must be a fraction like 0.03 or a ratio like 14/380")
+        return 2
     for nm, x in (("p1", a.p1), ("p2", a.p2)):
         if not 0 < x < 1:
             print(f"E_INPUT {nm} must be a fraction strictly between 0 and 1 (got {x})")
@@ -361,7 +373,7 @@ def main():
         p.add_argument("--" + k, type=int, required=True)
     p.set_defaults(fn=cmd_abtest)
     p = sp.add_parser("samplesize")
-    p.add_argument("--p1", type=float, required=True); p.add_argument("--p2", type=float, required=True)
+    p.add_argument("--p1", required=True); p.add_argument("--p2", required=True)
     p.add_argument("--alpha", type=float, default=0.05); p.add_argument("--power", type=float, default=0.8)
     p.set_defaults(fn=cmd_samplesize)
     a = ap.parse_args()
