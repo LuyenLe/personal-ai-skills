@@ -1,9 +1,9 @@
 # PROGRESS
 
-Last updated: 2026-12-08 22:10 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
+Last updated: 2026-12-08 22:55 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-LOCKED by run 23 since 2026-12-08 22:10 ICT (skill 06 resume, round-1 patches). Stale-lock rule: a lock older than 50 min is treated as dead.
+FREE (released by run 23, 2026-12-08 22:55 ICT). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
@@ -13,7 +13,7 @@ LOCKED by run 23 since 2026-12-08 22:10 ICT (skill 06 resume, round-1 patches). 
 | 3 | ai-workflow-architect | COMPLETED (gate PASS with documented limitations; merge pending) | PR #3 open (head dc7b9d3, branch skill/03-ai-workflow-architect) |
 | 4 | decision-intelligence | COMPLETED (gate PASS with documented limitations; merge pending) | PR #4 open (head 9a10530, branch skill/04-decision-intelligence) |
 | 5 | personal-finance-analyst | COMPLETED (gate PASS with documented limitations; merge pending) | PR #5 open (branch skill/05-personal-finance-analyst) |
-| 6 | affiliate-growth-researcher | NOT_STARTED | - |
+| 6 | affiliate-growth-researcher | COMPLETED (gate PASS with documented limitations; merge pending) | PR #6 open (head d696386, branch skill/06-affiliate-growth-researcher) |
 | 7 | short-video-director | NOT_STARTED | - |
 | 8 | product-opportunity-validator | NOT_STARTED | - |
 | 9 | deep-learning-coach | NOT_STARTED | - |
@@ -264,3 +264,15 @@ LOCKED by run 23 since 2026-12-08 22:10 ICT (skill 06 resume, round-1 patches). 
 10. Blockers: merge of PRs #2-#5 needs the Founder (merge denied earlier by the permission classifier, not retried). Weak points for the Founder: Test Evidence Moderate; the same prose-slip class persists in all skills built so far; 5 skills (06-10) not started with about 5 days left.
 11. Next: start skill 06 affiliate-growth-researcher on branch skill/06-affiliate-growth-researcher (from main; capability matrix FIRST; pre-register behavioural tests; independent graders; synthetic data only; time-box to 2 behavioural rounds then gate honestly; verify platform policy claims against official sources with dates, never invent). Write the lock first.
 
+### Run 23 final - 2026-12-08 22:10-22:55 ICT
+1. Time: 2026-12-08 22:10-22:55 ICT (run 22 lock from 19:08 was stale; its last push 19:24; lock written first).
+2. Skill: affiliate-growth-researcher (06)
+3. Stage: COMPLETED (quality gate PASS with documented limitations: reports/skill-reviews/06-quality-gate.md); merge to main PENDING
+4. Work: round 2 (B01, B03, B07, B09, B10) graded; independent review (21 findings: 0 Critical, 3 High, 12 Medium, 6 Low); script fixes (log-gamma Fisher for large samples, abtest wording, `interval`, `compare`, measured CTR/click-to-order, commission_approved, input checks, NaN/Inf, series tracebacks) with 16 regression tests; B11-B14 pre-registered and run (round 3); rule patches after rounds 3-4; round 5 B01; capability matrix filled (16 TESTED, 3 PARTIAL); gate report.
+5. Tests: unit 52/52; behavioral rounds 2-5 (B01, B03, B07, B09-B14), one run each, graded by independent graders who re-ran the script.
+6. Results: round 2: 5/5 PASS. Round 3: B03, B11, B12, B13, B14 PASS; B01 FAIL (1 MAJOR), B10 FAIL (1 MAJOR first-line label). Round 4: B10 PASS; B01 FAIL (3 MAJOR: rule 8 vs rule 1 conflict on samplesize, arm/backlog mismatch, no decision rule). Round 5 (after card template patch): B01 PASS (0 MAJOR, 8 MINOR). Latest per scenario: 14 of 14 PASS; B02, B04, B05, B06, B08 are round-1 grades on the pre-patch skill; B04 not re-run after `series` changes.
+7. Review: reports/skill-reviews/06-affiliate-growth-researcher-review.md; open: R-12 (platform content UNVERIFIED offline), R-13 (one worked example), R-14 (no cost-per-order/ROI), R-21; no second independent review of the fixes.
+8. Commit: d696386 on skill/06-affiliate-growth-researcher (verified on remote via ls-remote).
+9. Branch/PR: skill/06-affiliate-growth-researcher, PR #6 open. PRs #2, #3, #4, #5 also open (merge needs Founder).
+10. Blockers: merge of PRs #2-#6 needs the Founder (merge denied earlier by the permission classifier). Weak points: B01 unstable across 5 rounds; Test Evidence Moderate; 4 skills (07-10) not started with about 5 days left.
+11. Next: start skill 07 short-video-director on branch skill/07-short-video-director from main (capability matrix FIRST; pre-register behavioral tests; independent graders; time-box about 3 runs with at most 2 behavioral rounds; synthetic data; verify any platform/tool claim with dates, never invent). Write the lock first.
