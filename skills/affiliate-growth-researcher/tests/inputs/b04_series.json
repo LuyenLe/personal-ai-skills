@@ -1,0 +1,5 @@
+{"rows":[
+{"period":"W1","clicks":900,"orders":40,"approved_orders":28,"commission_projected":3000000,"commission_received":1100000,"cost":150000},
+{"period":"W2","clicks":1100,"orders":55,"approved_orders":36,"commission_projected":3600000,"commission_received":2000000,"cost":150000},
+{"period":"W3","clicks":1000,"orders":50,"approved_orders":null,"commission_projected":3000000,"commission_received":null,"cost":150000},
+{"period":"W4","clicks":800,"orders":30,"approved_orders":null,"commission_projected":2400000,"commission_received":null,"cost":150000}]}
