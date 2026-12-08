@@ -1,0 +1,195 @@
+{
+ "options": [
+  {
+   "id": "O-1",
+   "status_quo": true
+  },
+  {
+   "id": "O-2"
+  },
+  {
+   "id": "O-3"
+  },
+  {
+   "id": "O-4"
+  }
+ ],
+ "recommended_option": "O-2",
+ "evidence": [
+  {
+   "id": "E-1",
+   "label": "FACT",
+   "text": "STATED BY OWNER, unverified: revenue is about 4.2k per month over the last 12 months, per the owner's own spreadsheet (currency not stated; net profit not stated).",
+   "source": "owner's spreadsheet, as stated in the request",
+   "source_type": "owner",
+   "reliability": "medium",
+   "date": "2026-12-08"
+  },
+  {
+   "id": "E-2",
+   "label": "FACT",
+   "text": "STATED BY OWNER, unverified: a survey to the owner's email list got 9 replies from 40 people; 6 of the 9 asked for a new topic.",
+   "source": "owner's own survey, as stated in the request",
+   "source_type": "owner",
+   "reliability": "medium",
+   "date": "2026-12-08",
+   "supports": [
+    "O-2"
+   ]
+  },
+  {
+   "id": "E-3",
+   "label": "FACT",
+   "text": "STATED BY OWNER, unverified: one customer said a competitor's price is lower (which course, how much lower, which competitor: not given).",
+   "source": "one customer's remark, relayed by the owner",
+   "source_type": "owner",
+   "reliability": "low",
+   "date": "2026-12-08",
+   "against": [
+    "O-1",
+    "O-3"
+   ]
+  },
+  {
+   "id": "E-4",
+   "label": "FACT",
+   "text": "STATED BY OWNER, unverified: support emails take about 6 hours a week; the owner calls this their own estimate (not tracked).",
+   "source": "owner's own estimate, as stated in the request",
+   "source_type": "owner",
+   "reliability": "low",
+   "date": "2026-12-08",
+   "supports": [
+    "O-3"
+   ]
+  },
+  {
+   "id": "E-5",
+   "label": "INFERENCE",
+   "text": "The survey in E-2 is a weak signal of demand: only 9 of 40 replied, repliers chose themselves, the 31 non-repliers are unknown, and asking for a topic is not paying for it.",
+   "basis": [
+    "E-2"
+   ],
+   "reliability": "medium",
+   "against": [
+    "O-2"
+   ]
+  },
+  {
+   "id": "E-6",
+   "label": "INFERENCE",
+   "text": "If E-1 holds steady, annual revenue is about 50.4 (12 x 4.2, same unit as E-1); the owner's payoffs are net outcomes and the cost base behind them is not given.",
+   "basis": [
+    "E-1"
+   ],
+   "reliability": "medium"
+  },
+  {
+   "id": "E-7",
+   "label": "ASSUMPTION",
+   "text": "Owner's estimate: 12-month net outcomes (thousands), worst/base/best: O-1 -1/0/2, O-2 -9/6/18, O-3 -6/4/10. Would be confirmed by a contractor quote, a pre-sale result and tracked support hours."
+  },
+  {
+   "id": "E-8",
+   "label": "ASSUMPTION",
+   "text": "Owner's estimate: probabilities worst 25%, base 50%, best 25%, applied to every option alike. Would be confirmed by the owner's past launch results, if any."
+  },
+  {
+   "id": "E-9",
+   "label": "UNKNOWN",
+   "text": "Whether the payoffs in E-7 include the contractor's fee and the owner's own time, whether they are changes against today's revenue, and the currency. Impact: changes every option's net and the size of O-2's worst case."
+  },
+  {
+   "id": "E-10",
+   "label": "UNKNOWN",
+   "text": "How much loss the owner can afford (the 'budget I can afford to lose' is not given as a number). Impact: decides whether O-2's worst case (-9 in E-7) and O-3's worst case (-6) are inside the limit."
+  },
+  {
+   "id": "E-11",
+   "label": "UNKNOWN",
+   "text": "What the owner wants most (more revenue, fewer support hours, lower risk) and whether revenue is rising, flat or falling. Impact: without it the choice among O-2 and O-3 cannot be tied to a success measure."
+  },
+  {
+   "id": "E-12",
+   "label": "UNKNOWN",
+   "text": "How many of the 6 survey repliers asked for the same topic, whether the 40 on the list are paying customers, and how large the list is relative to the customer base. Impact: sets the audience for any new course in O-2."
+  },
+  {
+   "id": "E-13",
+   "label": "UNKNOWN",
+   "text": "How many support hours automation would remove, what it costs, and by what mechanism it would grow the existing courses (E-4 is the only support evidence). Impact: O-3's base case in E-7 has no stated mechanism."
+  }
+ ],
+ "actions": [
+  {
+   "id": "S-1",
+   "owner": "owner",
+   "deadline": "2026-12-11",
+   "depends_on": []
+  },
+  {
+   "id": "S-2",
+   "owner": "owner",
+   "deadline": "2026-12-22",
+   "depends_on": []
+  },
+  {
+   "id": "S-3",
+   "owner": "owner",
+   "deadline": "2026-12-29",
+   "depends_on": [
+    "S-1"
+   ]
+  },
+  {
+   "id": "S-4",
+   "owner": "owner",
+   "deadline": "2026-12-22",
+   "depends_on": []
+  },
+  {
+   "id": "S-5",
+   "owner": "owner",
+   "deadline": "2027-01-05",
+   "depends_on": [
+    "S-1"
+   ]
+  },
+  {
+   "id": "S-6",
+   "owner": "owner",
+   "deadline": "2027-01-15",
+   "depends_on": [
+    "S-2",
+    "S-3",
+    "S-4",
+    "S-5"
+   ]
+  }
+ ],
+ "review_triggers": [
+  {
+   "kind": "go",
+   "condition": "PROPOSAL (owner to confirm): by 2026-12-29, the list response to the new-topic offer (S-3) meets the threshold the owner sets before sending; then O-2 stays the leading candidate and its quote (S-5) is compared with E-7"
+  },
+  {
+   "kind": "no-go",
+   "condition": "PROPOSAL (owner to confirm): by 2026-12-29, the list response to S-3 is below the owner's threshold; then do not commit contractor budget under O-2 and compare O-3 and O-1 again"
+  },
+  {
+   "kind": "change",
+   "condition": "PROPOSAL (owner to confirm): tracked support hours (S-2) differ from the 6 a week in E-4 by more than a gap the owner sets; then redo the O-3 payoffs in E-7"
+  },
+  {
+   "kind": "stop",
+   "condition": "PROPOSAL (owner to confirm): cumulative spend on the chosen option passes the loss limit the owner sets (E-10); the owner calls the stop"
+  },
+  {
+   "kind": "deadline",
+   "condition": "PROPOSAL (owner to confirm): on 2027-01-15 decide with what S-1 to S-5 produced; an UNKNOWN still open is recorded as such, not guessed"
+  },
+  {
+   "kind": "review",
+   "condition": "PROPOSAL (owner to confirm): decision date + 3 months (2027-04-15 if decided on 2027-01-15) and + 6 months (2027-07-15): compare actual with E-7, then continue, change or stop"
+  }
+ ]
+}
