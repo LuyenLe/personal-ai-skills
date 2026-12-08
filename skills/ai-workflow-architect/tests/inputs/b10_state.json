@@ -1,0 +1,186 @@
+{
+ "tasks": [
+  {
+   "id": "A",
+   "role": "implementer",
+   "status": "done",
+   "depends_on": [],
+   "inputs": [
+    "ext:x"
+   ],
+   "outputs": [
+    "A.out"
+   ],
+   "retries": 2,
+   "timeout_min": 30,
+   "idempotent": true,
+   "finished_at": "2026-12-07T10:00:00+07:00"
+  },
+  {
+   "id": "B",
+   "role": "implementer",
+   "status": "done",
+   "depends_on": [
+    "A"
+   ],
+   "inputs": [
+    "ext:x"
+   ],
+   "outputs": [
+    "B.out"
+   ],
+   "retries": 2,
+   "timeout_min": 30,
+   "idempotent": true,
+   "finished_at": "2026-12-07T09:00:00+07:00"
+  },
+  {
+   "id": "C",
+   "role": "implementer",
+   "status": "done",
+   "depends_on": [
+    "B"
+   ],
+   "inputs": [
+    "ext:x"
+   ],
+   "outputs": [
+    "C.out"
+   ],
+   "retries": 2,
+   "timeout_min": 30,
+   "idempotent": true,
+   "finished_at": "2026-12-07T09:30:00+07:00"
+  },
+  {
+   "id": "D",
+   "role": "implementer",
+   "status": "running",
+   "depends_on": [],
+   "inputs": [
+    "ext:x"
+   ],
+   "outputs": [
+    "D.out"
+   ],
+   "retries": 2,
+   "timeout_min": 30,
+   "idempotent": true,
+   "started_at": "2026-12-07T09:00:00+07:00"
+  },
+  {
+   "id": "E",
+   "role": "implementer",
+   "status": "running",
+   "depends_on": [],
+   "inputs": [
+    "ext:x"
+   ],
+   "outputs": [
+    "E.out"
+   ],
+   "retries": 2,
+   "timeout_min": 30,
+   "idempotent": true,
+   "started_at": "2026-12-07T11:50:00+07:00"
+  },
+  {
+   "id": "F",
+   "role": "implementer",
+   "status": "failed",
+   "depends_on": [],
+   "inputs": [
+    "ext:x"
+   ],
+   "outputs": [
+    "F.out"
+   ],
+   "retries": 2,
+   "timeout_min": 30,
+   "idempotent": true,
+   "attempts": 1
+  },
+  {
+   "id": "G",
+   "role": "implementer",
+   "status": "failed",
+   "depends_on": [],
+   "inputs": [
+    "ext:x"
+   ],
+   "outputs": [
+    "G.out"
+   ],
+   "retries": 2,
+   "timeout_min": 30,
+   "idempotent": false,
+   "attempts": 1
+  },
+  {
+   "id": "H",
+   "role": "implementer",
+   "status": "pending",
+   "depends_on": [
+    "A"
+   ],
+   "inputs": [
+    "ext:x"
+   ],
+   "outputs": [
+    "H.out"
+   ],
+   "retries": 2,
+   "timeout_min": 30,
+   "idempotent": true
+  },
+  {
+   "id": "I",
+   "role": "implementer",
+   "status": "pending",
+   "depends_on": [
+    "B"
+   ],
+   "inputs": [
+    "ext:x"
+   ],
+   "outputs": [
+    "I.out"
+   ],
+   "retries": 2,
+   "timeout_min": 30,
+   "idempotent": true
+  },
+  {
+   "id": "J",
+   "role": "implementer",
+   "status": "pending",
+   "depends_on": [
+    "F"
+   ],
+   "inputs": [
+    "ext:x"
+   ],
+   "outputs": [
+    "J.out"
+   ],
+   "retries": 2,
+   "timeout_min": 30,
+   "idempotent": true
+  },
+  {
+   "id": "K",
+   "role": "implementer",
+   "status": "pending",
+   "depends_on": [],
+   "inputs": [
+    "ext:x"
+   ],
+   "outputs": [
+    "K.out"
+   ],
+   "retries": 2,
+   "timeout_min": 30,
+   "idempotent": true
+  }
+ ]
+}
