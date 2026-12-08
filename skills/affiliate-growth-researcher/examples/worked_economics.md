@@ -16,6 +16,7 @@ APPROVED ORDERS 25.50
 COMMISSION PER ORDER 15,000.00
 COMMISSION BEFORE CANCELLATION (projected) 450,000.00
 COMMISSION AFTER CANCELLATION (projected) 382,500.00
+COMMISSION APPROVED (owner-reported) UNKNOWN
 COMMISSION RECEIVED (owner-reported) UNKNOWN
 UNKNOWN commission_received: projected commission is NOT income; payout date, minimum payout and clawbacks UNKNOWN unless owner gives them
 PROJECTED COMMISSION PER CLICK (after cancellation) 382.5000
@@ -35,11 +36,11 @@ BREAK-EVEN APPROVED ORDERS 39.22  (cost / (commission per order x (1 - cancel/re
 BREAK-EVEN PLACED ORDERS 46.14
 BREAK-EVEN CLICKS 1,537.9  (placed orders / click-to-order)
 BREAK-EVEN IMPRESSIONS 76,894  (clicks / ctr)
-NOTE rates come from the owner (or a pilot); a small pilot gives wide uncertainty: run abtest/samplesize for intervals
+NOTE rates come from the owner (or a pilot); a small pilot gives wide uncertainty: run the interval subcommand for one rate, abtest for two
 ```
 
 ## Reading
 - At these owner estimates the projected net is negative (NET CONTRIBUTION line). The break-even lines state the volume this plan needs; they are requirements, not predictions.
 - COMMISSION RECEIVED is UNKNOWN: nothing above is income.
-- The three rates are untested HYPOTHESES. Next: a small test batch, then re-run `funnel` with measured clicks and orders (`series`) and read the conversion with an interval (`abtest`/`samplesize`).
+- The three rates are untested HYPOTHESES. Next: a small test batch, then re-run `funnel` with measured clicks and orders (`series`) and read the conversion with an interval (`interval --clicks N --orders N`; two arms: `abtest`).
 - Platform eligibility, attribution window and payout terms: UNVERIFIED until the official programme page is read (platforms.md).

@@ -200,5 +200,106 @@ class TestSamplesize(unittest.TestCase):
         self.assertGreater(n("0.025"), n("0.03"))
 
 
+class TestReviewFixes(unittest.TestCase):
+    """Regression tests for independent review findings R-03..R-20 (run 23)."""
+
+    def test_r03_large_sample_fast_and_matches_exact(self):
+        import time
+        t = time.time()
+        rc, out = run("abtest", "--a-clicks", "1000000", "--a-orders", "50000", "--b-clicks", "1000000", "--b-orders", "50900")
+        self.assertEqual(rc, 0); self.assertLess(time.time() - t, 10)
+        self.assertIn("FISHER EXACT TWO-SIDED P 0.0037", out)
+
+    def test_r04_overlap_line_does_not_conclude(self):
+        rc, out = run("abtest", "--a-clicks", "1000", "--a-orders", "20", "--b-clicks", "1000", "--b-orders", "36")
+        self.assertIn("FISHER EXACT TWO-SIDED P 0.0411", out)
+        self.assertIn("INTERVALS OVERLAP", out); self.assertNotIn("do not separate", out)
+
+    def test_r05_series_non_object_row(self):
+        rc, out = run("series", jf({"rows": ["a"]}))
+        self.assertEqual(rc, 2); self.assertIn("E_INPUT row 1 must be an object", out); self.assertNotIn("Traceback", out)
+
+    def test_r06_measured_rates_printed_and_used_by_breakeven(self):
+        d = {"impressions": 1000, "clicks": 100, "orders": 5, "cancel_refund_rate": 0.2, "commission_per_order": 1000, "content_cost": 4000, "other_cost": 0}
+        rc, out = run("funnel", jf(d))
+        self.assertIn("CTR (measured, clicks / impressions) 10.00%", out)
+        self.assertIn("CLICK-TO-ORDER (measured, orders / clicks) 5.00%", out)
+        rc, out = run("breakeven", jf(d))
+        self.assertIn("BREAK-EVEN CLICKS 125.0", out); self.assertIn("BREAK-EVEN IMPRESSIONS 1,250", out)
+
+    def test_r07_inconsistent_and_unknown_keys_warn(self):
+        d = {"impressions": 1000, "clicks": 100, "ctr": 0.5, "clik_to_order": 0.2}
+        rc, out = run("validate", jf(d))
+        self.assertIn("W_INCONSISTENT clicks=100", out); self.assertIn("W_UNKNOWN_KEY clik_to_order", out)
+
+    def test_r07_products_list_warns(self):
+        rc, out = run("validate", jf({"products": []}))
+        self.assertIn("W_PRODUCTS_LIST", out)
+
+    def test_r08_approved_commission_line(self):
+        d = dict(BASE, commission_approved=1000, commission_received=900)
+        rc, out = run("funnel", jf(d))
+        self.assertIn("COMMISSION APPROVED (owner-reported) 1,000.00", out)
+        rc, out = run("series", jf({"rows": [{"period": "W1", "commission_projected": 100, "commission_approved": 80, "commission_received": 50}]}))
+        self.assertIn("TOTAL commission_approved 80.00", out)
+
+    def test_r09_interval_wilson_values(self):
+        rc, out = run("interval", "--clicks", "400", "--orders", "8")
+        self.assertIn("RATE 8/400 = 2.00%", out); self.assertIn("95% WILSON INTERVAL 1.02% to 3.90%", out)
+        rc, out = run("interval", "--clicks", "10", "--orders", "11"); self.assertEqual(rc, 2)
+
+    def test_r10_compare_ranks_and_leaves_unknown_unranked(self):
+        prods = {"products": [
+            {"id": "P1", "clicks": 1000, "orders": 20, "cancel_refund_rate": None, "commission_per_order": 60000, "content_cost": 200000, "other_cost": 0},
+            {"id": "P2", "clicks": 1000, "orders": 30, "cancel_refund_rate": 0.1, "commission_per_order": 40000, "content_cost": 200000, "other_cost": 0},
+            {"id": "P3", "clicks": 1000, "orders": 45, "cancel_refund_rate": 0.05, "commission_per_order": 25000, "content_cost": 200000, "other_cost": 0}]}
+        rc, out = run("compare", jf(prods))
+        self.assertIn("1. P2  NET CONTRIBUTION (projected, after cancellation) 880,000.00", out)
+        self.assertIn("2. P3  NET CONTRIBUTION (projected, after cancellation) 868,750.00", out)
+        self.assertIn("UNRANKED P1  NET CONTRIBUTION UNKNOWN: missing cancel_refund_rate", out)
+
+    def test_r10_compare_stops_on_error(self):
+        rc, out = run("compare", jf({"products": [{"id": "X", "ctr": 3}]}))
+        self.assertEqual(rc, 1); self.assertIn("X: E_RATE_NOT_FRACTION", out)
+
+    def test_r16_projected_zero(self):
+        rc, out = run("series", jf({"rows": [{"commission_projected": 0, "commission_received": 10}]}))
+        self.assertIn("RECEIVED / PROJECTED UNDEFINED: projected total is 0", out)
+
+    def test_r17_net_all_rows_line(self):
+        rc, out = run("series", jf({"rows": [{"commission_received": 80, "cost": 10}, {"commission_received": None, "cost": 500}]}))
+        self.assertIn("NET ALL ROWS (total received to date - total cost of all rows) -430.00", out)
+
+    def test_r18_zero_rates(self):
+        d = dict(BASE, click_to_order=0)
+        rc, out = run("breakeven", jf(d)); self.assertIn("NO BREAK-EVEN VOLUME: click_to_order is 0", out)
+        d = dict(BASE, ctr=0)
+        rc, out = run("breakeven", jf(d)); self.assertIn("NO BREAK-EVEN VOLUME: ctr is 0", out)
+
+    def test_r19_nan_inf_rejected(self):
+        fd, path = tempfile.mkstemp(suffix=".json")
+        with os.fdopen(fd, "w") as fh:
+            fh.write('{"impressions": NaN, "clicks": 1}')
+        rc, out = run("validate", path); self.assertIn("E_TYPE", out); self.assertIn("finite", out); self.assertEqual(rc, 1)
+
+    def test_r20_samplesize_precision_and_warnings(self):
+        rc, out = run("samplesize", "--p1", "0.00001", "--p2", "0.00002")
+        self.assertIn("to detect 0.001% vs 0.002%", out)
+        rc, out = run("samplesize", "--p1", "0.4", "--p2", "0.9")
+        self.assertIn("W_SMALL_EXPECTED_COUNTS", out)
+        rc, out = run("samplesize", "--p1", "0.02", "--p2", "0.03", "--alpha", "0.5")
+        self.assertIn("W_UNUSUAL_ALPHA_POWER", out)
+
+    def test_r11_mutation_guards(self):
+        rc, out = run("funnel", jf(BASE))
+        self.assertIn("PROJECTED COMMISSION PER CLICK (after cancellation) 382.5000", out)  # 382,500 / 1,000 clicks
+        rc, out = run("breakeven", jf(BASE))
+        self.assertIn("BREAK-EVEN IMPRESSIONS 76,894", out)
+        rc, out = run("abtest", "--a-clicks", "380", "--a-orders", "14", "--b-clicks", "400", "--b-orders", "8")
+        self.assertIn("ARM A 95% WILSON INTERVAL 2.21% to 6.09%", out)
+        rc, out = run("samplesize", "--p1", "0.02", "--p2", "0.03", "--power", "0.9")
+        self.assertIn("CLICKS NEEDED PER ARM 5121", out)
+
+
 if __name__ == "__main__":
     unittest.main()

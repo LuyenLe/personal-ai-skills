@@ -10,9 +10,10 @@ Convention (printed by the script): rates are fractions; clicks = impressions x 
 ## Workflow
 1. `validate FILE` -> fix every E_ line (typical: 3 typed for 3%, clicks above impressions, negative cost).
 2. `funnel FILE` for a plan or a period; `breakeven FILE` for the volume needed; `series FILE` for weekly real rows (pending periods are excluded from approval rates and flagged).
-3. State which inputs are measured (own data), pilot (small sample, give n), or owner estimates; a conversion rate estimated from few orders carries wide uncertainty: run `abtest`/Wilson interval logic via `abtest` arms or `samplesize` before trusting it.
+3. State which inputs are measured (own data), pilot (small sample, give n), or owner estimates; a conversion rate estimated from few orders carries wide uncertainty: run `interval --clicks N --orders N` (95% Wilson) before trusting it; `samplesize` says how many clicks a test needs.
 4. Sensitivity: re-run `funnel`/`breakeven` with the owner's own worse and better values for click-to-order and cancellation (the owner supplies the values; if they supply none, ask for them or label ILLUSTRATION). Say how many orders are needed before the rate is informative (use `samplesize` or the interval, not a rule of thumb). `breakeven` prints the volume needed at the supplied rates; it does not solve for the rates.
-5. Cost side: content production (tools, props, paid help), ads/boosts, sample products, platform fees if any. Time of the owner is a stated option, not hidden.
+5. Several products: put them in a `products` list and run `compare FILE` (net contribution ranked, UNKNOWN products left unranked); ranking is by net contribution only, fit, restrictions and merchant evidence still decide (offers.md). Acquisition cost: `other_cost` holds ad spend, samples and other acquisition costs; the script does not compute cost per order or ROI, so say so rather than hand-divide.
+6. Cost side: content production (tools, props, paid help), ads/boosts, sample products, platform fees if any. Time of the owner is a stated option, not hidden.
 
 ## Reading results
 - Revenue per click = projected commission per click after cancellation (script line); compare it with cost per click only when paid traffic is used.
