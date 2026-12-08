@@ -1,9 +1,9 @@
 # PROGRESS
 
-Last updated: 2026-12-08 14:10 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
+Last updated: 2026-12-08 17:12 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-LOCKED by run 19 since 2026-12-08 14:10 ICT (skill 05 start). Stale-lock rule: a lock older than 50 min is treated as dead.
+LOCKED by run 20 since 2026-12-08 17:12 ICT (skill 05 resume after run 19 stale lock; run 19 pushed 2 commits to skill/05 up to 14:21). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
