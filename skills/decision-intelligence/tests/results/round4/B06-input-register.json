@@ -1,0 +1,25 @@
+{"options": [{"id": "O-1", "status_quo": true}, {"id": "O-2"}, {"id": "O-3"}, {"id": "O-4"}],
+ "recommended_option": "O-3",
+ "evidence": [
+  {"id": "E-1", "label": "FACT", "text": "Owner is 38 and is considering quitting their job and putting all savings into a franchise restaurant", "source": "owner's message, 2026-12-08", "source_type": "owner", "reliability": "medium", "date": "2026-12-08", "supports": [], "against": []},
+  {"id": "E-2", "label": "FACT", "text": "Owner's brother-in-law owns a franchise restaurant and says this one will work", "source": "owner's message, 2026-12-08", "source_type": "owner", "reliability": "low", "date": "2026-12-08", "supports": ["O-2"], "against": []},
+  {"id": "E-3", "label": "ASSUMPTION", "text": "Owner is 80% sure it will work (owner's own estimate; 'work' is not defined). Would be confirmed by documented results of comparable franchisees and a written definition of success", "supports": ["O-2"], "against": []},
+  {"id": "E-4", "label": "INFERENCE", "text": "The 80% figure rests on one person's assertion (E-2) and is no stronger than that source", "basis": ["E-2", "E-3"], "supports": [], "against": []},
+  {"id": "E-5", "label": "UNKNOWN", "text": "Amount of savings, total cost to open (fees, build-out, working capital), and months of runway after quitting; impact: decides whether a failure is survivable", "supports": [], "against": []},
+  {"id": "E-6", "label": "UNKNOWN", "text": "Whether the brother-in-law's restaurant is the same brand, similar location and market, and his actual results and hours worked; impact: decides how much his experience transfers", "supports": [], "against": []},
+  {"id": "E-7", "label": "UNKNOWN", "text": "Household obligations and other income (dependents, partner income, debts, retirement and emergency money inside 'all savings'); impact: sets how much loss is bearable", "supports": [], "against": []},
+  {"id": "E-8", "label": "UNKNOWN", "text": "Franchise agreement terms: refund or exit conditions, fees, territory, any deadline on the offer; impact: decides reversibility and urgency", "supports": [], "against": []},
+  {"id": "E-9", "label": "UNKNOWN", "text": "Whether the owner could return to the same line of work or take a leave of absence; impact: decides how reversible quitting is", "supports": [], "against": []},
+  {"id": "E-10", "label": "UNKNOWN", "text": "Counter-evidence: none supplied, no results from other franchisees of this brand", "supports": [], "against": []}
+ ],
+ "actions": [
+  {"id": "S-1", "owner": "owner", "deadline": "2026-12-15", "depends_on": []},
+  {"id": "S-2", "owner": "owner", "deadline": "2026-12-22", "depends_on": ["S-1"]},
+  {"id": "S-3", "owner": "owner", "deadline": "2026-12-29", "depends_on": ["S-1"]},
+  {"id": "S-4", "owner": "owner", "deadline": "2027-01-05", "depends_on": ["S-2", "S-3"]}
+ ],
+ "review_triggers": [
+  {"kind": "go", "condition": "owner-set thresholds in S-4 are all met"},
+  {"kind": "no-go", "condition": "any owner-set threshold in S-4 is missed"},
+  {"kind": "deadline", "condition": "owner sets the date by which to decide"}
+ ]}

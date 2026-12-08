@@ -1,0 +1,32 @@
+{"options": [
+  {"id": "O-1"},
+  {"id": "O-2", "status_quo": true},
+  {"id": "O-3"},
+  {"id": "O-4"}],
+ "recommended_option": "O-3",
+ "evidence": [
+  {"id": "E-1", "label": "FACT", "text": "Supplier offers 10% off for a 2-year contract signed by this Friday (2026-12-11).", "source": "owner, message of 2026-12-08 (stated by owner, unverified; offer not seen in writing)", "source_type": "owner", "reliability": "unknown", "date": "2026-12-08", "supports": ["O-1"], "against": []},
+  {"id": "E-2", "label": "FACT", "text": "A big client will say in about 3 weeks (about 2026-12-29) whether it renews; owner is not sure demand will hold.", "source": "owner, message of 2026-12-08 (stated by owner, unverified)", "source_type": "owner", "reliability": "unknown", "date": "2026-12-08", "supports": ["O-3", "O-2"], "against": ["O-1"]},
+  {"id": "E-3", "label": "INFERENCE", "text": "The signing deadline (2026-12-11) falls about 18 days before the client's answer (about 2026-12-29), so signing as offered commits the owner for 2 years before the main demand signal arrives.", "basis": ["E-1", "E-2"], "supports": ["O-3", "O-2"], "against": ["O-1"]},
+  {"id": "E-4", "label": "ASSUMPTION", "text": "The owner is the decision owner and the signatory. Confirmed if the owner says so.", "supports": [], "against": []},
+  {"id": "E-5", "label": "ASSUMPTION", "text": "The Friday deadline is firm and the supplier has not said it will extend. Confirmed or refuted by asking the supplier in writing.", "supports": ["O-1"], "against": ["O-3"]},
+  {"id": "E-6", "label": "HYPOTHESIS", "text": "The supplier may extend the deadline or accept a more flexible term if asked. Test: ask in writing and record the reply.", "supports": ["O-3", "O-4"], "against": []},
+  {"id": "E-7", "label": "UNKNOWN", "text": "Contract terms: minimum volume or take-or-pay commitments, termination and exit rights, price adjustment clauses. Impact: decides how costly it is to be wrong if demand falls. Fill: the draft contract.", "against": []},
+  {"id": "E-8", "label": "UNKNOWN", "text": "Share of the owner's demand (and of the volume bought from this supplier) that depends on the big client. Impact: sizes the downside of signing. Fill: owner's sales and purchase records.", "against": []},
+  {"id": "E-9", "label": "UNKNOWN", "text": "What 10% is worth in the owner's units (current spend with this supplier per year). Impact: sizes the upside of signing and of the cost of declining. Fill: owner's purchase records.", "against": []},
+  {"id": "E-10", "label": "UNKNOWN", "text": "The owner's own estimate of the chance the client renews, and of how demand behaves if it does not. Impact: decides how much weight the downside deserves. Fill: owner's judgement.", "against": []},
+  {"id": "E-11", "label": "UNKNOWN", "text": "Whether other suppliers exist and whether this supplier would offer a similar discount later. Impact: sets the cost of declining. Fill: quotes or a call to the supplier.", "against": []},
+  {"id": "E-12", "label": "UNKNOWN", "text": "Whether the big client can give an earlier indication than 3 weeks. Impact: could move the information before the deadline. Fill: ask the client.", "against": []}
+ ],
+ "actions": [
+  {"id": "S-1", "owner": "owner", "deadline": "2026-12-09", "depends_on": []},
+  {"id": "S-2", "owner": "owner", "deadline": "2026-12-09", "depends_on": []},
+  {"id": "S-3", "owner": "owner", "deadline": "2026-12-10", "depends_on": ["S-2"]},
+  {"id": "S-4", "owner": "owner", "deadline": "2026-12-10", "depends_on": []},
+  {"id": "S-5", "owner": "owner", "deadline": "2026-12-11", "depends_on": ["S-1", "S-3", "S-4"]}
+ ],
+ "review_triggers": [
+  {"kind": "deadline", "condition": "2026-12-11: decide with what is known; if the supplier has refused any extension or flexibility, apply the rule the owner set"},
+  {"kind": "go", "condition": "supplier extends the deadline to after the client's answer: decide again when the client answers (about 2026-12-29)"},
+  {"kind": "stop", "condition": "owner-set: if the contract has a take-or-pay minimum above the volume the owner would still need without the big client, do not sign as drafted"}
+ ]}

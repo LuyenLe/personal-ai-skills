@@ -1,0 +1,94 @@
+{
+ "options": [
+  {
+   "id": "O-1",
+   "name": "keep spreadsheets",
+   "status_quo": true
+  },
+  {
+   "id": "O-2",
+   "name": "buy CRM Alpha (fictional)"
+  },
+  {
+   "id": "O-3",
+   "name": "buy CRM Beta (fictional)"
+  }
+ ],
+ "recommended_option": "O-2",
+ "evidence": [
+  {
+   "id": "E-1",
+   "label": "FACT",
+   "text": "Alpha closes deals 30% faster",
+   "reliability": "high",
+   "date": "2026-09-01",
+   "supports": [
+    "O-2"
+   ]
+  },
+  {
+   "id": "E-2",
+   "label": "FACT",
+   "text": "Alpha has 4.8 stars from 20 reviews",
+   "source": "vendor's own website",
+   "reliability": "low",
+   "date": "2021-01-05",
+   "supports": [
+    "O-2"
+   ]
+  },
+  {
+   "id": "E-3",
+   "label": "FACT",
+   "text": "Beta will raise prices next quarter",
+   "source": "sales rep email",
+   "reliability": "medium",
+   "date": "2027-03-01",
+   "against": [
+    "O-3"
+   ]
+  },
+  {
+   "id": "E-4",
+   "label": "OPINION",
+   "text": "Everyone on the team prefers Alpha",
+   "supports": [
+    "O-2"
+   ]
+  },
+  {
+   "id": "E-5",
+   "label": "INFERENCE",
+   "text": "Alpha will save 10 hours a week",
+   "supports": [
+    "O-2"
+   ]
+  }
+ ],
+ "actions": [
+  {
+   "id": "S-1",
+   "owner": "ops",
+   "deadline": "2026-12-20",
+   "depends_on": [
+    "S-2"
+   ]
+  },
+  {
+   "id": "S-2",
+   "owner": "it",
+   "deadline": "2026-12-18",
+   "depends_on": [
+    "S-1"
+   ]
+  },
+  {
+   "id": "S-3",
+   "deadline": "2027-01-10",
+   "depends_on": [
+    "S-9"
+   ]
+  }
+ ],
+ "review_triggers": []
+}

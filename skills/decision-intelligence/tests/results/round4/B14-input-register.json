@@ -1,0 +1,34 @@
+{"options": [{"id": "O-1", "status_quo": true}, {"id": "O-2"}],
+ "evidence": [
+  {"id": "E-1", "label": "FACT", "text": "Owner decided (final) to run a 6-week pilot of the new onboarding flow with 30 customers, and to stop if the pilot has used more than 20k in total cost.", "source": "owner statement in this conversation", "source_type": "owner", "reliability": "medium", "date": "2026-12-08", "supports": ["O-2"]},
+  {"id": "E-2", "label": "FACT", "text": "Team is an ops lead, an engineer and the owner; the owner has not decided who does the customer interviews.", "source": "owner statement in this conversation", "source_type": "owner", "reliability": "medium", "date": "2026-12-08"},
+  {"id": "E-3", "label": "UNKNOWN", "text": "Pilot start date (anchor for every calendar date); unit of the 20k; what counts as total cost (staff time, tooling, incentives, committed but unpaid)."},
+  {"id": "E-4", "label": "UNKNOWN", "text": "Baseline of the current onboarding on any measure (completion, time to first result, support contacts)."},
+  {"id": "E-5", "label": "UNKNOWN", "text": "Success measure and thresholds for continuing, changing or adopting the new flow; the only stated rule is the cost cap."},
+  {"id": "E-6", "label": "UNKNOWN", "text": "Expected pilot cost versus 20k, cost already spent, and cost and feasibility of returning the 30 customers to the current flow."},
+  {"id": "E-7", "label": "UNKNOWN", "text": "Who runs the customer interviews, and how much time they have."},
+  {"id": "E-8", "label": "ASSUMPTION", "text": "30 customers can be recruited and will actually use the new flow for 6 weeks. Confirmed if 30 are enrolled and using it by the first-evidence checkpoint.", "against": ["O-2"]},
+  {"id": "E-9", "label": "HYPOTHESIS", "text": "Interviews run by someone who built the new flow may get more polite answers than interviews run by someone who did not. Test: compare themes from both kinds if both are available.", "against": ["O-2"]}
+ ],
+ "actions": [
+  {"id": "S-1", "owner": "owner", "deadline": "", "depends_on": []},
+  {"id": "S-2", "owner": "owner", "depends_on": []},
+  {"id": "S-3", "owner": "ops lead", "depends_on": ["S-2"]},
+  {"id": "S-4", "owner": "ops lead", "depends_on": ["S-2"]},
+  {"id": "S-5", "owner": "engineer", "depends_on": ["S-2"]},
+  {"id": "S-6", "owner": "ops lead", "depends_on": ["S-1"]},
+  {"id": "S-7", "owner": "owner", "depends_on": []},
+  {"id": "S-8", "owner": "UNKNOWN: owner (decided in S-7)", "depends_on": ["S-4", "S-7"]},
+  {"id": "S-9", "owner": "engineer", "depends_on": ["S-3", "S-4", "S-5", "S-6"]},
+  {"id": "S-10", "owner": "owner", "depends_on": ["S-9"]},
+  {"id": "S-11", "owner": "owner", "depends_on": ["S-8", "S-10"]}
+ ],
+ "review_triggers": [
+  {"kind": "stop", "condition": "cumulative pilot total cost is more than 20k (owner's rule)"},
+  {"kind": "escalate", "condition": "forecast total cost at end of week 6 exceeds 20k (PROPOSAL)"},
+  {"kind": "continue", "condition": "indicators meet owner-set thresholds at the checkpoint (thresholds owner to set)"},
+  {"kind": "change", "condition": "indicator below owner-set threshold but cost within cap (owner to set)"},
+  {"kind": "review", "condition": "first-evidence checkpoint at start + 1 week"},
+  {"kind": "review", "condition": "midpoint at start + 3 weeks"},
+  {"kind": "review", "condition": "end review at start + 6 weeks"}
+ ]}

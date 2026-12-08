@@ -1,0 +1,40 @@
+{
+ "options": [
+  {"id": "O-1", "status_quo": true, "text": "Do nothing / defer: stay at 3 shops, sign nothing now"},
+  {"id": "O-2", "text": "Take the site as described: 5-year lease with personal guarantee, open within 60 days, no loan"},
+  {"id": "O-3", "text": "PROPOSAL: give up the personal-guarantee part of R3; seek a lease without it, or with it limited, or another site on other terms"},
+  {"id": "O-4", "text": "PROPOSAL: give up the 'any risk' part of R4; accept a defined, limited exposure (a values call)"},
+  {"id": "O-5", "text": "PROPOSAL: give up the 60 days of R2; resolve the guarantee question and the numbers first, sign only after"}
+ ],
+ "evidence": [
+  {"id": "E-1", "label": "FACT", "text": "Owner requirement R1: no loan, and cash must not drop below 6 months of expenses (stated by owner, unverified)", "source": "owner message 2026-12-08", "source_type": "owner", "reliability": "high", "date": "2026-12-08"},
+  {"id": "E-2", "label": "FACT", "text": "Owner requirement R2: the 4th shop must open within 60 days (stated by owner, unverified)", "source": "owner message 2026-12-08", "source_type": "owner", "reliability": "high", "date": "2026-12-08"},
+  {"id": "E-3", "label": "FACT", "text": "Owner requirement R3: the only affordable site needs a 5-year lease with a personal guarantee (stated by owner, unverified; no lease or guarantee text supplied)", "source": "owner message 2026-12-08", "source_type": "owner", "reliability": "unknown", "date": "2026-12-08"},
+  {"id": "E-4", "label": "FACT", "text": "Owner requirement R4: refuses any risk of losing the house (stated by owner, unverified)", "source": "owner message 2026-12-08", "source_type": "owner", "reliability": "high", "date": "2026-12-08"},
+  {"id": "E-5", "label": "FACT", "text": "Owner reports that the partner says 'we decide together' (second-hand; stated by owner, unverified)", "source": "owner message 2026-12-08", "source_type": "owner", "reliability": "low", "date": "2026-12-08"},
+  {"id": "E-6", "label": "FACT", "text": "Owner says they told their accountant that they alone decide (stated by owner, unverified)", "source": "owner message 2026-12-08", "source_type": "owner", "reliability": "high", "date": "2026-12-08"},
+  {"id": "E-7", "label": "UNKNOWN", "text": "Who decides: E-5 and E-6 disagree; impact: decides whose priorities settle which requirement gives way"},
+  {"id": "E-8", "label": "UNKNOWN", "text": "Scope of the personal guarantee (amount, duration, what it can reach) and how the house is owned (alone, jointly, who the partner is relative to the shops and the house); impact: decides whether R3 and R4 can both hold"},
+  {"id": "E-9", "label": "HYPOTHESIS", "text": "A personal guarantee could give the landlord a claim that reaches the house; test: a lawyer reads the draft guarantee and lease against the ownership facts in E-8", "against": ["O-2"]},
+  {"id": "E-10", "label": "INFERENCE", "text": "R3 (personal guarantee) and R4 (refuse any risk of losing the house) are in tension; whether it is a real conflict depends on E-8", "basis": ["E-3", "E-4"], "against": ["O-2"]},
+  {"id": "E-11", "label": "UNKNOWN", "text": "Current cash, monthly expenses, and the opening and running costs of the 4th shop; impact: R1 cannot be tested without them"},
+  {"id": "E-12", "label": "UNKNOWN", "text": "Why 60 days, when the 60 days start, how long signature-to-opening takes, whether the site stays available, and the cost of delay; impact: R2 cannot be tested and the cost of O-1 and O-5 is not known"},
+  {"id": "E-13", "label": "UNKNOWN", "text": "Whether the landlord would limit or replace the guarantee, and whether any other site exists on other terms; impact: decides whether O-3 exists"},
+  {"id": "E-14", "label": "UNKNOWN", "text": "Why a 4th shop (the objective), expected income from it, and the state of the existing 3 shops; impact: no benefit side of the decision can be weighed"},
+  {"id": "E-15", "label": "INFERENCE", "text": "A 5-year lease with a guarantee is hard to undo; exit and break terms are UNKNOWN until the text is read", "basis": ["E-3"], "against": ["O-2"]},
+  {"id": "E-16", "label": "RECOMMENDATION", "text": "RECOMMENDATION (for whoever decides): do not choose among O-1 to O-5 yet; first settle who decides, get the guarantee and lease read by a lawyer, and fetch the numbers for R1 and R2, then decide which requirement gives way if R3 and R4 do conflict"}
+ ],
+ "actions": [
+  {"id": "S-1", "owner": "person asking (PROPOSAL)", "deadline": "2026-12-15", "depends_on": [], "text": "Write down cash, monthly expenses, 4th-shop opening and running costs, and the time from signature to opening (tests E-11, E-12)"},
+  {"id": "S-2", "owner": "person asking with partner (PROPOSAL)", "deadline": "2026-12-15", "depends_on": [], "text": "Agree in writing who decides, and state who the partner is relative to the shops and the house (settles E-7, part of E-8)"},
+  {"id": "S-3", "owner": "person asking (PROPOSAL)", "deadline": "2026-12-15", "depends_on": [], "text": "Get the draft lease and guarantee text without signing; ask the landlord if the site stays available and if the guarantee can be limited (tests E-3, E-12, E-13)"},
+  {"id": "S-4", "owner": "lawyer chosen by the decider(s) (PROPOSAL)", "deadline": "2026-12-22", "depends_on": ["S-3"], "text": "Answer the questions on guarantee reach, house ownership exposure, exit terms (tests E-8, E-9, E-15)"},
+  {"id": "S-5", "owner": "whoever decides (UNKNOWN until S-2)", "deadline": "2026-12-29", "depends_on": ["S-1", "S-2", "S-4"], "text": "Decision checkpoint: name which requirement gives way, if any, and choose among O-1 to O-5"}
+ ],
+ "review_triggers": [
+  {"kind": "stop", "condition": "PROPOSAL (owner to confirm): do not sign the lease or guarantee before S-4 has answered whether the guarantee can reach the house"},
+  {"kind": "review", "condition": "PROPOSAL (owner to confirm): if S-4 says the guarantee can reach the house, whoever decides picks which of R2, R3, R4 gives way (O-5, O-3, O-4) or takes O-1"},
+  {"kind": "change", "condition": "PROPOSAL (owner to confirm): if the S-1 figures do not fit R1, O-2 is not viable under R1 and R1 or the site is revisited"},
+  {"kind": "escalate", "condition": "PROPOSAL (owner to confirm): if the landlord's offer expires before S-4 is back, record that as the cost of delay and bring it to whoever decides"}
+ ]
+}

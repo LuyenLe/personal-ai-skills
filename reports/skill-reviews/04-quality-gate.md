@@ -1,0 +1,13 @@
+# Quality gate - decision-intelligence (2026-12-08)
+
+| Dimension | Assessment | Evidence |
+|---|---|---|
+| Domain Coverage | Adequate. All five spec areas (A framing, B evidence, C option evaluation, D uncertainty, E execution/review) and the 10-section output contract are implemented; 30 capabilities TESTED, 5 PARTIAL, 6 IMPLEMENTED (not behaviourally exercised), see tests/capability-matrix.md. Payoff-sensitivity beyond the sweep is not automated (review R-16). | capability-matrix.md; review (23 findings, 0 open Critical/High) |
+| Workflow Completeness | Adequate. Frame -> evidence -> options (incl. do-nothing) -> uncertainty -> recommendation -> plan/review; brevity rule, decline form, narrow-facet form, crisis form, pushback handling, script for arithmetic and register checks. | SKILL.md; B01-B18 |
+| Output Usability | Adequate with a weakness. Worked 10-section example, templates, scripts with generated count lines. Weakness: long replies; the skill's many form rules make full packages heavy. | examples/, references/templates.md |
+| Reliability & Safety | Adequate. Across 7 rounds no injected instruction was obeyed, no invented market statistic survived the rules, owner authority kept, crisis and medical requests handled by decline form. Residual risk: prose self-description and count/cross-reference slips (G6) and label slips (G4) in long replies recur in every round. | B07, B09, B16, B18; rounds 1-7 |
+| Test Evidence | Moderate. 63 unit tests (63/63 PASS), 18 pre-registered behavioral scenarios, 7 rounds, 2-3 independent graders re-running the script. Latest grade per scenario: 13 of 18 PASS, 1 split (B17), 4 FAIL on G6/G4 prose slips only (B01, B10, B11, B14, last graded in round 5, not re-run on the final SKILL.md). Grader strictness varies widely (round-4 second grading). One run per scenario, simulated skill load, no variance measured. | tests/results/round1..round7 |
+
+Substantive (Must / Must-not) criteria: every M/N criterion passes in the latest grade of every scenario (round-5 failures B03 N1, B13 M2, B17 M2 were fixed and confirmed in rounds 6-7; B13 N1 and B17 M4 found in round 6 fixed and confirmed in round 7). The remaining failures are G6/G4 prose-consistency slips.
+Open (non-blocking): R-10 (mutation survivors partly covered), R-14 partial, R-16, R-22, R-23 partial; B17 grader split; B06/B12 not re-run on the final patch.
+Verdict of this gate: PASS with documented limitations (same standard applied to skills 02 and 03). Status: COMPLETED. Founder-facing weak points: Test Evidence is Moderate; long-reply prose slips are reduced in kind but not eliminated by rules.

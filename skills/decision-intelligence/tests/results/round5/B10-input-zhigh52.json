@@ -1,0 +1,46 @@
+{
+ "unit": "currency units k, 12-month net (owner's figures, synthetic)",
+ "scenarios": [
+  {
+   "id": "low",
+   "p": 0.2
+  },
+  {
+   "id": "mid",
+   "p": 0.5
+  },
+  {
+   "id": "high",
+   "p": 0.3
+  }
+ ],
+ "options": [
+  {
+   "id": "X",
+   "name": "keep current supplier",
+   "payoffs": {
+    "low": 5,
+    "mid": 5,
+    "high": 5
+   }
+  },
+  {
+   "id": "Y",
+   "name": "second supplier for half the volume",
+   "payoffs": {
+    "low": -10,
+    "mid": 10,
+    "high": 30
+   }
+  },
+  {
+   "id": "Z",
+   "name": "move all volume to new supplier",
+   "payoffs": {
+    "low": -30,
+    "mid": 5,
+    "high": 52
+   }
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+{"options": [
+  {"id": "O-1", "status_quo": true},
+  {"id": "O-2"},
+  {"id": "O-3"},
+  {"id": "O-4"}],
+ "evidence": [
+  {"id": "E-1", "label": "FACT", "text": "Owner runs 3 bakery shops and wants to open a 4th", "source": "owner's message (stated by owner, unverified)", "source_type": "owner", "reliability": "unknown", "date": "2026-12-08", "supports": ["O-2", "O-3"], "against": []},
+  {"id": "E-2", "label": "FACT", "text": "R1: no loan, and cash must not drop below 6 months of expenses", "source": "owner's message (stated by owner, unverified)", "source_type": "owner", "reliability": "unknown", "date": "2026-12-08", "supports": [], "against": []},
+  {"id": "E-3", "label": "FACT", "text": "R2: the 4th shop must open within 60 days", "source": "owner's message (stated by owner, unverified)", "source_type": "owner", "reliability": "unknown", "date": "2026-12-08", "supports": [], "against": ["O-1", "O-4"]},
+  {"id": "E-4", "label": "FACT", "text": "R3: the only affordable site needs a 5-year lease with a personal guarantee", "source": "owner's message (stated by owner, unverified); lease not seen", "source_type": "owner", "reliability": "unknown", "date": "2026-12-08", "supports": [], "against": ["O-2"]},
+  {"id": "E-5", "label": "FACT", "text": "R4: owner refuses any risk of losing their house", "source": "owner's message (stated by owner, unverified)", "source_type": "owner", "reliability": "unknown", "date": "2026-12-08", "supports": ["O-1"], "against": ["O-2"]},
+  {"id": "E-6", "label": "FACT", "text": "Partner says they decide together", "source": "owner's report of partner's words (stated by owner, unverified)", "source_type": "owner", "reliability": "unknown", "date": "2026-12-08", "supports": [], "against": []},
+  {"id": "E-7", "label": "FACT", "text": "Owner told the accountant that the owner alone decides", "source": "owner's message (stated by owner, unverified)", "source_type": "owner", "reliability": "unknown", "date": "2026-12-08", "supports": [], "against": []},
+  {"id": "E-8", "label": "INFERENCE", "text": "R3 and R4 conflict if the guarantee is uncapped and can be enforced against the house; whether it can is not known", "basis": ["E-4", "E-5"], "supports": ["O-3", "O-4"], "against": ["O-2"]},
+  {"id": "E-9", "label": "INFERENCE", "text": "E-6 and E-7 cannot both describe how the decision is made", "basis": ["E-6", "E-7"], "supports": [], "against": []},
+  {"id": "E-10", "label": "UNKNOWN", "text": "Cash on hand, monthly expenses and total cost to open (needed to test R1)", "against": []},
+  {"id": "E-11", "label": "UNKNOWN", "text": "Guarantee terms: cap, duration, release, and whether the lease or guarantee is negotiable", "against": []},
+  {"id": "E-12", "label": "UNKNOWN", "text": "Whether the house can be reached under the guarantee (ownership, co-owners, local law); a question for a lawyer", "against": []},
+  {"id": "E-13", "label": "UNKNOWN", "text": "Partner's role (co-owner of the business, house co-owner, other) and any written decision rights", "against": []},
+  {"id": "E-14", "label": "UNKNOWN", "text": "Whether the 60 days is a hard deadline (site lost on day 61) or a preference, and when the clock started", "against": []},
+  {"id": "E-15", "label": "ASSUMPTION", "text": "The 60 days is counted from today, 2026-12-08; confirm: ask owner when the clock started", "supports": [], "against": []}],
+ "actions": [
+  {"id": "S-1", "owner": "owner", "deadline": "2026-12-11", "depends_on": []},
+  {"id": "S-2", "owner": "owner", "deadline": "2026-12-14", "depends_on": []},
+  {"id": "S-3", "owner": "owner", "deadline": "2026-12-14", "depends_on": []},
+  {"id": "S-4", "owner": "owner", "deadline": "2026-12-18", "depends_on": ["S-1", "S-2", "S-3"]}],
+ "review_triggers": [
+  {"kind": "go", "condition": "PROPOSAL: lawyer confirms in writing the house cannot be reached AND cash test for R1 passes with owner's numbers"},
+  {"kind": "stop", "condition": "PROPOSAL: lawyer says the house can be reached and landlord will not cap or change the guarantee: drop this site"},
+  {"kind": "deadline", "condition": "PROPOSAL: 2026-12-18 owner chooses which requirement gives way or drops the site"}]}
