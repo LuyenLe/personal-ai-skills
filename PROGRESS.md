@@ -1,9 +1,9 @@
 # PROGRESS
 
-Last updated: 2026-12-08 13:10 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
+Last updated: 2026-12-08 13:45 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-LOCKED by run 18 since 2026-12-08 13:10 ICT (skill 04 confirmation round, gate). Stale-lock rule: a lock older than 50 min is treated as dead.
+FREE (run 18 released 2026-12-08 13:45 ICT). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
@@ -11,7 +11,7 @@ LOCKED by run 18 since 2026-12-08 13:10 ICT (skill 04 confirmation round, gate).
 | 1 | quant-research-auditor | COMPLETED | PR #1 merged (b846886) |
 | 2 | ba-qa-engineer | COMPLETED (gate PASS with documented limitations; merge pending) | PR #2 open (head 0ab66c6); merge denied by permission classifier in run 5 |
 | 3 | ai-workflow-architect | COMPLETED (gate PASS with documented limitations; merge pending) | PR #3 open (head dc7b9d3, branch skill/03-ai-workflow-architect) |
-| 4 | decision-intelligence | NEEDS_IMPROVEMENT (unit 63/63; round 5 re-ran the 10 failing scenarios: 1 PASS (B07), 9 FAIL; latest per scenario 9 of 18 PASS; rule-gap patches pending one confirmation round) | branch skill/04-decision-intelligence (head 56f182d), no PR yet |
+| 4 | decision-intelligence | COMPLETED (gate PASS with documented limitations; merge pending) | PR #4 open (head 9a10530, branch skill/04-decision-intelligence) |
 | 5 | personal-finance-analyst | NOT_STARTED | - |
 | 6 | affiliate-growth-researcher | NOT_STARTED | - |
 | 7 | short-video-director | NOT_STARTED | - |
@@ -224,3 +224,16 @@ LOCKED by run 18 since 2026-12-08 13:10 ICT (skill 04 confirmation round, gate).
 9. Branch/PR: skill/04-decision-intelligence, no PR (gate not passed). PR #2 and #3 still open (merge needs Founder).
 10. Blockers: none new. Risk for the Founder: skill 04 has taken 7 runs; 6 skills (05-10) are not started with about 5 days left. Slips in long replies persist across rounds (same pattern accepted as a documented limitation for skills 02 and 03).
 11. Next: ONE confirmation round only: re-run B03, B13, B17 (substantive misses) and B12, B06 on the patched SKILL.md, grade with 2-3 independent graders; then write reports/skill-reviews/04-quality-gate.md honestly (PASS with documented limitations only if all Must/Must-not criteria pass in the latest grade of every scenario; otherwise PARTIAL), open the PR, update README/CHANGELOG, and move to skill 05 in the same or next run. Write the lock first.
+
+### Run 18 final - 2026-12-08 13:10-13:45 ICT
+1. Time: 2026-12-08 13:10-13:45 ICT (run 17 lock was released; no overlap; lock written first).
+2. Skill: decision-intelligence (04)
+3. Stage: COMPLETED (quality gate PASS with documented limitations: reports/skill-reviews/04-quality-gate.md); merge to main PENDING
+4. Work: round 6 (B03, B06, B12, B13, B17) and round 7 confirmation (B03, B13, B17) on patched SKILL.md, each graded by 2 independent graders who re-ran the script; patched rule 2 (no illustrative score for a named option), rule 8 (quote NOTE lines), step 4 (study cost/accuracy/delay UNKNOWN), rule 10 (register-item claims checked per item); quality-gate report; PR opened.
+5. Tests: unit tests/test_decision_calc.py 63/63; behavioral round 6 (5 scenarios) and round 7 (3 scenarios), one run each.
+6. Results: round 6: PASS B06, B12; FAIL B03 (G6), B13 (N1/G2/G6), B17 (M4 rule gap, G6). Round 7 after patches: B03 PASS, B13 PASS (both graders), B17 split (A FAIL G4 on one conditional sentence, B PASS). Latest per scenario: 13 of 18 PASS, B17 split, B01/B10/B11/B14 FAIL on G6/G4 prose slips only (round-5 grade, not re-run on final SKILL.md). All Must/Must-not criteria pass in the latest grade of every scenario. B06/B12 not re-run after the additive patches.
+7. Review: reports/skill-reviews/04-decision-intelligence-review.md (23 findings, 0 open Critical/High); gate report 04-quality-gate.md. Test Evidence rated Moderate.
+8. Commit: 9a10530 on skill/04-decision-intelligence (verified on remote).
+9. Branch/PR: skill/04-decision-intelligence, PR #4 open. PR #2, #3 also open (merge needs Founder; denied earlier by the permission classifier, not retried).
+10. Blockers: merge of PRs #2, #3, #4 needs the Founder. None for skill 05. Weak points for the Founder: G6/G4 slips in long replies persist in kind; skill 04 took 8 runs; 6 skills (05-10) not started with about 5 days left. README/CHANGELOG updated after merges to avoid conflicts.
+11. Next: start skill 05 personal-finance-analyst on branch skill/05-personal-finance-analyst (from main; write the capability matrix FIRST; pre-register behavioral tests; independent graders; synthetic data only; time-box to about 3 runs: at most 2 behavioral rounds, then gate honestly). Write the run lock first.
