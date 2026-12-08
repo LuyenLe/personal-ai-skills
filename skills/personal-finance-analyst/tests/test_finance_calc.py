@@ -103,7 +103,7 @@ class TestValidate(unittest.TestCase):
     def test_bad_period_and_missing_income(self):
         x = d()
         x["expenses"][0]["period"] = "fortnight"
-        x["income"] = []
+        del x["income"]
         c = self.codes(x)
         self.assertIn("E_PERIOD", c)
         self.assertIn("E_NO_INCOME", c)
@@ -118,7 +118,7 @@ class TestValidate(unittest.TestCase):
 
     def test_validate_exit_code(self):
         x = d()
-        x["income"] = []
+        del x["income"]
         self.assertEqual(run(["validate"], x)[0], 1)
         self.assertEqual(run(["validate"], d())[0], 0)
 
@@ -184,7 +184,7 @@ class TestCashflow(unittest.TestCase):
 
     def test_refuses_on_errors(self):
         x = d()
-        x["income"] = []
+        del x["income"]
         code, out = run(["cashflow"], x)
         self.assertEqual(code, 1)
         self.assertNotIn("NET CASHFLOW", out)
@@ -441,6 +441,57 @@ class TestScenario(unittest.TestCase):
         code, out = run(["cashflow", "/nonexistent.json"])
         self.assertEqual(code, 1)
         self.assertIn("E_FILE", out)
+
+
+class TestRound1Fixes(unittest.TestCase):
+    def test_long_term_loan_no_crash(self):
+        code, out = run(["loan", "--principal", "600000000", "--rate", "11", "--term", "240"])
+        self.assertEqual(code, 0)
+        self.assertIn("EFFECTIVE COST all-in", out)
+
+    def test_rate_shock_never_lowers_payment(self):
+        x = d()
+        x["debts"][2]["monthly_payment"] = 8_500_000  # below annuity: W_TERM_MISMATCH case
+        _, a = run(["scenario", "--rate-shock-pp", "0", "--horizon", "12"], x)
+        _, b = run(["scenario", "--rate-shock-pp", "2", "--horizon", "12"], x)
+        ea = float(re.search(r"SCENARIO: .*cash at month 12 = (-?[\d,\.]+)", a).group(1).replace(",", ""))
+        eb = float(re.search(r"SCENARIO: .*cash at month 12 = (-?[\d,\.]+)", b).group(1).replace(",", ""))
+        self.assertLess(eb, ea)
+
+    def test_lump_larger_than_balance_noted(self):
+        x = TestDebt().two()
+        _, out = run(["debt", "--lump", "5000", "--lump-target", "SMALL"], x)
+        self.assertIn("is larger than the balance of SMALL", out)
+        self.assertIn("2,000.00 of it is not applied", out)
+
+    def test_empty_income_is_warning_not_error(self):
+        x = d()
+        x["income"] = []
+        codes = [c for _, c, _ in fc.validate(x)]
+        self.assertIn("W_ZERO_INCOME", codes)
+        self.assertNotIn("E_NO_INCOME", codes)
+        code, out = run(["cashflow"], x)
+        self.assertEqual(code, 0)
+        x2 = d()
+        del x2["income"]
+        self.assertIn("E_NO_INCOME", [c for _, c, _ in fc.validate(x2)])
+
+    def test_unknown_rate_is_unknown_not_zero(self):
+        x = d()
+        x["debts"][0]["annual_rate_pct"] = None
+        codes = [c for _, c, _ in fc.validate(x)]
+        self.assertIn("W_RATE_UNKNOWN", codes)
+        _, out = run(["cashflow"], x)
+        self.assertIn("rate=UNKNOWN", out)
+        code, out2 = run(["debt"], x)
+        self.assertEqual(code, 1)
+        self.assertIn("E_RATE_UNKNOWN", out2)
+
+    def test_monthly_rate_shows_annualised(self):
+        x = d()
+        x["debts"][0].update(annual_rate_pct=4, rate_period="month")
+        _, out = run(["cashflow"], x)
+        self.assertIn("(= 48% nominal annual)", out)
 
 
 if __name__ == "__main__":

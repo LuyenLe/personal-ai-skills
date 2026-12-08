@@ -72,7 +72,10 @@ def annuity(p, r_month, n):
 
 
 def debt_rate_month(d, shock_pp=0.0):
-    rate = d["annual_rate_pct"]
+    rate = d.get("annual_rate_pct")
+    if rate is None:
+        return 0.0  # callers must check rate_known(); cashflow prints interest as UNKNOWN
+    rate = rate
     if d.get("rate_period") == "month":
         rate = rate * 12
     if d.get("rate_type") == "floating":
@@ -80,11 +83,15 @@ def debt_rate_month(d, shock_pp=0.0):
     return rate / 12 / 100
 
 
+def rate_known(d):
+    return num(d.get("annual_rate_pct"))
+
+
 def debt_payment(d):
     """Monthly payment: stated, else computed annuity (labelled COMPUTED by callers), else None."""
     if num(d.get("monthly_payment")) and d["monthly_payment"] > 0:
         return d["monthly_payment"], "stated"
-    if num(d.get("term_months_remaining")) and d["term_months_remaining"] > 0:
+    if rate_known(d) and num(d.get("term_months_remaining")) and d["term_months_remaining"] > 0:
         return annuity(d["principal"], debt_rate_month(d), d["term_months_remaining"]), "COMPUTED annuity from term and rate (assumption)"
     return None, "UNKNOWN"
 
@@ -110,8 +117,10 @@ def validate(data):
             add("E", "E_FORMAT", f"'{name}' must be a list")
     if any(l_ for l_ in [x for x in (income, exp, debts, assets) if not isinstance(x, list)]) or any(not isinstance(x, list) for x in (income, exp, debts, assets)):
         return out
-    if not income:
-        add("E", "E_NO_INCOME", "no income items: cashflow, savings rate and debt service ratio cannot be computed")
+    if "income" not in data:
+        add("E", "E_NO_INCOME", "no 'income' list: add it (use an empty list [] if income is currently zero)")
+    elif not income:
+        add("W", "W_ZERO_INCOME", "income list is empty: income is taken as 0 (savings rate and debt service ratio cannot be computed)")
     if not exp:
         add("W", "W_NO_EXPENSES", "no expense items: essential spending is UNKNOWN, so emergency coverage and net cashflow are not reliable")
 
@@ -193,8 +202,11 @@ def validate(data):
         if d["principal"] < 0:
             add("E", "E_NEG_BALANCE", f"debt {i}: negative principal {d['principal']} (overpayment/credit balance? record as asset)")
         r = d.get("annual_rate_pct")
+        if r is None:
+            add("W", "W_RATE_UNKNOWN", f"debt {i}: annual_rate_pct is null/missing: interest and payoff time are UNKNOWN; `debt` and `refi` need the rate (do not use a placeholder)")
+            continue
         if not num(r):
-            add("E", "E_FIELD", f"debt {i}: annual_rate_pct missing")
+            add("E", "E_FIELD", f"debt {i}: annual_rate_pct must be a number or null")
             continue
         if r < 0:
             add("E", "E_FIELD", f"debt {i}: negative rate")
@@ -250,7 +262,7 @@ def _debt_rows(data):
     rows = []
     for d in data.get("debts", []):
         pay, how = debt_payment(d)
-        interest = d["principal"] * debt_rate_month(d)
+        interest = d["principal"] * debt_rate_month(d) if rate_known(d) else None
         rows.append({"d": d, "pay": pay or 0.0, "how": how, "interest": interest})
     return rows
 
@@ -328,7 +340,14 @@ def cmd_cashflow(data, horizon):
     for r in c["drows"]:
         d = r["d"]
         pay_txt = f"{fmt(r['pay'])} ({r['how']})" if r["pay"] else "UNKNOWN"
-        print(f"DEBT {d['id']} '{d['name']}': principal={fmt(d['principal'])} rate={d['annual_rate_pct']:g}% {d.get('rate_period', 'year')} type={d.get('rate_type', 'UNKNOWN')} monthly-interest={fmt(r['interest'])} payment={pay_txt} remaining-term={d.get('term_months_remaining', 'UNKNOWN')} collateral={d.get('collateral') or 'none stated'}")
+        if rate_known(d):
+            rate_txt = f"{d['annual_rate_pct']:g}% {d.get('rate_period', 'year')}"
+            if d.get("rate_period") == "month":
+                rate_txt += f" (= {d['annual_rate_pct'] * 12:g}% nominal annual)"
+            int_txt = fmt(r["interest"])
+        else:
+            rate_txt = int_txt = "UNKNOWN"
+        print(f"DEBT {d['id']} '{d['name']}': principal={fmt(d['principal'])} rate={rate_txt} type={d.get('rate_type', 'UNKNOWN')} monthly-interest={int_txt} payment={pay_txt} remaining-term={d.get('term_months_remaining', 'UNKNOWN')} collateral={d.get('collateral') or 'none stated'}")
     # liquidity
     liq = c["liq"]
     assets_total = sum(liq.values())
@@ -434,6 +453,9 @@ def build_sim_debts(data, assume_prepay):
     return out, notes
 
 
+notes_lump = []
+
+
 def simulate(debts_in, extra, strategy, lump, lump_target, rollover, max_months):
     debts = [dict(x) for x in debts_in]
     total_budget = sum(x["pay"] for x in debts) + extra
@@ -443,6 +465,9 @@ def simulate(debts_in, extra, strategy, lump, lump_target, rollover, max_months)
     if lump and lump_target:
         t = next(x for x in debts if x["id"] == lump_target)
         red = min(t["bal"], lump / (1 + t["fee"]))
+        excess = lump - red * (1 + t["fee"])
+        if excess > 0.005:
+            notes_lump.append(excess)
         t["bal"] -= red
         fee_total += red * t["fee"]
         paid_total += red * (1 + t["fee"])
@@ -491,6 +516,10 @@ def simulate(debts_in, extra, strategy, lump, lump_target, rollover, max_months)
 def cmd_debt(data, extra, lump, lump_target, assume_prepay, max_months):
     if report_validation(data):
         return 1
+    unk = [d["id"] for d in data.get("debts", []) if d.get("principal", 0) > 0 and not rate_known(d)]
+    if unk:
+        print("E_RATE_UNKNOWN debt schedules need every interest rate; missing for: " + ", ".join(unk) + " (ask the lender; no placeholder is used)")
+        return 1
     debts, notes = build_sim_debts(data, assume_prepay)
     if not debts:
         print("UNKNOWN no debts with positive principal")
@@ -530,6 +559,7 @@ def cmd_debt(data, extra, lump, lump_target, assume_prepay, max_months):
     base = simulate(debts, 0.0, "none", 0.0, None, False, max_months)
     print(f"BASELINE minimums only, no rollover: months={base['months']}{'' if base['done'] else '+ (NOT paid off; remaining ' + fmt(base['remaining']) + ')'} total-interest={fmt(base['interest'])} payoff-months={base['payoff']}")
     res = {}
+    del notes_lump[:]
     for strat in ("avalanche", "snowball"):
         r = simulate(debts, extra, strat, lump or 0.0, lump_target, True, max_months)
         res[strat] = r
@@ -542,6 +572,8 @@ def cmd_debt(data, extra, lump, lump_target, assume_prepay, max_months):
         print(f"{strat.upper()} extra={fmt(extra)}/month lump={fmt(lump or 0)}: months={r['months']}{status} total-interest={fmt(r['interest'])} prepay-fees={fmt(r['fees'])} payoff-order(debt@month)={order}")
         if base["done"] and r["done"]:
             print(f"{strat.upper()} interest saved vs baseline = {fmt(base['interest'] - r['interest'])}; months saved = {base['months'] - r['months']}")
+    if notes_lump:
+        print(f"NOTE the lump {fmt(lump)} is larger than the balance of {lump_target} (plus any prepay fee): {fmt(notes_lump[0])} of it is not applied to any debt and is not counted as saved")
     a, s = res["avalanche"], res["snowball"]
     if a["done"] and s["done"]:
         diff = s["interest"] + s["fees"] - a["interest"] - a["fees"]
@@ -557,8 +589,11 @@ def cmd_debt(data, extra, lump, lump_target, assume_prepay, max_months):
 def irr_month(cfs):
     """Monthly IRR of cashflows cfs[0..n] by bisection; returns None if no sign change."""
     def npv(r):
-        return sum(cf / (1 + r) ** t for t, cf in enumerate(cfs))
-    lo, hi = -0.99, 10.0
+        try:
+            return sum(cf / (1 + r) ** t for t, cf in enumerate(cfs))
+        except (OverflowError, ZeroDivisionError):
+            return float("inf")
+    lo, hi = -0.5, 5.0
     flo, fhi = npv(lo), npv(hi)
     if flo * fhi > 0:
         return None
@@ -659,7 +694,8 @@ def run_scenario(data, c, args, sell=None):
         r = debt_rate_month(d, args.rate_shock_pp or 0.0)
         if d.get("rate_type") == "floating" and args.rate_shock_pp:
             if num(d.get("term_months_remaining")) and d["term_months_remaining"] > 0:
-                pay = annuity(d["principal"], r, d["term_months_remaining"])
+                n_ = d["term_months_remaining"]
+                pay = pay + (annuity(d["principal"], r, n_) - annuity(d["principal"], debt_rate_month(d), n_))
             else:
                 pay = pay + d["principal"] * (args.rate_shock_pp / 1200)
         debts.append(dict(bal=float(d["principal"]), r=r, pay=pay))
@@ -723,7 +759,7 @@ def cmd_scenario(data, args):
                                  "rate_shock_pp": None, "one_off": None, "job_loss_months": None, "residual_income": None, "essential_only": False})
     base = run_scenario(data, c, zero)
     shock = run_scenario(data, c, args)
-    print(f"CONVENTIONS horizon={args.horizon} months; month-by-month cash = previous + income - expenses - debt service - one-off; income returns to normal after any job-loss months (re-employment at same income assumed); debts amortise at stated payments; floating debts re-priced from month 1 only when --rate-shock-pp given (annuity over remaining term if known)")
+    print(f"CONVENTIONS horizon={args.horizon} months; month-by-month cash = previous + income - expenses - debt service - one-off; income returns to normal after any job-loss months (re-employment at same income assumed); debts amortise at stated payments; floating debts re-priced from month 1 only when --rate-shock-pp given (stated payment + the annuity increase caused by the rate rise over the remaining term, or + balance x shock/12 if the term is unknown)")
     print(f"STARTING available cash (liquid only) = {fmt(c['liq']['liquid'])}")
     if args.essential_only:
         print("ASSUMPTION discretionary and irregular spending suspended (essential-only); irregular items still fall due in reality: check")
@@ -739,6 +775,9 @@ def cmd_scenario(data, args):
         line("SCENARIO keep asset", r_keep)
         line("SCENARIO sell asset", r_sell)
         print(f"SELL vs KEEP cash at month {args.horizon}: difference = {fmt(r_sell['end_cash'] - r_keep['end_cash'])} (sell - keep); excludes taxes, fees and any price change of the asset, which are UNKNOWN unless the owner supplies them")
+    unkr = [d["id"] for d in data.get("debts", []) if d.get("principal", 0) > 0 and not rate_known(d)]
+    if unkr:
+        print("NOTE interest rate UNKNOWN for " + ", ".join(unkr) + ": balances of these debts are not amortised correctly; only their stated payments are used")
     if args.rate_shock_pp:
         unk = [d["id"] for d in data.get("debts", []) if d.get("rate_type") not in ("fixed", "floating")]
         if unk:
