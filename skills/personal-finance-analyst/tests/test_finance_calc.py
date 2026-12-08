@@ -523,5 +523,152 @@ class TestRun20Patches(unittest.TestCase):
         self.assertNotIn("owner-set", out)
 
 
+def mini(**kw):
+    x = {"currency": "VND", "as_of": "2026-12-01",
+         "income": [{"id": "I1", "name": "Salary", "amount": 1000, "period": "month", "type": "fixed"}],
+         "expenses": [{"id": "X1", "name": "Food", "amount": 1000, "period": "month", "category": "essential"}],
+         "debts": [], "assets": [{"id": "A1", "name": "Cash", "value": 1000, "liquidity": "liquid"}]}
+    x.update(kw)
+    return x
+
+
+def lump_debt(i, amt, m, bal=1000):
+    return {"id": i, "name": "Loan " + i, "principal": bal, "annual_rate_pct": 12, "rate_type": "fixed", "monthly_payment": 0.0 + 1,
+            "due_amount": amt, "due_in_months": m, "early_repayment_allowed": None, "collateral": "none"}
+
+
+class TestReview05(unittest.TestCase):
+    """Regression tests for independent review findings R-02..R-17 (run 21)."""
+
+    def test_r02_scenario_deducts_balloon_in_month_due(self):
+        x = mini(debts=[lump_debt("D1", 1200, 3)])
+        code, out = run(["scenario", "--horizon", "6"], x)
+        self.assertEqual(code, 0)
+        self.assertIn("lump 1,200.00 is paid in month 3", out)
+        self.assertIn("first month cash < 0 = month 3", out)
+
+    def test_r02_lump_after_horizon_is_noted(self):
+        _, out = run(["scenario", "--horizon", "2"], mini(debts=[lump_debt("D1", 600, 5)]))
+        self.assertIn("after the horizon of 2 months", out)
+
+    def test_r02_debt_notes_balloon_not_in_schedule(self):
+        x = mini(debts=[lump_debt("D1", 600, 3)])
+        x["debts"][0]["monthly_payment"] = 100
+        _, out = run(["debt"], x)
+        self.assertIn("NOT in these schedules", out)
+
+    def test_r03_cumulative_gap_two_lumps(self):
+        x = mini(debts=[lump_debt("D1", 600, 1), lump_debt("D2", 600, 1)])
+        _, out = run(["cashflow", "--horizon", "6"], x)
+        self.assertIn("gap = 0.00", out)
+        self.assertIn("after 600.00 already due on earlier lumps", out)
+        self.assertIn("gap = 200.00", out)
+
+    def test_r04_lump_exceeds_cash_warning_and_coverage(self):
+        x = mini(debts=[dict(lump_debt("D1", 1, 1), due_amount=None, due_in_months=None, monthly_payment=100, early_repayment_allowed=True)])
+        _, out = run(["debt", "--lump", "2500", "--lump-target", "D1"], x)
+        self.assertIn("W_LUMP_EXCEEDS_CASH", out)
+        _, out = run(["debt", "--lump", "300", "--lump-target", "D1"], x)
+        self.assertIn("available cash after paying the lump from cash = 700.00", out)
+
+    def test_r04_negative_lump_and_extra_rejected(self):
+        x = mini(debts=[dict(lump_debt("D1", 1, 1), due_amount=None, due_in_months=None, monthly_payment=100, early_repayment_allowed=True)])
+        self.assertEqual(run(["debt", "--lump", "-5", "--lump-target", "D1"], x)[0], 1)
+        self.assertEqual(run(["debt", "--extra", "-5"], x)[0], 1)
+
+    def test_r05_sell_liquid_asset_refused(self):
+        code, out = run(["scenario", "--sell", "A1", "--haircut-pct", "0"], mini())
+        self.assertEqual(code, 1)
+        self.assertIn("already in AVAILABLE CASH", out)
+
+    def test_r06_refi_current_cost_uses_partial_last_payment(self):
+        _, out = run(["refi", "--balance", "100000", "--rate", "10", "--payment", "1650", "--new-rate", "9.53", "--new-term", "89"])
+        cur = float(re.search(r"COST TO FINAL PAYOFF: current = ([\d,\.]+)", out).group(1).replace(",", ""))
+        self.assertAlmostEqual(cur, 139834.02, delta=1.0)
+        self.assertLess(cur, 140250.0)
+
+    def test_r07_duplicate_debt_and_asset_and_currency_mix(self):
+        x = mini(debts=[dict(lump_debt("D1", None, None), due_amount=None, due_in_months=None), dict(lump_debt("D2", None, None), due_amount=None, due_in_months=None, name="Loan D1")])
+        x["assets"].append(dict(x["assets"][0], id="A2"))
+        codes = [c for _, c, _ in fc.validate(x)]
+        self.assertEqual(codes.count("W_DUP"), 2)
+        y = mini()
+        del y["currency"]
+        y["income"][0]["currency"] = "USD"
+        y["expenses"][0]["currency"] = "EUR"
+        self.assertIn("E_CURRENCY_MIX", [c for _, c, _ in fc.validate(y)])
+
+    def test_r08_dsr_label_not_gross(self):
+        x = mini(debts=[dict(lump_debt("D1", None, None), due_amount=None, due_in_months=None)])
+        _, out = run(["cashflow"], x)
+        self.assertNotIn("gross monthly income", out)
+        self.assertIn("take-home unless the owner says gross", out)
+
+    def test_r12_one_off_with_irregular_items_warns(self):
+        x = mini()
+        x["expenses"].append({"id": "X2", "name": "Insurance", "amount": 120, "period": "year", "category": "irregular"})
+        _, out = run(["scenario", "--horizon", "3", "--one-off", "120", "--one-off-month", "2"], x)
+        self.assertIn("counted twice", out)
+
+    def test_r13_malformed_input_no_traceback(self):
+        x = mini()
+        x["income"] = [5]
+        code, out = run(["validate"], x)
+        self.assertEqual(code, 1)
+        self.assertIn("E_FORMAT", out)
+        fd, path = tempfile.mkstemp(suffix=".json")
+        with os.fdopen(fd, "wb") as f:
+            f.write(b'{"income": "\xe9"}')
+        try:
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                try:
+                    c = fc.main(["validate", path])
+                except SystemExit as e:
+                    c = e.code
+            self.assertEqual(c, 1)
+            self.assertIn("E_FILE", buf.getvalue())
+        finally:
+            os.unlink(path)
+        self.assertEqual(run(["scenario", "--horizon", "0"], mini())[0], 1)
+
+    def test_r14_range_checks(self):
+        self.assertEqual(run(["scenario", "--income-drop-pct", "250"], mini())[0], 1)
+        self.assertEqual(run(["refi", "--balance", "1000", "--rate", "10", "--term", "-5", "--new-rate", "9", "--new-term", "12"])[0], 1)
+        x = mini()
+        x["debts"] = [lump_debt("D1", -5000, -2)]
+        self.assertIn("E_FIELD", [c for _, c, _ in fc.validate(x)])
+        _, out = run(["scenario", "--horizon", "3", "--one-off", "50", "--one-off-month", "9"], mini())
+        self.assertIn("NOT in the SCENARIO run", out)
+        _, out = run(["scenario", "--income-drop-months", "2"], mini())
+        self.assertIn("has no effect without --income-drop-pct", out)
+
+    def test_r15_rate_fraction_in_loan_and_refi(self):
+        _, out = run(["loan", "--principal", "100000", "--rate", "0.12", "--term", "60"])
+        self.assertIn("W_RATE_FRACTION", out)
+
+    def test_r16_flat_loan_rate_line(self):
+        _, out = run(["loan", "--principal", "100000", "--rate", "12", "--term", "60", "--flat"])
+        self.assertIn("not comparable with declining-balance", out)
+        self.assertNotIn("effective annual from monthly compounding", out)
+
+    def test_r17_non_boolean_early_repayment_is_error(self):
+        x = mini(debts=[dict(lump_debt("D1", None, None), due_amount=None, due_in_months=None, early_repayment_allowed="yes")])
+        self.assertIn("E_FIELD", [c for _, c, _ in fc.validate(x)])
+
+    def test_e2_expense_increase_lowers_cash(self):
+        _, base = run(["scenario", "--horizon", "3"], mini())
+        _, up = run(["scenario", "--horizon", "3", "--expense-increase-pct", "10"], mini())
+        b = float(re.search(r"BASELINE[^\n]*cash at month 3 = (-?[\d,]+\.\d+)", up).group(1).replace(",", ""))
+        sc = float(re.search(r"SCENARIO:[^\n]*cash at month 3 = (-?[\d,]+\.\d+)", up).group(1).replace(",", ""))
+        self.assertAlmostEqual(b, 1000.0)
+        self.assertAlmostEqual(sc, 1000.0 - 3 * 100.0)
+
+    def test_income_drop_months_limits_the_drop(self):
+        _, out = run(["scenario", "--horizon", "4", "--income-drop-pct", "100", "--income-drop-months", "1"], mini())
+        sc = float(re.search(r"SCENARIO:[^\n]*cash at month 4 = (-?[\d,]+\.\d+)", out).group(1).replace(",", ""))
+        self.assertAlmostEqual(sc, 1000.0 - 1000.0)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

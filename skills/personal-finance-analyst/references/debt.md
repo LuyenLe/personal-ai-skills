@@ -15,7 +15,7 @@ If payment is at or below monthly interest the balance never falls (`W_NEG_AMORT
 
 ## Nominal vs effective cost (`loan`)
 - Stated nominal rate vs effective annual from monthly compounding: EAR = (1 + rate/12)^12 - 1.
-- All-in effective cost = IRR of: net proceeds (principal - fees) out, payments in; printed as nominal and effective annual. Fees raise it; a **flat rate** (interest on the original principal for the whole term, `--flat`) is much higher than the same stated number on a declining balance; compare offers on the all-in line.
+- All-in effective cost = IRR of: net proceeds (principal - fees) out, payments in; printed as nominal and effective annual. Fees raise it; a **flat rate** (interest on the original principal for the whole term, `--flat`) has a higher all-in cost than the same stated number on a declining balance (the script prints both); compare offers on the all-in line.
 - Contractual conditions to ask about: rate reset rules and index for floating loans, grace period, fees (origination, insurance bundled, late, early-repayment), penalties, whether payments are fixed or fall, what happens on default. Unknown conditions stay UNKNOWN.
 
 ## Refinancing / restructuring (`refi`)

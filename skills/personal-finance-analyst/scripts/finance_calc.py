@@ -45,7 +45,7 @@ def load(path):
     try:
         with open(path, encoding="utf-8") as f:
             return json.load(f)
-    except (OSError, json.JSONDecodeError) as e:
+    except (OSError, ValueError) as e:  # ValueError covers JSONDecodeError and UnicodeDecodeError
         print(f"E_FILE cannot read {path}: {e}")
         sys.exit(1)
 
@@ -117,6 +117,11 @@ def validate(data):
             add("E", "E_FORMAT", f"'{name}' must be a list")
     if any(l_ for l_ in [x for x in (income, exp, debts, assets) if not isinstance(x, list)]) or any(not isinstance(x, list) for x in (income, exp, debts, assets)):
         return out
+    for name, lst in (("income", income), ("expenses", exp), ("debts", debts), ("assets", assets)):
+        if any(not isinstance(x, dict) for x in lst):
+            add("E", "E_FORMAT", f"every item in '{name}' must be a JSON object")
+    if any(not isinstance(x, dict) for x in income + exp + debts + assets):
+        return out
     if "income" not in data:
         add("E", "E_NO_INCOME", "no 'income' list: add it (use an empty list [] if income is currently zero)")
     elif not income:
@@ -136,8 +141,12 @@ def validate(data):
             add("E", "E_DUP_ID", f"id {i} used twice ({seen_ids[i]} and {kind})")
         seen_ids[i] = kind
 
+    item_cur = {}
+
     def check_cur(kind, it):
         c = it.get("currency")
+        if c:
+            item_cur.setdefault(c, f"{kind} {it.get('id')}")
         if c and cur and c != cur:
             add("E", "E_CURRENCY_MIX", f"{kind} {it.get('id')} is in {c} but file currency is {cur}: convert first (no exchange rate is assumed)")
 
@@ -200,6 +209,16 @@ def validate(data):
         if not num(d.get("principal")):
             add("E", "E_FIELD", f"debt {i}: principal missing or not a number")
             continue
+        dsig = (str(d.get("name", "")).strip().lower(), d.get("principal"), d.get("annual_rate_pct"), d.get("monthly_payment"))
+        if dsig in seen_sig:
+            add("W", "W_DUP", f"debt {i} '{d.get('name')}' repeats {seen_sig[dsig]} (same name, principal, rate, payment): duplicate entry?")
+        else:
+            seen_sig[dsig] = i
+        for fld in ("due_amount", "due_in_months"):
+            if fld in d and d[fld] is not None and (not num(d[fld]) or d[fld] <= 0):
+                add("E", "E_FIELD", f"debt {i}: {fld} must be a positive number or null")
+        if ("due_amount" in d and d["due_amount"] is not None) != ("due_in_months" in d and d["due_in_months"] is not None):
+            add("W", "W_LUMP_INCOMPLETE", f"debt {i}: due_amount and due_in_months must both be given for the lump to be modelled")
         if d["principal"] < 0:
             add("E", "E_NEG_BALANCE", f"debt {i}: negative principal {d['principal']} (overpayment/credit balance? record as asset)")
         r = d.get("annual_rate_pct")
@@ -220,6 +239,8 @@ def validate(data):
             add("W", "W_RATE_HIGH", f"debt {i}: effective nominal annual rate {ann:g}% is very high: confirm period (per month vs per year), fees and whether it is a flat rate")
         if d.get("rate_type") not in ("fixed", "floating"):
             add("W", "W_RATE_TYPE", f"debt {i}: rate_type missing (fixed|floating): rate-shock exposure UNKNOWN")
+        if d.get("early_repayment_allowed") is not None and not isinstance(d.get("early_repayment_allowed"), bool):
+            add("E", "E_FIELD", f"debt {i}: early_repayment_allowed must be true, false or null (got {d.get('early_repayment_allowed')!r})")
         if "early_repayment_allowed" not in d or d.get("early_repayment_allowed") is None:
             add("I", "I_PREPAY_UNKNOWN", f"debt {i}: early_repayment_allowed unknown: extra payments are not modelled on it unless you pass --assume-prepay-allowed")
         pay, how = debt_payment(d)
@@ -240,8 +261,15 @@ def validate(data):
         i = a.get("id", "?")
         if not num(a.get("value")) or a["value"] < 0:
             add("E", "E_FIELD", f"asset {i}: value missing or negative")
+        asig = ("asset", str(a.get("name", "")).strip().lower(), a.get("value"), a.get("liquidity"))
+        if asig in seen_sig:
+            add("W", "W_DUP", f"asset {i} '{a.get('name')}' repeats {seen_sig[asig]} (same name, value, liquidity): duplicate entry?")
+        else:
+            seen_sig[asig] = i
         if a.get("liquidity") not in LIQ:
             add("E", "E_FIELD", f"asset {i}: liquidity must be one of {LIQ}")
+    if not cur and len(item_cur) > 1:
+        add("E", "E_CURRENCY_MIX", "items use different currencies (" + ", ".join(f"{k} in {v}" for k, v in item_cur.items()) + ") and the file has no top-level currency: convert first (no exchange rate is assumed)")
     if not any(a.get("liquidity") == "liquid" for a in assets):
         add("W", "W_NO_LIQUID", "no liquid asset listed: available cash is taken as 0 (confirm; cash on hand and bank balances belong here)")
     return out
@@ -319,7 +347,7 @@ def cmd_cashflow(data, horizon):
     print(f"NET CASHFLOW monthly = income - expenses - debt service = {fmt(net)}")
     if c["income"] > 0:
         print(f"SAVINGS RATE = net cashflow / income = {pct(net / c['income'] * 100)} (negative = deficit)")
-        print(f"DEBT SERVICE RATIO = debt service / gross monthly income = {pct(c['service'] / c['income'] * 100)}")
+        print(f"DEBT SERVICE RATIO = debt service / monthly income as entered (take-home unless the owner says gross) = {pct(c['service'] / c['income'] * 100)}")
         print(f"DEBT-TO-ANNUAL-INCOME = total debt principal / (monthly income x 12) = {c['debts_total'] / (c['income'] * 12):.2f}x")
     # volatility
     hist_items = [i for i in c["inc"] if isinstance(i.get("history"), list) and len(i["history"]) >= 2]
@@ -374,11 +402,14 @@ def cmd_cashflow(data, horizon):
         print("UNKNOWN emergency coverage: must-pay outflow is 0 (no essential expenses or debt service listed)")
     # lump obligations
     lumps = [(d["id"], d["due_amount"], d["due_in_months"]) for d in data.get("debts", []) if num(d.get("due_amount")) and num(d.get("due_in_months"))]
+    earlier = 0.0
     for did, amt, m in sorted(lumps, key=lambda x: x[2]):
         if m <= horizon:
-            fund = liq["liquid"] + max(net, 0) * m
+            fund = liq["liquid"] + max(net, 0) * m - earlier
             gap = max(0.0, amt - fund)
-            print(f"LIQUIDITY GAP debt {did}: lump {fmt(amt)} due in {m} months; funding from available cash + positive net cashflow x months = {fmt(fund)}; gap = {fmt(gap)}")
+            after = f" after {fmt(earlier)} already due on earlier lumps" if earlier > 0 else ""
+            print(f"LIQUIDITY GAP debt {did}: lump {fmt(amt)} due in {m} months; funding from available cash + positive net cashflow x months{after} = {fmt(fund)}; gap = {fmt(gap)}")
+            earlier += amt
             print("NOTE lump treated as a fixed amount due on that date; payments made on that debt before the due date are not netted against it")
             if gap > 0 and liq["illiquid"] + liq["semi"] > 0:
                 print(f"NOTE gap exists while semi-liquid {fmt(liq['semi'])} and illiquid {fmt(liq['illiquid'])} assets are held: converting them takes time and costs UNKNOWN (haircut, delay not assumed)")
@@ -542,6 +573,12 @@ def cmd_debt(data, extra, lump, lump_target, assume_prepay, max_months):
         print(n)
     cc = core(data)
     net = cc["income"] - cc["exp_total"] - cc["service"]
+    lump_debts = [d["id"] for d in data.get("debts", []) if num(d.get("due_amount")) and num(d.get("due_in_months"))]
+    if lump_debts:
+        print("NOTE lump/balloon obligations (due_amount) on " + ", ".join(lump_debts) + " are NOT in these schedules; `cashflow` shows their liquidity gap and `scenario` deducts them in the month due")
+    if extra < 0:
+        print("E_ARGS --extra must be 0 or greater")
+        return 1
     if extra > max(net, 0):
         print(f"W_EXTRA_UNAFFORDABLE extra {fmt(extra)}/month exceeds current positive net cashflow {fmt(max(net, 0))} (net cashflow = {fmt(net)}): the extra payment must come from cutting expenses or raising income, or it is not feasible as modelled")
     no_pay = [x for x in debts if x["pay"] <= 0]
@@ -566,6 +603,16 @@ def cmd_debt(data, extra, lump, lump_target, assume_prepay, max_months):
         if t is None:
             print(f"E_LUMP unknown debt id {lump_target}")
             return 1
+        if lump <= 0:
+            print("E_ARGS --lump must be greater than 0")
+            return 1
+        liq_cash = cc["liq"]["liquid"]
+        if lump > liq_cash:
+            print(f"W_LUMP_EXCEEDS_CASH lump {fmt(lump)} exceeds available cash (liquid assets only) {fmt(liq_cash)}: the source of the lump is UNKNOWN or must be an asset sale/loan not modelled here")
+        else:
+            must_ = cc["cat"]["essential"] + cc["service"]
+            cov_ = f"; emergency coverage after lump = {(liq_cash - lump) / must_:.2f} months" if must_ > 0 else ""
+            print(f"LUMP funding check: available cash after paying the lump from cash = {fmt(liq_cash - lump)}{cov_}")
         if not t["allowed"]:
             print(f"E_PREPAY_NOT_ALLOWED lump sum refused: debt {lump_target} early repayment is not confirmed allowed; confirm the contract (or pass --assume-prepay-allowed to model it as an assumption)")
             return 1
@@ -624,6 +671,11 @@ def cmd_loan(a):
     if a.principal <= 0 or a.term <= 0 or a.rate < 0:
         print("E_ARGS principal>0, term>0, rate>=0 required")
         return 1
+    if (a.fee_pct or 0) < 0 or (a.fee_fixed or 0) < 0:
+        print("E_ARGS fees must be >= 0")
+        return 1
+    if 0 < a.rate < 1:
+        print(f"W_RATE_FRACTION --rate {a.rate:g} is below 1 percent: if you meant a fraction (0.12 for 12%) pass {a.rate * 100:g}")
     r = a.rate / 12 / 100
     fee = a.principal * (a.fee_pct or 0) / 100 + (a.fee_fixed or 0)
     if a.flat:
@@ -636,7 +688,10 @@ def cmd_loan(a):
         print(f"LOAN declining-balance annuity: payment = P x r / (1 - (1+r)^-n) = {fmt(pay)}")
     ear = ((1 + r) ** 12 - 1) * 100
     print(f"LOAN total interest={fmt(interest)} total paid={fmt(pay * a.term)} fees={fmt(fee)} total cost (interest + fees)={fmt(interest + fee)}")
-    print(f"RATE stated nominal={pct(a.rate)}; effective annual from monthly compounding of the stated rate = {pct(ear)}")
+    if a.flat:
+        print(f"RATE stated flat rate {pct(a.rate)} (not comparable with declining-balance rates; use the EFFECTIVE COST line)")
+    else:
+        print(f"RATE stated nominal={pct(a.rate)}; effective annual from monthly compounding of the stated rate = {pct(ear)}")
     m = irr_month([-(a.principal - fee)] + [pay] * a.term)
     if m is None:
         print("UNKNOWN effective cost: IRR not found")
@@ -656,9 +711,13 @@ def balance_after(p, r, pay, n):
 
 def cmd_refi(a):
     r0, r1 = a.rate / 12 / 100, a.new_rate / 12 / 100
-    if a.balance <= 0 or a.new_term <= 0:
-        print("E_ARGS balance>0 and new-term>0 required")
+    if a.balance <= 0 or a.new_term <= 0 or a.rate < 0 or a.new_rate < 0 or (a.term is not None and a.term <= 0) or (a.payment is not None and a.payment <= 0) \
+            or (a.new_fee_pct or 0) < 0 or (a.new_fee_fixed or 0) < 0 or (a.prepay_penalty_pct or 0) < 0:
+        print("E_ARGS balance>0, new-term>0, term>0, payment>0, rates>=0 and fees/penalty>=0 required")
         return 1
+    for lab_, v_ in (("rate", a.rate), ("new-rate", a.new_rate)):
+        if 0 < v_ < 1:
+            print(f"W_RATE_FRACTION --{lab_} {v_:g} is below 1 percent: if you meant a fraction (0.12 for 12%) pass {v_ * 100:g}")
     if a.payment is not None:
         pay0 = a.payment
         if pay0 <= a.balance * r0 + 1e-9:
@@ -673,7 +732,12 @@ def cmd_refi(a):
     fee = a.balance * (a.new_fee_pct or 0) / 100 + (a.new_fee_fixed or 0)
     pen = a.balance * (a.prepay_penalty_pct or 0) / 100
     pay1 = annuity(a.balance, r1, a.new_term)
-    cost0 = pay0 * n0
+    cost0, b_ = 0.0, a.balance
+    for _ in range(n0):
+        b_ *= 1 + r0
+        p_ = min(pay0, b_)
+        cost0 += p_
+        b_ -= p_
     print(f"CURRENT balance={fmt(a.balance)} rate={pct(a.rate)} payment={fmt(pay0)} remaining months={n0} remaining payments total={fmt(cost0)} (interest {fmt(cost0 - a.balance)})")
     print(f"NEW rate={pct(a.new_rate)} term={a.new_term} payment={fmt(pay1)} one-off fee={fmt(fee)} + current-loan prepayment penalty={fmt(pen) if a.prepay_penalty_pct is not None else 'UNKNOWN (not given; 0.00 used in this arithmetic)'}")
     print(f"PAYMENT CHANGE monthly = {fmt(pay1 - pay0)} ({'lower' if pay1 < pay0 else 'higher or equal'})")
@@ -711,7 +775,8 @@ def run_scenario(data, c, args, sell=None):
                 pay = pay + (annuity(d["principal"], r, n_) - annuity(d["principal"], debt_rate_month(d), n_))
             else:
                 pay = pay + d["principal"] * (args.rate_shock_pp / 1200)
-        debts.append(dict(bal=float(d["principal"]), r=r, pay=pay))
+        lump_m = d["due_in_months"] if num(d.get("due_amount")) and num(d.get("due_in_months")) else None
+        debts.append(dict(bal=float(d["principal"]), r=r, pay=pay, due=d["due_amount"] if lump_m else 0.0, due_m=lump_m))
     cash = c["liq"]["liquid"]
     path, first_short, min_cash, short_total = [], None, cash, 0.0
     base_income = c["income"]
@@ -735,6 +800,10 @@ def run_scenario(data, c, args, sell=None):
             expense = ess * exp_mult
         service = 0.0
         for x in debts:
+            if x["due_m"] is not None and m == math.ceil(x["due_m"]):
+                service += x["due"]
+                x["bal"] = 0.0
+                continue
             if x["bal"] > 0.005:
                 x["bal"] *= 1 + x["r"]
                 p = min(x["pay"], x["bal"])
@@ -755,6 +824,32 @@ def cmd_scenario(data, args):
     if report_validation(data):
         return 1
     c = core(data)
+    bad = []
+    if args.horizon < 1:
+        bad.append("--horizon must be >= 1")
+    for nm_, v_, lo_, hi_ in (("--income-drop-pct", args.income_drop_pct, 0, 100), ("--haircut-pct", args.haircut_pct, 0, 100)):
+        if v_ is not None and not lo_ <= v_ <= hi_:
+            bad.append(f"{nm_} must be between {lo_} and {hi_}")
+    for nm_, v_ in (("--one-off", args.one_off), ("--residual-income", args.residual_income), ("--income-drop-months", args.income_drop_months),
+                    ("--job-loss-months", args.job_loss_months), ("--sell-delay-months", args.sell_delay_months)):
+        if v_ is not None and v_ < 0:
+            bad.append(f"{nm_} must be >= 0")
+    if args.expense_increase_pct is not None and args.expense_increase_pct < -100:
+        bad.append("--expense-increase-pct must be >= -100")
+    if args.one_off_month is not None and args.one_off_month < 1:
+        bad.append("--one-off-month must be >= 1")
+    if bad:
+        for b_ in bad:
+            print("E_ARGS " + b_)
+        return 1
+    if args.income_drop_months is not None and not args.income_drop_pct:
+        print("NOTE --income-drop-months has no effect without --income-drop-pct")
+    if args.residual_income is not None and not args.job_loss_months:
+        print("NOTE --residual-income has no effect without --job-loss-months")
+    if args.one_off and (args.one_off_month or 1) > args.horizon:
+        print(f"NOTE the one-off {fmt(args.one_off)} is placed in month {args.one_off_month}, after the horizon of {args.horizon} months: it is NOT in the SCENARIO run")
+    if args.one_off and c["cat"]["irregular"] > 0:
+        print(f"NOTE expenses[] already contain irregular items (monthly equivalent {fmt(c['cat']['irregular'])} deducted every month): a one-off for the same cost is counted twice; use --one-off only for a cost that is not in expenses[]")
     sell = None
     if args.sell:
         if args.haircut_pct is None:
@@ -764,10 +859,19 @@ def cmd_scenario(data, args):
         if a is None:
             print(f"E_ARGS unknown asset id {args.sell}")
             return 1
+        if a.get("liquidity") == "liquid":
+            print(f"E_ARGS asset {a['id']} is liquid: its value is already in AVAILABLE CASH, so selling it adds no cash; --sell is for semi-liquid or illiquid assets")
+            return 1
         sell = dict(proceeds=a["value"] * (1 - args.haircut_pct / 100), lost_income=float(a.get("monthly_income", 0) or 0), delay=args.sell_delay_months or 0)
         print(f"ASSUMPTION sale of {a['id']} '{a.get('name')}' value {fmt(a['value'])} at haircut {args.haircut_pct:g}% (owner-supplied) -> proceeds {fmt(sell['proceeds'])} after {sell['delay']} months; income lost from asset {fmt(sell['lost_income'])}/month; debts secured on it are NOT automatically repaid (state if they must be)")
         if a.get("liquidity") == "illiquid" and not args.sell_delay_months:
             print("NOTE illiquid asset with delay 0 months assumed: pass --sell-delay-months for a realistic time to cash")
+    lumps_ = [(d["id"], d["due_amount"], d["due_in_months"]) for d in data.get("debts", []) if num(d.get("due_amount")) and num(d.get("due_in_months"))]
+    for did_, amt_, m_ in lumps_:
+        if m_ <= args.horizon:
+            print(f"ASSUMPTION debt {did_} lump {fmt(amt_)} is paid in month {math.ceil(m_)} (owner's due_amount/due_in_months) and settles the debt: its regular payments stop after that month in every run below")
+        else:
+            print(f"NOTE debt {did_} lump {fmt(amt_)} falls due in month {math.ceil(m_)}, after the horizon of {args.horizon} months: not in these runs")
     zero = argparse.Namespace(**{**vars(args), "income_drop_pct": None, "income_drop_months": None, "expense_increase_pct": None,
                                  "rate_shock_pp": None, "one_off": None, "job_loss_months": None, "residual_income": None, "essential_only": False})
     base = run_scenario(data, c, zero)

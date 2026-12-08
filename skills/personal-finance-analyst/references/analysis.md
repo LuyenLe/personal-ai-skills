@@ -3,7 +3,7 @@
 All amounts per month after normalisation (day x365/12, week x52/12, biweekly x26/12, quarter /3, semiannual /6, year /12).
 - **Net cashflow** = income - expenses (essential + discretionary + irregular monthly equivalent) - debt service.
 - **Savings rate** = net cashflow / income. Negative means a deficit; a positive figure is not "savings" until it actually reaches an account.
-- **Debt service ratio** = monthly debt payments / gross monthly income (as given). **Debt-to-annual-income** = total principal / (monthly income x 12). Name which one you quote; the owner's lender may define it differently.
+- **Debt service ratio** = monthly debt payments / monthly income as entered (take-home unless the owner says gross; say which). **Debt-to-annual-income** = total principal / (monthly income x 12). Name which one you quote; the owner's lender may define it differently.
 - **Must-pay outflow** = essential expenses + debt service. **Emergency coverage** (months) = liquid assets / must-pay outflow. It uses liquid assets only. A different basis (essential only) is available in `reserve --basis essential`.
 - **Volatility** (variable income with history): sample standard deviation, coefficient of variation = stdev / mean, lowest observed month. **Conservative income** = fixed income + lowest observed month of each variable source; it is one conservative lens, not a forecast.
 - **Net worth** = all assets - debt principal. **Available cash** = liquid assets. Say both, then say why they differ. A person can have positive net worth and a liquidity gap.
