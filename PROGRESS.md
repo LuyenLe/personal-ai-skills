@@ -3,7 +3,7 @@
 Last updated: 2026-12-08 18:05 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-UNLOCKED (run 20 finished 2026-12-08 ~18:05 ICT). Stale-lock rule: a lock older than 50 min is treated as dead.
+LOCKED by run 21 since 2026-12-08 18:09 ICT (skill 05 round 2). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
