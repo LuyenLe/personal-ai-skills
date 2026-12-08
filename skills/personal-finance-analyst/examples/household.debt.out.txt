@@ -1,0 +1,18 @@
+I_COLLATERAL debt D1: collateral not stated (assumed unsecured; confirm)
+W_TERM_MISMATCH debt D2: stated payment 3,200,000.00 differs by more than 5% from the annuity payment 2,995,446.12 implied by principal, rate and remaining term 24: one of the four figures is wrong, or the loan has a balloon/grace period
+I_COLLATERAL debt D2: collateral not stated (assumed unsecured; confirm)
+I_PREPAY_UNKNOWN debt D3: early_repayment_allowed unknown: extra payments are not modelled on it unless you pass --assume-prepay-allowed
+W_TERM_MISMATCH debt D3: stated payment 8,500,000.00 differs by more than 5% from the annuity payment 9,398,022.15 implied by principal, rate and remaining term 180: one of the four figures is wrong, or the loan has a balloon/grace period
+VALIDATE errors=0 warnings=2 info=3
+CONVENTIONS monthly rate = nominal annual/12/100; interest accrues before payment each month; payment = stated minimum; extra and freed minimums roll to the target debt; max-months=600
+W_EXTRA_UNAFFORDABLE extra 1,000,000.00/month exceeds current positive net cashflow 0.00 (net cashflow = -2,350,000.00): the extra payment must come from cutting expenses or raising income, or it is not feasible as modelled
+NOTE debt D2 excluded from extra payments: early_repayment_allowed is false; it follows its own schedule
+NOTE debt D3 excluded from extra payments: early_repayment_allowed is unknown (not assumed allowed); it follows its own schedule
+BASELINE minimums only, no rollover: months=232 total-interest=1,079,445,923.79 payoff-months={'D1': 15, 'D2': 23, 'D3': 232}
+AVALANCHE NOTE from month 10, 2,888,116.24/month of budgeted payment capacity had no debt eligible for extra payments (223 months with idle capacity); it is not applied and not counted as saved
+AVALANCHE extra=1,000,000.00/month lump=0.00: months=232 total-interest=1,077,662,504.87 prepay-fees=0.00 payoff-order(debt@month)=D1@10, D2@23, D3@232
+AVALANCHE interest saved vs baseline = 1,783,418.92; months saved = 0
+SNOWBALL NOTE from month 10, 2,888,116.24/month of budgeted payment capacity had no debt eligible for extra payments (223 months with idle capacity); it is not applied and not counted as saved
+SNOWBALL extra=1,000,000.00/month lump=0.00: months=232 total-interest=1,077,662,504.87 prepay-fees=0.00 payoff-order(debt@month)=D1@10, D2@23, D3@232
+SNOWBALL interest saved vs baseline = 1,783,418.92; months saved = 0
+COMPARE avalanche and snowball cost the same total here (interest + fees)

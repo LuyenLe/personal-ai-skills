@@ -1,0 +1,9 @@
+I_COLLATERAL debt D1: collateral not stated (assumed unsecured; confirm)
+W_TERM_MISMATCH debt D2: stated payment 3,200,000.00 differs by more than 5% from the annuity payment 2,995,446.12 implied by principal, rate and remaining term 24: one of the four figures is wrong, or the loan has a balloon/grace period
+I_COLLATERAL debt D2: collateral not stated (assumed unsecured; confirm)
+I_PREPAY_UNKNOWN debt D3: early_repayment_allowed unknown: extra payments are not modelled on it unless you pass --assume-prepay-allowed
+W_TERM_MISMATCH debt D3: stated payment 8,500,000.00 differs by more than 5% from the annuity payment 9,398,022.15 implied by principal, rate and remaining term 180: one of the four figures is wrong, or the loan has a balloon/grace period
+VALIDATE errors=0 warnings=2 info=3
+RESERVE basis=essential+debt monthly burn=32,000,000.00; owner target=3 months (owner-set, not a recommendation) -> target amount=96,000,000.00
+RESERVE available cash=18,000,000.00 coverage=0.56 months; gap=78,000,000.00
+RESERVE months to target at contribution 2,000,000.00/month = gap / contribution = 39 (ignores interest earned, contributions assumed constant)

@@ -1,0 +1,12 @@
+I_COLLATERAL debt D1: collateral not stated (assumed unsecured; confirm)
+W_TERM_MISMATCH debt D2: stated payment 3,200,000.00 differs by more than 5% from the annuity payment 2,995,446.12 implied by principal, rate and remaining term 24: one of the four figures is wrong, or the loan has a balloon/grace period
+I_COLLATERAL debt D2: collateral not stated (assumed unsecured; confirm)
+I_PREPAY_UNKNOWN debt D3: early_repayment_allowed unknown: extra payments are not modelled on it unless you pass --assume-prepay-allowed
+W_TERM_MISMATCH debt D3: stated payment 8,500,000.00 differs by more than 5% from the annuity payment 9,398,022.15 implied by principal, rate and remaining term 180: one of the four figures is wrong, or the loan has a balloon/grace period
+VALIDATE errors=0 warnings=2 info=3
+CONVENTIONS horizon=12 months; month-by-month cash = previous + income - expenses - debt service - one-off; income returns to normal after any job-loss months (re-employment at same income assumed); debts amortise at stated payments; floating debts re-priced from month 1 only when --rate-shock-pp given (annuity over remaining term if known)
+STARTING available cash (liquid only) = 18,000,000.00
+ASSUMPTION discretionary and irregular spending suspended (essential-only); irregular items still fall due in reality: check
+BASELINE (no shock): first month cash < 0 = month 8; lowest cash = -10,200,000.00; cash at month 12 = -10,200,000.00; peak shortfall = 10,200,000.00
+SCENARIO: first month cash < 0 = month 1; lowest cash = -78,000,000.00; cash at month 12 = -51,000,000.00; peak shortfall = 78,000,000.00
+NOTE shortfall while secured debts exist (D3:apartment): missed payments put the collateral at risk (consequences depend on the contract: UNKNOWN)

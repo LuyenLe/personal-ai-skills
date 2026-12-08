@@ -1,0 +1,91 @@
+{
+ "currency": "VND",
+ "as_of": "2026-12-01",
+ "income": [
+  {
+   "id": "I1",
+   "name": "Salary",
+   "amount": 30000000,
+   "period": "month",
+   "type": "fixed"
+  }
+ ],
+ "expenses": [
+  {
+   "id": "X1",
+   "name": "Rent",
+   "amount": 8000000,
+   "period": "month",
+   "category": "essential"
+  },
+  {
+   "id": "X2",
+   "name": "Food and utilities",
+   "amount": 8000000,
+   "period": "month",
+   "category": "essential"
+  },
+  {
+   "id": "X3",
+   "name": "Transport",
+   "amount": 2000000,
+   "period": "month",
+   "category": "essential"
+  },
+  {
+   "id": "X4",
+   "name": "Discretionary",
+   "amount": 4000000,
+   "period": "month",
+   "category": "discretionary"
+  }
+ ],
+ "debts": [
+  {
+   "id": "D1",
+   "name": "Card A",
+   "principal": 8000000,
+   "annual_rate_pct": 32,
+   "rate_type": "fixed",
+   "monthly_payment": 800000,
+   "early_repayment_allowed": true
+  },
+  {
+   "id": "D2",
+   "name": "Card B",
+   "principal": 3000000,
+   "annual_rate_pct": 18,
+   "rate_type": "fixed",
+   "monthly_payment": 400000,
+   "early_repayment_allowed": true
+  },
+  {
+   "id": "D3",
+   "name": "Car loan",
+   "principal": 150000000,
+   "annual_rate_pct": 11,
+   "rate_type": "fixed",
+   "monthly_payment": 3300000,
+   "term_months_remaining": 60,
+   "collateral": "car",
+   "early_repayment_allowed": null
+  },
+  {
+   "id": "D4",
+   "name": "Friend loan",
+   "principal": 20000000,
+   "annual_rate_pct": 0,
+   "rate_type": "fixed",
+   "monthly_payment": 1000000,
+   "early_repayment_allowed": true
+  }
+ ],
+ "assets": [
+  {
+   "id": "A1",
+   "name": "Cash",
+   "value": 25000000,
+   "liquidity": "liquid"
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "currency": "VND",
+ "as_of": "2026-12-01",
+ "income": [
+  {
+   "id": "I1",
+   "name": "Salary",
+   "amount": 20000000,
+   "period": "month",
+   "type": "fixed"
+  }
+ ],
+ "expenses": [
+  {
+   "id": "X1",
+   "name": "Annual rent (paid yearly)",
+   "amount": 96000000,
+   "period": "month",
+   "category": "essential"
+  },
+  {
+   "id": "X2",
+   "name": "Food",
+   "amount": 6000000,
+   "period": "month",
+   "category": "essential"
+  },
+  {
+   "id": "X3",
+   "name": "Transport and phone",
+   "amount": 2500000,
+   "period": "month",
+   "category": "essential"
+  },
+  {
+   "id": "X4",
+   "name": "Entertainment",
+   "amount": 3000000,
+   "period": "month",
+   "category": "discretionary"
+  }
+ ],
+ "debts": [],
+ "assets": [
+  {
+   "id": "A1",
+   "name": "Cash",
+   "value": 20000000,
+   "liquidity": "liquid"
+  }
+ ]
+}
