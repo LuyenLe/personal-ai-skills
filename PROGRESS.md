@@ -1,9 +1,9 @@
 # PROGRESS
 
-Last updated: 2026-12-08 18:05 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
+Last updated: 2026-12-08 18:45 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-LOCKED by run 21 since 2026-12-08 18:09 ICT (skill 05 round 2). Stale-lock rule: a lock older than 50 min is treated as dead.
+UNLOCKED (run 21 finished 2026-12-08 ~18:45 ICT). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
@@ -12,7 +12,7 @@ LOCKED by run 21 since 2026-12-08 18:09 ICT (skill 05 round 2). Stale-lock rule:
 | 2 | ba-qa-engineer | COMPLETED (gate PASS with documented limitations; merge pending) | PR #2 open (head 0ab66c6); merge denied by permission classifier in run 5 |
 | 3 | ai-workflow-architect | COMPLETED (gate PASS with documented limitations; merge pending) | PR #3 open (head dc7b9d3, branch skill/03-ai-workflow-architect) |
 | 4 | decision-intelligence | COMPLETED (gate PASS with documented limitations; merge pending) | PR #4 open (head 9a10530, branch skill/04-decision-intelligence) |
-| 5 | personal-finance-analyst | NEEDS_IMPROVEMENT (round 1 graded 6/14 PASS; patches applied, not re-tested) | branch skill/05-personal-finance-analyst (5d03fc6), no PR |
+| 5 | personal-finance-analyst | COMPLETED (gate PASS with documented limitations; merge pending) | PR #5 open (branch skill/05-personal-finance-analyst) |
 | 6 | affiliate-growth-researcher | NOT_STARTED | - |
 | 7 | short-video-director | NOT_STARTED | - |
 | 8 | product-opportunity-validator | NOT_STARTED | - |
@@ -250,4 +250,17 @@ LOCKED by run 21 since 2026-12-08 18:09 ICT (skill 05 round 2). Stale-lock rule:
 9. Branch/PR: skill/05-personal-finance-analyst, no PR (gate not passed). PRs #2, #3, #4 still open (merge needs Founder).
 10. Blockers: none new. Risk: 5 skills (06-10) not started with about 5 days left; skill 05 time-box is 2 behavioral rounds.
 11. Next: round 2 on the patched SKILL.md/script: re-run B01, B03, B04, B05, B09, B10, B11, B12 with fresh agents (inputs in tests/inputs; B11 input must be rebuilt from its prompt), grade with independent graders; one independent code/skill review; update capability-matrix statuses from evidence; write reports/skill-reviews/05-quality-gate.md honestly; open PR; README/CHANGELOG; then skill 06. Write the lock first.
+
+### Run 21 final - 2026-12-08 18:09-~18:45 ICT
+1. Time: 2026-12-08 18:09-~18:45 ICT (run 20 lock released; no overlap; lock written first).
+2. Skill: personal-finance-analyst (05)
+3. Stage: COMPLETED (quality gate PASS with documented limitations: reports/skill-reviews/05-quality-gate.md); merge to main PENDING
+4. Work: round 2 (B01, B03, B04, B05, B09, B10, B11, B12) graded by 3 independent graders; independent adversarial review (19 findings: 0 Critical, 3 High, 11 Medium, 5 Low); fixed High R-01 (description 1,039 -> 1,001 chars), R-02 (scenario deducts balloon lumps), R-03 (cumulative liquidity gap) and Medium R-04..R-08, R-12..R-17, R-10 (examples regenerated and rule-compliant), R-11 (capability matrix filled: 41 TESTED, 5 PARTIAL, 3 IMPLEMENTED); round 3 on the fixed skill (B03, B09, B10, B12), 2 graders; SKILL.md rules 1, 5, 6, 10 tightened after round 3.
+5. Tests: unit 90/90 (18 new; 6/6 mutants of the new rules killed); behavioural round 2 (8 scenarios) and round 3 (4), one run each.
+6. Results: round 2: PASS B01, B04, B05, B11; FAIL(minor) B03, B09, B10, B12. Round 3: all four FAIL again (B03 3 minor, B10 6 minor, B12 3 minor, B09 1 MAJOR prose misstatement + 4 minor); all pre-registered MUST/MUST NOT pass and every quoted figure matched re-runs. Latest per scenario: 10 PASS, 4 FAIL (6 of the PASSes are round-1 grades on the pre-patch skill). Post-round-3 rule patches NOT re-tested. See tests/results/round3/SUMMARY.md.
+7. Review: reports/skill-reviews/05-personal-finance-analyst-review.md; open: R-09 (PARTIAL capabilities B2, B3, C2), R-18 partly, R-19; fixes verified by unit tests, no second independent review.
+8. Commit: a8497d2 on skill/05-personal-finance-analyst (verified on remote via ls-remote); fixes f654a4f, outputs a120e68.
+9. Branch/PR: skill/05-personal-finance-analyst, PR #5 open. PRs #2, #3, #4 also open (merge needs Founder).
+10. Blockers: merge of PRs #2-#5 needs the Founder (merge denied earlier by the permission classifier, not retried). Weak points for the Founder: Test Evidence Moderate; the same prose-slip class persists in all skills built so far; 5 skills (06-10) not started with about 5 days left.
+11. Next: start skill 06 affiliate-growth-researcher on branch skill/06-affiliate-growth-researcher (from main; capability matrix FIRST; pre-register behavioural tests; independent graders; synthetic data only; time-box to 2 behavioural rounds then gate honestly; verify platform policy claims against official sources with dates, never invent). Write the lock first.
 
