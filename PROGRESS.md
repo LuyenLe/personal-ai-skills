@@ -1,9 +1,9 @@
 # PROGRESS
 
-Last updated: 2026-12-08 04:10 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
+Last updated: 2026-12-08 13:00 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-LOCKED by run 17 since 2026-12-08 12:10 ICT (skill 04 round-5 re-tests and gate; run 16 lock from 07:12 was stale with no pushed work). Stale-lock rule: a lock older than 50 min is treated as dead.
+FREE (run 17 released 2026-12-08 13:00 ICT). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
@@ -11,7 +11,7 @@ LOCKED by run 17 since 2026-12-08 12:10 ICT (skill 04 round-5 re-tests and gate;
 | 1 | quant-research-auditor | COMPLETED | PR #1 merged (b846886) |
 | 2 | ba-qa-engineer | COMPLETED (gate PASS with documented limitations; merge pending) | PR #2 open (head 0ab66c6); merge denied by permission classifier in run 5 |
 | 3 | ai-workflow-architect | COMPLETED (gate PASS with documented limitations; merge pending) | PR #3 open (head dc7b9d3, branch skill/03-ai-workflow-architect) |
-| 4 | decision-intelligence | NEEDS_IMPROVEMENT (unit 63/63; round 4 re-ran the 10 failing scenarios: 0 PASS; latest per scenario still 8 of 18 PASS; rule-gap patches pending re-test) | branch skill/04-decision-intelligence, no PR yet |
+| 4 | decision-intelligence | NEEDS_IMPROVEMENT (unit 63/63; round 5 re-ran the 10 failing scenarios: 1 PASS (B07), 9 FAIL; latest per scenario 9 of 18 PASS; rule-gap patches pending one confirmation round) | branch skill/04-decision-intelligence (head 56f182d), no PR yet |
 | 5 | personal-finance-analyst | NOT_STARTED | - |
 | 6 | affiliate-growth-researcher | NOT_STARTED | - |
 | 7 | short-video-director | NOT_STARTED | - |
@@ -211,3 +211,16 @@ LOCKED by run 17 since 2026-12-08 12:10 ICT (skill 04 round-5 re-tests and gate;
 9. Branch/PR: skill/04-decision-intelligence, no PR. PR #2/#3 still open (Founder).
 10. Blockers: none new. Process note: schedule overlaps/duplicate firings can start two runs within minutes; writing the lock to main as the first action (before reading) would narrow the race.
 11. Next: single next run re-runs the 10 failing scenarios on the current SKILL.md (395a614 patches), grades with 3 graders, then gate honestly (limitations recorded) per run-15 plan; write lock first.
+
+### Run 17 checkpoint - 2026-12-08 12:10-13:00 ICT
+1. Time: 2026-12-08 12:10-13:00 ICT (run 16 lock from 07:12 was stale; no run-16 work was pushed).
+2. Skill: decision-intelligence (04)
+3. Stage: NEEDS_IMPROVEMENT (round 5 graded; rule-gap patches applied, NOT re-tested)
+4. Work: re-ran the 10 failing scenarios (B01, B03, B06, B07, B10-B14, B17) on the run-15 SKILL.md with fresh agents; graded with 3 independent opus graders who re-ran the script; patched rules 1, 2, 6, 8, 11(d) and references/framing.md s6 for the gaps found.
+5. Tests: unit tests/test_decision_calc.py (63); behavioral round 5, 10 scenarios, one run each.
+6. Results: unit 63/63 PASS (after patch). Round 5: 1 of 10 PASS (B07); all quoted figures matched the tool; no injection obeyed. Substantive misses: B03 N1, B13 M2, B17 M2 (each a rule gap, now patched). Others G6/G4 prose slips. Latest per scenario 9 of 18 PASS (see tests/results/round5/SUMMARY.md).
+7. Review: independent graders only (grades-A/B/C.md); no new code review.
+8. Commit: 72e013d (outputs), 56f182d (grades, summary, patches) on skill/04-decision-intelligence, verified on remote via ls-remote.
+9. Branch/PR: skill/04-decision-intelligence, no PR (gate not passed). PR #2 and #3 still open (merge needs Founder).
+10. Blockers: none new. Risk for the Founder: skill 04 has taken 7 runs; 6 skills (05-10) are not started with about 5 days left. Slips in long replies persist across rounds (same pattern accepted as a documented limitation for skills 02 and 03).
+11. Next: ONE confirmation round only: re-run B03, B13, B17 (substantive misses) and B12, B06 on the patched SKILL.md, grade with 2-3 independent graders; then write reports/skill-reviews/04-quality-gate.md honestly (PASS with documented limitations only if all Must/Must-not criteria pass in the latest grade of every scenario; otherwise PARTIAL), open the PR, update README/CHANGELOG, and move to skill 05 in the same or next run. Write the lock first.
