@@ -11,7 +11,7 @@ Every line is labelled FACT / INFERENCE / HYPOTHESIS / UNKNOWN. A signal is not 
 | Comments and DMs on own content | stated needs and objections | willingness to pay; likes are not purchase evidence |
 | Own clicks and orders | the only direct evidence of your demand | generalisation beyond your audience and period |
 
-Demand is `FACT` only when it comes from the owner's own funnel data or a cited, dated purchase-level source. Otherwise it is HYPOTHESIS and the plan includes the cheapest test.
+Demand is `FACT` only when it comes from the owner's own funnel data or a cited, dated purchase-level source. Otherwise it is HYPOTHESIS and the plan includes the least-effort test.
 
 ## Segments, pains, intent
 - Segment by situation, not demographics alone: who, trigger event, budget constraint, current workaround.
