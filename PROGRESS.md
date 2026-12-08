@@ -3,7 +3,7 @@
 Last updated: 2026-12-08 04:10 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-None (run 15 released 2026-12-08 ~07:00 ICT). Stale-lock rule: a lock older than 50 min is treated as dead.
+LOCKED by run 17 since 2026-12-08 12:10 ICT (skill 04 round-5 re-tests and gate; run 16 lock from 07:12 was stale with no pushed work). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
@@ -199,3 +199,15 @@ None (run 15 released 2026-12-08 ~07:00 ICT). Stale-lock rule: a lock older than
 9. Branch/PR: skill/04-decision-intelligence, no PR (gate not passed). PR #2 and #3 still open (merge needs Founder).
 10. Blockers: PR #2 and #3 merge needs the Founder. Weak point for the Founder: after four rounds the skill still fails 10 of 18 scenarios; failures are agent slips in prose consistency and label honesty that rules only partly remove. One-run-per-scenario with binary G6 is a harsh test.
 11. Next: re-run the 10 failing scenarios once on the patched SKILL.md and grade independently; if only minor G6/G4 slips remain with all M/N passing, record them as limitations (as with skills 02 and 03), write reports/skill-reviews/04-quality-gate.md, open PR, README/CHANGELOG; then skill 05. If substantive misses remain, fix first. Consider a time-boxed limit: after round 5 stop iterating and gate honestly.
+
+### Run 15b (collision record) - 2026-12-08 06:22-~06:40 ICT
+1. Time: 2026-12-08 06:22-~06:40 ICT. Collision: a second session also named run 15 started 06:23 (lock fedfc8a), graded the same 10 round-4 outputs and released at 06:29. My own lock was not written before its lock; I discovered the conflict only on push (rejected, non-fast-forward).
+2. Skill: decision-intelligence (04)
+3. Stage: NEEDS_IMPROVEMENT (unchanged; run-15 patches NOT re-tested)
+4. Work: my 3 graders produced a second independent grading of the same outputs; I discarded my SKILL.md patches and kept the other session's; my grading is stored in skills/decision-intelligence/tests/results/round4-second-grading/ (c28535c); added erratum 2 to behavioral-tests.md (B13 M3, B17 M4 imprecision).
+5-6. Tests: unit 63/63 PASS (on my discarded patch only; not re-run on the final tree). Same outputs graded 4 PASS (B03, B07, B11, B13 borderline) by my graders vs 0 PASS by the other session's graders: grader strictness varies widely; counts as evidence for the gate report, NOT as a PASS claim.
+7. Review: none new. Candidate rule gaps from my grading not applied: id-range recount, "then" needs later dates, 'both/everything' in quantifier search, claims about the analysis, study cost/accuracy/delay UNKNOWN, one command per pasted block.
+8. Commit: c28535c on skill/04-decision-intelligence (verified on remote via ls-remote).
+9. Branch/PR: skill/04-decision-intelligence, no PR. PR #2/#3 still open (Founder).
+10. Blockers: none new. Process note: schedule overlaps/duplicate firings can start two runs within minutes; writing the lock to main as the first action (before reading) would narrow the race.
+11. Next: single next run re-runs the 10 failing scenarios on the current SKILL.md (395a614 patches), grades with 3 graders, then gate honestly (limitations recorded) per run-15 plan; write lock first.
