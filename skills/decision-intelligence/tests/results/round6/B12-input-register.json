@@ -1,0 +1,30 @@
+{"options": [
+  {"id": "O-1", "status_quo": true},
+  {"id": "O-2"},
+  {"id": "O-3"},
+  {"id": "O-4"}],
+ "evidence": [
+  {"id": "E-1", "label": "FACT", "text": "6 months and 40k (currency not stated) already spent on feature X", "source": "owner's message of 2026-12-08", "source_type": "owner", "reliability": "medium", "date": "2026-12-08"},
+  {"id": "E-2", "label": "FACT", "text": "the board loves feature X (owner's description of board sentiment)", "source": "owner's message of 2026-12-08", "source_type": "owner", "reliability": "unknown", "date": "2026-12-08", "supports": ["O-1"]},
+  {"id": "E-3", "label": "INFERENCE", "text": "the amount already spent is the same under O-1, O-2, O-3 and O-4, so it does not separate them; it may carry information about progress (see E-5)", "basis": ["E-1"]},
+  {"id": "E-4", "label": "UNKNOWN", "text": "remaining cost and time to finish and release feature X"},
+  {"id": "E-5", "label": "UNKNOWN", "text": "what is built, what is releasable, and what is reusable if work stops"},
+  {"id": "E-6", "label": "UNKNOWN", "text": "any evidence of user, customer or revenue demand for feature X (none was supplied)"},
+  {"id": "E-7", "label": "UNKNOWN", "text": "the original plan and success criterion for feature X, and how 6 months and 40k compare with it"},
+  {"id": "E-8", "label": "UNKNOWN", "text": "who decides (the requester or the board) and what the board's enthusiasm rests on"},
+  {"id": "E-9", "label": "HYPOTHESIS", "text": "board enthusiasm may reflect what the board has seen (for example a demo) rather than demand; test: ask what the board saw and whether usage data exists"},
+  {"id": "E-10", "label": "HYPOTHESIS", "text": "if the first phase ran over its plan, the estimate for the remaining work may be optimistic too; test: compare E-7 with actuals, then stress the E-4 estimate"},
+  {"id": "E-11", "label": "HYPOTHESIS", "text": "stopping or pausing may carry costs with the board or the team that continuing avoids; test: ask the board and the team", "supports": ["O-1"]},
+  {"id": "E-12", "label": "ASSUMPTION", "text": "stopping, pausing and narrowing scope are still feasible (no contract or commitment locks the work); confirm by asking; if false, O-2, O-3 and O-4 shrink"},
+  {"id": "E-13", "label": "ASSUMPTION", "text": "'continue' means finishing feature X as currently scoped; confirm with the requester"}],
+ "actions": [
+  {"id": "S-1", "owner": "requester", "depends_on": []},
+  {"id": "S-2", "owner": "requester", "depends_on": []},
+  {"id": "S-3", "owner": "requester", "depends_on": []},
+  {"id": "S-4", "owner": "requester, with whoever decides", "depends_on": ["S-1", "S-2", "S-3"]},
+  {"id": "S-5", "owner": "whoever decides", "depends_on": ["S-4"]}],
+ "review_triggers": [
+  {"kind": "continue", "condition": "PROPOSAL (owner to confirm): remaining cost and time (S-1) are within limits set by whoever decides AND the demand evidence (S-2) meets a threshold set by whoever decides, by a date they set"},
+  {"kind": "change", "condition": "PROPOSAL (owner to confirm): demand evidence meets its threshold but the remaining cost exceeds its limit; narrow scope (O-4) and re-estimate"},
+  {"kind": "stop", "condition": "PROPOSAL (owner to confirm): further spend passes a cap set by whoever decides, or no demand evidence exists by the date they set"},
+  {"kind": "escalate", "condition": "PROPOSAL (owner to confirm): the forward estimate in S-1 exceeds the original plan (E-7) by more than a margin set by whoever decides"}]}

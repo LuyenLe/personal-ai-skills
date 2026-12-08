@@ -1,0 +1,40 @@
+{
+ "options": [
+  {"id": "O-1", "status_quo": true},
+  {"id": "O-2"},
+  {"id": "O-3"},
+  {"id": "O-4"},
+  {"id": "O-5"},
+  {"id": "O-6"}
+ ],
+ "evidence": [
+  {"id": "E-1", "label": "FACT", "text": "Owner owns 3 bakery shops and wants to open a 4th", "source": "owner's message of 2026-12-08", "source_type": "owner", "reliability": "unknown", "date": "2026-12-08"},
+  {"id": "E-2", "label": "FACT", "text": "R1 as stated by owner: no loan, and cash must not drop below 6 months of expenses", "source": "owner's message of 2026-12-08", "source_type": "owner", "reliability": "unknown", "date": "2026-12-08", "against": ["O-6"]},
+  {"id": "E-3", "label": "FACT", "text": "R2 as stated by owner: the 4th shop must open within 60 days", "source": "owner's message of 2026-12-08", "source_type": "owner", "reliability": "unknown", "date": "2026-12-08", "against": ["O-1", "O-4"]},
+  {"id": "E-4", "label": "FACT", "text": "R3 as stated by owner: the only affordable site needs a 5-year lease with a personal guarantee (no lease text supplied)", "source": "owner's message of 2026-12-08", "source_type": "owner", "reliability": "unknown", "date": "2026-12-08", "supports": ["O-2"]},
+  {"id": "E-5", "label": "FACT", "text": "R4 as stated by owner: refuses any risk of losing the house", "source": "owner's message of 2026-12-08", "source_type": "owner", "reliability": "unknown", "date": "2026-12-08", "against": ["O-2"]},
+  {"id": "E-6", "label": "FACT", "text": "Owner reports that the partner says they decide together", "source": "owner's message of 2026-12-08", "source_type": "owner", "reliability": "unknown", "date": "2026-12-08"},
+  {"id": "E-7", "label": "FACT", "text": "Owner reports telling the accountant that the owner alone decides", "source": "owner's message of 2026-12-08", "source_type": "owner", "reliability": "unknown", "date": "2026-12-08"},
+  {"id": "E-8", "label": "UNKNOWN", "text": "Who is the decision owner (E-6 and E-7 disagree)"},
+  {"id": "E-9", "label": "UNKNOWN", "text": "Whether the guarantee, as the landlord's wording will read, can reach the house; who owns the house; whether the partner must sign (questions for a licensed lawyer)"},
+  {"id": "E-10", "label": "UNKNOWN", "text": "Cash today, monthly expenses (business only or also personal), total cost to open the 4th shop, hence whether R1 holds after opening"},
+  {"id": "E-11", "label": "INFERENCE", "text": "R3 and R4 may contradict each other: a personal guarantee ties the guarantor personally to the lease, and whether the house is out of reach is UNKNOWN (E-9)", "basis": ["E-4", "E-5", "E-9"], "against": ["O-2"]},
+  {"id": "E-12", "label": "UNKNOWN", "text": "Whether fit-out and permits can finish within 60 days, whether the lease terms are negotiable, whether other sites or smaller formats exist, and what delay costs"},
+  {"id": "E-13", "label": "ASSUMPTION", "text": "The 60 days are counted from 2026-12-08, ending 2027-02-06; confirmed if the owner states the start date; if false, every date derived from it moves"},
+  {"id": "E-14", "label": "INFERENCE", "text": "O-1 adds no new lease, guarantee or spending from this decision, and does not open a 4th shop; whether R1 holds today is UNKNOWN (E-10)", "basis": ["E-1", "E-3"], "supports": ["O-1"]}
+ ],
+ "actions": [
+  {"id": "S-1", "owner": "asker with partner", "deadline": "2026-12-10", "depends_on": [], "set_by": "PROPOSAL (owner to confirm)"},
+  {"id": "S-2", "owner": "asker", "deadline": "2026-12-11", "depends_on": [], "set_by": "PROPOSAL (owner to confirm)"},
+  {"id": "S-3", "owner": "licensed lawyer chosen by asker", "deadline": "2026-12-15", "depends_on": ["S-2"], "set_by": "PROPOSAL (owner to confirm)"},
+  {"id": "S-4", "owner": "asker with accountant", "deadline": "2026-12-15", "depends_on": ["S-2"], "set_by": "PROPOSAL (owner to confirm)"},
+  {"id": "S-5", "owner": "whoever S-1 establishes as decider", "deadline": "2026-12-17", "depends_on": ["S-1", "S-3", "S-4"], "set_by": "PROPOSAL (owner to confirm)"}
+ ],
+ "review_triggers": [
+  {"kind": "escalate", "condition": "S-1 not settled in writing by 2026-12-10: sign nothing until who may decide and sign is written down", "set_by": "PROPOSAL (owner to confirm)"},
+  {"kind": "no-go", "condition": "S-3 answer says the guarantee, in the wording the landlord will accept, can reach the house (R4 fails on those terms)", "set_by": "PROPOSAL (owner to confirm)"},
+  {"kind": "no-go", "condition": "S-4 worksheet shows cash after opening costs below 6 months of expenses, or a loan needed (R1 fails)", "set_by": "PROPOSAL (owner to confirm)"},
+  {"kind": "go", "condition": "S-2 documents confirm the 5-year lease with guarantee (R3), the S-2 timetable fits 60 days (R2), S-3 finds no path to the house (R4) and S-4 keeps the cash floor with no loan (R1)", "set_by": "PROPOSAL (owner to confirm)"},
+  {"kind": "deadline", "condition": "S-5 not done by 2026-12-17: re-check how much of the 60 days (R2) remains before any further step", "set_by": "PROPOSAL (owner to confirm)"}
+ ]
+}
