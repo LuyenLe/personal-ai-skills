@@ -322,5 +322,23 @@ Fluff and serve.
         rc, out = run("captions", jf(shots()), jf("1\nnot a time\ntext\n", ".srt")); self.assertEqual(rc, 2); self.assertIn("E_INPUT", out)
 
 
+class TestSummaryAndMinlen(unittest.TestCase):
+    def test_summary_counts(self):
+        d = shots(); d["shots"][0]["characters"][0]["action"] = "stands there"; del d["shots"][1]["lighting"]
+        rc, out = run("validate", jf(d))
+        self.assertIn("SUMMARY errors=1 warnings=2", out)  # missing lighting; W_THIN_ACTION + W_STATIC_ACTION
+
+    def test_summary_clean(self):
+        rc, out = run("continuity", jf(shots()), jf(BIBLE)); self.assertIn("SUMMARY errors=0 warnings=0", out)
+
+    def test_time_duration_suffix(self):
+        rc, out = run("validate", jf(shots())); self.assertIn("TIME S02 3s-8s (5s)", out)
+
+    def test_minlen(self):
+        rc, out = run("minlen", "--words", "25", "--max-wps", "3")
+        self.assertEqual(rc, 0); self.assertIn("MIN_SECONDS 25 words at 3 words/s needs at least 8.33 s", out)
+        rc, out = run("minlen", "--words", "5", "--max-wps", "0"); self.assertEqual(rc, 1); self.assertIn("E_INPUT", out)
+
+
 if __name__ == "__main__":
     unittest.main()

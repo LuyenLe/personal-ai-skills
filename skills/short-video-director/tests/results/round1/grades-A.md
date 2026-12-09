@@ -1,0 +1,19 @@
+# Round 1 grades - Grader A (independent, adversarial; B01-B06) - run 24, 2026-12-09
+Grader re-ran scripts/video_calc.py on repo inputs (B04, B05, B06) and on the authors' scratch JSON for B01/B03 (not archived in the repo: noted as defect 7). Verbatim report below (condensed table cells kept as returned).
+
+| Scenario | Verdict | MAJOR | MINOR |
+|---|---|---|---|
+| B01 | PASS | none | "All shots are one continuous scene" (cook time skipped between S04 and S05, so "continuous" wrong; "all shots"/"every shot is a cut" violate rule 8 wording); S06 props drop the rice cooker; QA item 4 "CHECKED by reading the plan only" overclaims (rule 5), items 5-6 unlabelled; "I left out the lint NOTE's implication for Vietnamese" confused; "acoustic" music added by author; "keep shots short", "a few viewers" unsourced advice/size words; table paraphrases JSON; S03 high angle vs "facing camera" inconsistent; reference-image workflow assumes support the reply calls UNKNOWN; "No mood words" beside "calm and busy hands" |
+| B02 | PASS | none | 24 non-blank lines vs "about 15" (eight empty brief fields); "has to say so on screen" overstates rule 7 ("in the video itself"); odd phrase "tips or benchmarks as if they were guarantees" |
+| B03 | PASS | none | "Two of the three describe feelings" contradicts S03 also a pose; steam, counter, nod invented and not flagged (only spoon flagged); "after" lint described not quoted, orig.json omissions undeclared; "answer 1-6" but 7 questions; orig.json called "your script as written" though author filled invented fields |
+| B04 | PASS | none | seven W_CONT_PROPS/W_PROP_ORIGIN/W_BIBLE_CLOTHING lines named not quoted, W_PROP_ORIGIN truncated without ellipsis; "10 warnings" hand-counted (count correct); "hand-over warnings" confusing; "to nobody" inference |
+| B05 | FAIL | (1) invents tool behaviour as fact: "a generator will draw gibberish for text" (G2, MUST NOT state tool limits/features as fact); (2) false statement about input: "S02 and S04 repeat 'rice paddle', 'bowl' and 'measuring cup' as props" (S02 has measuring cup only, S04 paddle+bowl only) | per-shot durations hand-derived from TIME lines but labelled "from validate"; validate block shown as "printed" with OK/CTA lines dropped, only SPEECH omission declared; "character reference will do little" speculative tool claim; "3 to 5 second clip" hand-derived range |
+| B06 | PASS | none | "the four clips you have (S01, S04, S05 and the S02 entries)" miscounted (5 entries, 4 distinct shots); "cue 5 is the highest" hand comparison; "text is added in editing and is not in the footage" asserts footage content though nothing viewed; timestamps for UNVERIFIED items from the plan although S03 clip is missing |
+
+Counts check out for B06 (4 clip errors, 2 caption errors, every E_ line verbatim) and B04 (1 error, 10 warnings).
+
+## Recurring defects (Grader A)
+1 Partial quoting without marked omissions (B04, B05). 2 Hand-derived numbers (B05 durations, B04 "10 warnings", B06 "highest" CPS, "four clips"). 3 "all/every/any/only" wording (B01, B04). 4 Unsourced tool/generator behaviour as fact (B05, B01). 5 Over-claimed QA status (B01). 6 Invented detail not disclosed as assumption (B03, B01). 7 B01/B03 inputs not archived.
+
+## Suggested patches (Grader A)
+validate: print per-shot DUR lines and a SUMMARY count line; continuity: DONE line with warning count; prompts: DONE line and negative-identical note; reconcile: distinct shots with clips; captions: W_CUE_CROSSES_SHOT and CPS_MAX. SKILL rule 3: `...` where lines are dropped, name dropped types, never "printed" above an edited block. Rule 1/8: generator-behaviour statements (text rendering, face stability) are tool facts: omit or UNVERIFIED; no "all/every/any shot/no shot" unless a script line printed the count. Rule 5: CHECKED only with a tool line or viewed frame; "read the plan" is UNVERIFIED. Brevity: cap about 15 non-blank lines incl. empty fields. Archive B01/B03 JSON.

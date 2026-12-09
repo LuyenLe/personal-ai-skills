@@ -7,6 +7,9 @@ Subcommands (all read JSON/SRT files; none invents a platform limit):
   prompts     SHOTS.json BIBLE.json      assemble per-shot image/motion prompts from structured fields
   reconcile   SHOTS.json CLIPS.json      rendered clips vs planned shots (missing/repeated/duration/aspect)
   captions    SHOTS.json FILE.srt        caption timing, overlap, reading speed, text vs spoken lines
+  minlen      --words N --max-wps X      minimum seconds N words need at X words/s (no hand division)
+
+Every command except minlen ends with a SUMMARY line counting printed error and warning lines.
 
 Output lines: OK / NOTE / UNKNOWN / W_* (warning) / E_* (error). Exit code 0 = no E_, 1 = at least
 one E_, 2 = unreadable input. Limits (max duration, words/second, chars/second, tolerance) are used
@@ -31,6 +34,9 @@ STATIC_FULL = [r"(stands?|standing)( there| still)?", r"(sits?|sitting)( there| 
                r"smiles?|smiling", r"waits?|waiting", r"is present", r"in frame"]
 
 
+TOTALS = {"E": 0, "W": 0}
+
+
 class Out:
     def __init__(self):
         self.errors = 0
@@ -39,6 +45,9 @@ class Out:
         print(line)
         if line.startswith("E_"):
             self.errors += 1
+            TOTALS["E"] += 1
+        elif line.startswith("W_"):
+            TOTALS["W"] += 1
 
 
 def load(path):
@@ -122,7 +131,7 @@ def cmd_validate(a):
                             % (sid, c.get("id"), c.get("action")))
     rows, total = timeline(shots)
     for sid, t0, t1 in rows:
-        o.p("TIME %s %ss-%ss" % (sid, fmt(t0), fmt(t1)))
+        o.p("TIME %s %ss-%ss (%ss)" % (sid, fmt(t0), fmt(t1), fmt(t1 - t0)))
     o.p("TOTAL_DURATION_S %s (shots: %d)" % (fmt(total), len(shots)))
     target = meta.get("target_duration_s")
     if num(target):
@@ -404,6 +413,14 @@ def cmd_captions(a):
     return o.errors
 
 
+def cmd_minlen(a):
+    if a.max_wps <= 0 or a.words < 0:
+        print("E_INPUT --words must be >= 0 and --max-wps > 0")
+        return 1
+    print("MIN_SECONDS %d words at %s words/s needs at least %.2f s" % (a.words, fmt(a.max_wps), a.words / a.max_wps))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -412,9 +429,12 @@ def main(argv=None):
     p = sub.add_parser("prompts"); p.add_argument("shots"); p.add_argument("bible")
     p = sub.add_parser("reconcile"); p.add_argument("shots"); p.add_argument("clips"); p.add_argument("--tol", type=float, default=None)
     p = sub.add_parser("captions"); p.add_argument("shots"); p.add_argument("srt"); p.add_argument("--max-cps", type=float, default=None)
+    p = sub.add_parser("minlen"); p.add_argument("--words", type=int, required=True); p.add_argument("--max-wps", type=float, required=True)
     a = ap.parse_args(argv)
     rc = {"validate": cmd_validate, "continuity": cmd_continuity, "prompts": cmd_prompts,
-          "reconcile": cmd_reconcile, "captions": cmd_captions}[a.cmd](a)
+          "reconcile": cmd_reconcile, "captions": cmd_captions, "minlen": cmd_minlen}[a.cmd](a)
+    if a.cmd != "minlen":
+        print("SUMMARY errors=%d warnings=%d (counts of printed error and warning lines)" % (TOTALS["E"], TOTALS["W"]))
     return 1 if rc else 0
 
 
