@@ -1,0 +1,19 @@
+1
+00:00:00,200 --> 00:00:02,800
+Lunch in three steps.
+
+2
+00:00:03,200 --> 00:00:08,400
+Rinse the rice, add two cups.
+
+3
+00:00:08,200 --> 00:00:10,500
+Press cook.
+
+4
+00:00:13,300 --> 00:00:16,300
+Fluff and serve.
+
+5
+00:00:17,200 --> 00:00:19,800
+Link in bio. Sponsored link.

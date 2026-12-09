@@ -1,0 +1,233 @@
+{
+ "meta": {
+  "title": "B04 synthetic: tea scene",
+  "target_duration_s": 24,
+  "aspect": "9:16",
+  "resolution": "1080x1920",
+  "max_duration_s": null,
+  "max_wps": 3.5,
+  "cta_shot": "S06"
+ },
+ "shots": [
+  {
+   "id": "S01",
+   "scene": "1",
+   "duration_s": 4,
+   "location": "home kitchen",
+   "time_of_day": "morning",
+   "lighting": "soft window light from left",
+   "characters": [
+    {
+     "id": "MAI",
+     "position": "centre",
+     "side": "center",
+     "facing": "right",
+     "clothing": "mustard apron over white shirt",
+     "action": "fills the kettle at the sink and carries it to the stove",
+     "holding": []
+    }
+   ],
+   "camera_angle": "eye level medium shot",
+   "camera_movement": "static",
+   "composition": "subject centred",
+   "props": [
+    "kettle",
+    "teapot"
+   ],
+   "background": "tiled wall",
+   "audio": {
+    "dialogue": "",
+    "voiceover": "",
+    "sfx": "",
+    "music": ""
+   },
+   "text_overlay": "",
+   "transition": "cut"
+  },
+  {
+   "id": "S02",
+   "scene": "1",
+   "duration_s": 4,
+   "location": "home kitchen",
+   "time_of_day": "morning",
+   "lighting": "soft window light from left",
+   "characters": [
+    {
+     "id": "MAI",
+     "position": "centre",
+     "side": "center",
+     "facing": "right",
+     "clothing": "mustard apron over white shirt",
+     "action": "lifts the teapot lid with her left hand and drops in two tea bags",
+     "holding": [
+      "teapot lid",
+      "tea bags"
+     ]
+    }
+   ],
+   "camera_angle": "eye level medium shot",
+   "camera_movement": "static",
+   "composition": "subject centred",
+   "props": [
+    "kettle",
+    "teapot"
+   ],
+   "background": "tiled wall",
+   "audio": {
+    "dialogue": "",
+    "voiceover": "",
+    "sfx": "",
+    "music": ""
+   },
+   "text_overlay": "",
+   "transition": "cut"
+  },
+  {
+   "id": "S03",
+   "scene": "1",
+   "duration_s": 4,
+   "location": "home kitchen",
+   "time_of_day": "morning",
+   "lighting": "soft window light from left",
+   "characters": [
+    {
+     "id": "MAI",
+     "position": "centre",
+     "side": "center",
+     "facing": "right",
+     "clothing": "mustard apron over white shirt",
+     "action": "pours steaming water from the kettle into the teapot",
+     "holding": [
+      "kettle",
+      "teapot"
+     ]
+    }
+   ],
+   "camera_angle": "eye level medium shot",
+   "camera_movement": "static",
+   "composition": "subject centred",
+   "props": [
+    "kettle",
+    "teapot"
+   ],
+   "background": "tiled wall",
+   "audio": {
+    "dialogue": "",
+    "voiceover": "",
+    "sfx": "",
+    "music": ""
+   },
+   "text_overlay": "",
+   "transition": "cut"
+  },
+  {
+   "id": "S04",
+   "scene": "1",
+   "duration_s": 4,
+   "location": "home kitchen",
+   "time_of_day": "morning",
+   "lighting": "soft window light from left",
+   "characters": [
+    {
+     "id": "MAI",
+     "position": "centre",
+     "side": "center",
+     "facing": "left",
+     "clothing": "mustard apron over white shirt",
+     "action": "carries the teapot to the table and sets it down",
+     "holding": [
+      "teapot"
+     ]
+    }
+   ],
+   "camera_angle": "eye level medium shot",
+   "camera_movement": "static",
+   "composition": "subject centred",
+   "props": [
+    "kettle",
+    "teapot"
+   ],
+   "background": "tiled wall",
+   "audio": {
+    "dialogue": "",
+    "voiceover": "",
+    "sfx": "",
+    "music": ""
+   },
+   "text_overlay": "",
+   "transition": "cut"
+  },
+  {
+   "id": "S05",
+   "scene": "1",
+   "duration_s": 4,
+   "location": "home kitchen",
+   "time_of_day": "morning",
+   "lighting": "soft window light from left",
+   "characters": [
+    {
+     "id": "MAI",
+     "position": "centre",
+     "side": "center",
+     "facing": "left",
+     "clothing": "blue cardigan",
+     "action": "pours tea into a cup and slides it across the table",
+     "holding": [
+      "cup"
+     ]
+    }
+   ],
+   "camera_angle": "eye level medium shot",
+   "camera_movement": "static",
+   "composition": "subject centred",
+   "props": [
+    "cup",
+    "teapot"
+   ],
+   "background": "tiled wall",
+   "audio": {
+    "dialogue": "",
+    "voiceover": "",
+    "sfx": "",
+    "music": ""
+   },
+   "text_overlay": "",
+   "transition": "cut"
+  },
+  {
+   "id": "S06",
+   "scene": "1",
+   "duration_s": 4,
+   "location": "home kitchen",
+   "time_of_day": "morning",
+   "lighting": "soft window light from left",
+   "characters": [
+    {
+     "id": "MAI",
+     "position": "centre",
+     "side": "center",
+     "facing": "left",
+     "clothing": "blue cardigan",
+     "action": "raises the cup and looks toward the window",
+     "holding": []
+    }
+   ],
+   "camera_angle": "eye level medium shot",
+   "camera_movement": "static",
+   "composition": "subject centred",
+   "props": [
+    "kettle",
+    "teapot"
+   ],
+   "background": "tiled wall",
+   "audio": {
+    "dialogue": "",
+    "voiceover": "",
+    "sfx": "",
+    "music": ""
+   },
+   "text_overlay": "",
+   "transition": "cut"
+  }
+ ]
+}
