@@ -1,9 +1,9 @@
 # PROGRESS
 
-Last updated: 2026-12-09 09:06 ICT. Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
+Last updated: 2026-12-09 ICT (run 24). Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-LOCKED by run 24 (skill 07 short-video-director start), 2026-12-09 09:06 ICT. Stale-lock rule: a lock older than 50 min is treated as dead.
+FREE (released by run 24, 2026-12-09). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
@@ -14,7 +14,7 @@ LOCKED by run 24 (skill 07 short-video-director start), 2026-12-09 09:06 ICT. St
 | 4 | decision-intelligence | COMPLETED (gate PASS with documented limitations; merge pending) | PR #4 open (head 9a10530, branch skill/04-decision-intelligence) |
 | 5 | personal-finance-analyst | COMPLETED (gate PASS with documented limitations; merge pending) | PR #5 open (branch skill/05-personal-finance-analyst) |
 | 6 | affiliate-growth-researcher | COMPLETED (gate PASS with documented limitations; merge pending) | PR #6 open (head d696386, branch skill/06-affiliate-growth-researcher) |
-| 7 | short-video-director | NOT_STARTED | - |
+| 7 | short-video-director | NEEDS_IMPROVEMENT (round 1 graded, patches NOT re-tested) | branch skill/07-short-video-director, no PR yet (gate not passed) |
 | 8 | product-opportunity-validator | NOT_STARTED | - |
 | 9 | deep-learning-coach | NOT_STARTED | - |
 | 10 | personal-growth-coach | NOT_STARTED | - |
@@ -276,3 +276,16 @@ LOCKED by run 24 (skill 07 short-video-director start), 2026-12-09 09:06 ICT. St
 9. Branch/PR: skill/06-affiliate-growth-researcher, PR #6 open. PRs #2, #3, #4, #5 also open (merge needs Founder).
 10. Blockers: merge of PRs #2-#6 needs the Founder (merge denied earlier by the permission classifier). Weak points: B01 unstable across 5 rounds; Test Evidence Moderate; 4 skills (07-10) not started with about 5 days left.
 11. Next: start skill 07 short-video-director on branch skill/07-short-video-director from main (capability matrix FIRST; pre-register behavioral tests; independent graders; time-box about 3 runs with at most 2 behavioral rounds; synthetic data; verify any platform/tool claim with dates, never invent). Write the lock first.
+
+### Run 24 checkpoint - 2026-12-09 ICT (started ~09:05)
+1. Time: 2026-12-09 from about 09:05 ICT (run 23 lock was FREE; lock written first and released at the end).
+2. Skill: short-video-director (07)
+3. Stage: NEEDS_IMPROVEMENT (round 1 graded; prose/rule patches applied, NOT re-tested)
+4. Work: branch skill/07-short-video-director from main; helper script scripts/video_calc.py (validate, continuity, prompts, reconcile, captions, minlen); SKILL.md, 6 references, examples; capability matrix and 12 behavioral scenarios pre-registered before any run; 12 synthetic inputs/prompts; round 1 (B01-B12, one run each by fresh agents) graded by 2 independent adversarial graders who re-ran the script; patches: SUMMARY and per-shot duration lines, minlen subcommand, SKILL rules 1, 3, 5, 7, 8 and a conflicting-input section; matrix statuses set from evidence.
+5. Tests: unit tests/test_video_calc.py 59/59 (11 of 11 applied mutants killed before the last additions); behavioral round 1 (12 scenarios).
+6. Results: round 1 PASS B01, B02, B03, B04, B06, B10, B11 (0 MAJOR); FAIL B05 (invented tool behaviour as fact, false statement about the input), B07 (false omission claim, hand arithmetic, chose for owner), B08 (invented app features, wrong meta instruction), B09 (one invented tool-behaviour sentence, borderline), B12 (false omission claim). Every quoted script line reproduced verbatim; failures are prose around the output. Matrix: 8 TESTED-class items kept TESTED, D1/G1/I1/I2 PARTIAL, E2/F2 IMPLEMENTED. Round-1 patches not re-run.
+7. Review: graders only (reports in tests/results/round1/grades-A.md and grades-B.md); spec 5.4 separate code/skill review still to do before COMPLETED.
+8. Commit: 1202311 on skill/07-short-video-director (verified on remote via ls-remote).
+9. Branch/PR: skill/07-short-video-director pushed, no PR (gate not passed). PRs #2-#6 still open (merge needs Founder).
+10. Blockers: none new; merge of PRs #2-#6 needs the Founder. Risk: 3 skills (08-10) not started with about 4 days left; the same prose-slip class (partial quoting, invented tool facts) recurs across skills.
+11. Next: round 2 on the patched SKILL.md: re-run B05, B07, B08, B09, B12 with fresh agents, grade independently; one separate adversarial skill/code review (spec 5.4); fix High/Critical; write reports/skill-reviews/07-quality-gate.md honestly; archive scratch JSON of B01/B03 if reused; open PR; README/CHANGELOG; then skill 08. Time-box: one more run. Write the lock first.
