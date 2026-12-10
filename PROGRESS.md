@@ -1,9 +1,9 @@
 # PROGRESS
 
-Last updated: 2026-12-09 ICT (run 24). Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
+Last updated: 2026-12-10 ICT (run 25). Deadline: end of 2026-12-13 (Asia/Ho_Chi_Minh).
 
 ## Run lock
-LOCKED by run 25, started 2026-12-10 09:10 ICT (skill 07 round 2). Stale-lock rule: a lock older than 50 min is treated as dead.
+FREE (released by run 25, 2026-12-10). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
@@ -14,7 +14,7 @@ LOCKED by run 25, started 2026-12-10 09:10 ICT (skill 07 round 2). Stale-lock ru
 | 4 | decision-intelligence | COMPLETED (gate PASS with documented limitations; merge pending) | PR #4 open (head 9a10530, branch skill/04-decision-intelligence) |
 | 5 | personal-finance-analyst | COMPLETED (gate PASS with documented limitations; merge pending) | PR #5 open (branch skill/05-personal-finance-analyst) |
 | 6 | affiliate-growth-researcher | COMPLETED (gate PASS with documented limitations; merge pending) | PR #6 open (head d696386, branch skill/06-affiliate-growth-researcher) |
-| 7 | short-video-director | NEEDS_IMPROVEMENT (round 1 graded, patches NOT re-tested) | branch skill/07-short-video-director, no PR yet (gate not passed) |
+| 7 | short-video-director | NEEDS_IMPROVEMENT (rounds 1-3 graded; review fixes applied; B07 still failing, B08 split) | branch skill/07-short-video-director (head 56d638a), no PR yet (gate not passed) |
 | 8 | product-opportunity-validator | NOT_STARTED | - |
 | 9 | deep-learning-coach | NOT_STARTED | - |
 | 10 | personal-growth-coach | NOT_STARTED | - |
@@ -289,3 +289,16 @@ LOCKED by run 25, started 2026-12-10 09:10 ICT (skill 07 round 2). Stale-lock ru
 9. Branch/PR: skill/07-short-video-director pushed, no PR (gate not passed). PRs #2-#6 still open (merge needs Founder).
 10. Blockers: none new; merge of PRs #2-#6 needs the Founder. Risk: 3 skills (08-10) not started with about 4 days left; the same prose-slip class (partial quoting, invented tool facts) recurs across skills.
 11. Next: round 2 on the patched SKILL.md: re-run B05, B07, B08, B09, B12 with fresh agents, grade independently; one separate adversarial skill/code review (spec 5.4); fix High/Critical; write reports/skill-reviews/07-quality-gate.md honestly; archive scratch JSON of B01/B03 if reused; open PR; README/CHANGELOG; then skill 08. Time-box: one more run. Write the lock first.
+
+### Run 25 checkpoint - 2026-12-10 09:06-~09:35 ICT
+1. Time: 2026-12-10 09:06-~09:35 ICT (run 24 lock was FREE; no collision; lock written first, released at the end).
+2. Skill: short-video-director (07)
+3. Stage: NEEDS_IMPROVEMENT (rounds 2 and 3 graded, independent review done, High findings fixed; B07 still fails; gate not passed)
+4. Work: round 2 (B05, B07, B08, B09, B12) graded by 2 independent graders; separate adversarial review (21 findings: 0 Critical, 7 High, 8 Medium, 6 Low; 54 script mutants, 19 survived the old tests). Fixed High R-01..R-07 and Medium R-10..R-13, R-15 in scripts/video_calc.py (subject-prefixed action lint, per-shot caption text check, float tolerance, E_BAD_TYPE/E_BAD_LIMIT with exit 2 and no tracebacks, prompts carry declared clothing/facing/holding/time_of_day, `words` helper, SRT BOM/tags/cue settings); SKILL.md rules 1, 3, 5 and references patched (plan check vs render check in the QA table); round 3 (B05, B07, B08) on the patched skill graded by 2 graders; added `minlen --lines K` and rule patches afterwards (not re-run).
+5. Tests: unit tests/test_video_calc.py 80/80 (21 new regression tests; 10 of 11 mutants of the new rules killed, the 11th (JSON BOM) got a test and is killed); behavioral round 2 (5 scenarios) and round 3 (3 scenarios), one run each.
+6. Results: round 2: B09 PASS, B12 PASS (both graders); B05 split; B07 FAIL both; B08 FAIL both (borderline). Round 3: B05 PASS both; B07 FAIL both (hand-multiplied 75 words, a false claim that rewrites match a shot's action); B08 split (A PASS, B FAIL on an unsourced "is not a platform rule" assertion). All quoted script lines reproduced verbatim in every grade; failures are prose around the output. Latest per scenario: PASS B01-B06, B09-B12; FAIL B07; B08 split. Matrix: B1, B2, C2, F2 PARTIAL; E2, I1 TESTED (addendum in tests/capability-matrix.md).
+7. Review: reports/skill-reviews/07-short-video-director-review.md. Open: R-09 (mutation survivors only partly re-measured), R-14 remainder, R-16..R-21 (Low). The post-round-3 changes (`minlen --lines`, SKILL.md rule additions) had no independent re-review.
+8. Commit: 56d638a on skill/07-short-video-director (verified on remote via ls-remote); fixes 3e73e27.
+9. Branch/PR: skill/07-short-video-director, no PR (gate not passed). PRs #2-#6 still open (merge needs Founder).
+10. Blockers: none new; merge of PRs #2-#6 needs the Founder. Risk for the Founder: skill 07 has taken 2 runs and still fails B07 (hand arithmetic in prose, one scenario, 3 rounds); skills 08-10 are not started with about 3 days left.
+11. Next: ONE confirmation run: re-run B07 and B08 once on the current SKILL.md (with `minlen --lines`), grade with 2 graders. If every Must/Must-not passes in the latest grade of every scenario (B08 borderline graders' split counts as unresolved), write reports/skill-reviews/07-quality-gate.md (PASS with documented limitations), open the PR, then start skill 08 in the same run. If B07 still fails on hand arithmetic or a false claim only, record it as a documented limitation like the G6 slips of skills 02-04 and gate honestly as PARTIAL rather than iterate again; then move on to skill 08. Write the lock first.
