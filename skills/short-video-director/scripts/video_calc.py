@@ -7,7 +7,7 @@ Subcommands (all read JSON/SRT files; none invents a platform limit):
   prompts     SHOTS.json BIBLE.json      assemble per-shot image/motion prompts from structured fields
   reconcile   SHOTS.json CLIPS.json      rendered clips vs planned shots (missing/repeated/duration/aspect)
   captions    SHOTS.json FILE.srt        caption timing, overlap, reading speed, text vs spoken lines
-  minlen      --words N --max-wps X      minimum seconds N words need at X words/s (no hand division)
+  minlen      --words N [--lines K] --max-wps X   minimum seconds for K lines of N words (no hand multiplication or division)
   words       TEXT [TEXT ...]            word count of each text and their total (same tokenizer as validate)
 
 Every command except minlen ends with a SUMMARY line counting printed error and warning lines.
@@ -575,10 +575,13 @@ def cmd_words(a):
 
 
 def cmd_minlen(a):
-    if not num(a.max_wps) or a.max_wps <= 0 or a.words < 0:
+    if not num(a.max_wps) or a.max_wps <= 0 or a.words < 0 or a.lines < 1:
         print("E_BAD_LIMIT --words must be >= 0 and --max-wps a finite number > 0")
         sys.exit(2)
-    print("MIN_SECONDS %d words at %s words/s needs at least %.2f s" % (a.words, fmt(a.max_wps), a.words / a.max_wps))
+    n = a.words * a.lines
+    if a.lines != 1:
+        print("WORDS_TOTAL %d words (%d lines x %d words)" % (n, a.lines, a.words))
+    print("MIN_SECONDS %d words at %s words/s needs at least %.2f s" % (n, fmt(a.max_wps), n / a.max_wps))
     return 0
 
 
@@ -595,7 +598,7 @@ def main(argv=None):
     p = sub.add_parser("reconcile"); p.add_argument("shots"); p.add_argument("clips"); p.add_argument("--tol", type=float, default=None)
     p = sub.add_parser("captions"); p.add_argument("shots"); p.add_argument("srt"); p.add_argument("--max-cps", type=float, default=None)
     p = sub.add_parser("words"); p.add_argument("text", nargs="+")
-    p = sub.add_parser("minlen"); p.add_argument("--words", type=int, required=True); p.add_argument("--max-wps", type=float, required=True)
+    p = sub.add_parser("minlen"); p.add_argument("--words", type=int, required=True); p.add_argument("--max-wps", type=float, required=True); p.add_argument("--lines", type=int, default=1)
     try:
         a = ap.parse_args(argv)
     except SystemExit as exc:

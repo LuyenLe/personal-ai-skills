@@ -467,6 +467,12 @@ class TestRound2Regression(unittest.TestCase):
         d = shots(); d["shots"][0]["audio"]["voiceover"] = "\u4eca\u5929\u6211\u4eec\u716e\u996d"
         rc, out = run("validate", jf(d)); self.assertIn("W_WORDCOUNT_UNRELIABLE", out)
 
+    def test_minlen_lines_multiplier(self):
+        rc, out = run("minlen", "--words", "25", "--lines", "3", "--max-wps", "3")
+        self.assertEqual(rc, 0); self.assertIn("WORDS_TOTAL 75 words (3 lines x 25 words)", out)
+        self.assertIn("75 words at 3 words/s needs at least 25.00 s", out)
+        rc, out = run("minlen", "--words", "25", "--lines", "0", "--max-wps", "3"); self.assertEqual(rc, 2)
+
     def test_json_bom_accepted(self):
         rc, out = run("validate", jf("\ufeff" + json.dumps(shots())))
         self.assertEqual(rc, 0); self.assertNotIn("E_INPUT", out)
