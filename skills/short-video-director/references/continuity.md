@@ -20,4 +20,4 @@
 - After `continuity`, list every remaining W_ line with one of: fixed (edit), declared (owner confirmed), accepted (reason). Never delete a warning to look clean.
 
 ## Reference-image consistency (method)
-Generate or supply one reference image per character and per environment first; check it against the bible by viewing it; reuse the same reference and the same descriptor in every shot. Whether a tool keeps a face stable across shots is UNKNOWN until tested with that tool; keep shots short and varied in angle rather than relying on it.
+Generate or supply one reference image per character and per environment first; check it against the bible by viewing it; reuse the same reference and the same descriptor in every shot. Whether a tool accepts reference images or keeps a face stable across shots is UNKNOWN until read from its official documentation and tested; check each shot's result against the reference by viewing it. A declared per-shot change (`clothing`, `facing`, `holding`, `time_of_day`) is appended to the IMAGE prompt by `prompts`; the bible descriptor stays verbatim and the declared change is added after it, never edited into it.

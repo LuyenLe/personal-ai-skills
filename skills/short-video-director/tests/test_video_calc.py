@@ -337,7 +337,143 @@ class TestSummaryAndMinlen(unittest.TestCase):
     def test_minlen(self):
         rc, out = run("minlen", "--words", "25", "--max-wps", "3")
         self.assertEqual(rc, 0); self.assertIn("MIN_SECONDS 25 words at 3 words/s needs at least 8.33 s", out)
-        rc, out = run("minlen", "--words", "5", "--max-wps", "0"); self.assertEqual(rc, 1); self.assertIn("E_INPUT", out)
+        rc, out = run("minlen", "--words", "5", "--max-wps", "0"); self.assertEqual(rc, 2); self.assertIn("E_BAD_LIMIT", out)
+
+
+class TestRound2Regression(unittest.TestCase):
+    """Regression tests for review findings R-01..R-07, R-10..R-13 (run 25)."""
+
+    def _lint(self, action):
+        d = shots(); d["shots"][0]["characters"][0]["action"] = action
+        return run("validate", jf(d))[1]
+
+    def test_r01_lint_with_subject_and_extra_words(self):
+        for act in ("Mai stands there", "MAI STANDS THERE", "Mai looks at the camera", "Mai smiles at camera",
+                    "standing with arms crossed", "stands in kitchen"):
+            self.assertIn("W_STATIC_ACTION S01", self._lint(act), act)
+        for act in ("Mai is proud", "Mai feels nostalgic and quiet"):
+            self.assertIn("W_STATE_WORD S01", self._lint(act), act)
+
+    def test_r01_real_action_not_flagged(self):
+        out = self._lint("Mai walks to the counter and puts the bag down")
+        self.assertNotIn("W_STATIC", out); self.assertNotIn("W_NO_MOVEMENT", out); self.assertNotIn("W_STATE", out)
+
+    def test_r01_standing_with_movement_not_static(self):
+        self.assertNotIn("W_STATIC_ACTION S01", self._lint("Mai stands at the counter and stirs the pot slowly"))
+
+    def test_r01_no_movement_verb_and_blank_action(self):
+        self.assertIn("W_NO_MOVEMENT_VERB S01", self._lint("Mai near the window by the pot"))
+        self.assertIn("E_MISSING_FIELD S01.characters[MAI].action", self._lint("   "))
+
+    def test_r03_float_tolerance(self):
+        d = {"meta": {"target_duration_s": 0.3, "max_duration_s": 0.3},
+             "shots": [dict(shots()["shots"][0], id="S%02d" % i, duration_s=0.1) for i in (1, 2, 3)]}
+        rc, out = run("validate", jf(d))
+        self.assertNotIn("E_TARGET_MISMATCH", out); self.assertNotIn("E_OVER_MAX", out)
+
+    def test_r03_reconcile_tolerance_boundary(self):
+        d = shots(); d["shots"][0]["duration_s"] = 5.1
+        clips = {"clips": [{"shot_id": s["id"], "duration_s": s["duration_s"]} for s in d["shots"]]}
+        clips["clips"][0]["duration_s"] = 5.2
+        rc, out = run("reconcile", jf(d), jf(clips), "--tol", "0.1")
+        self.assertNotIn("E_DURATION", out)
+
+    def test_r04_wrong_types_no_traceback(self):
+        cases = ["[1]", '{"shots": [1]}', '{"shots": [null]}', '{"meta": [], "shots": []}',
+                 '{"shots": [{"id": "S01", "characters": "MAI"}]}', '{"shots": [{"id": ["x"]}]}',
+                 '{"shots": [{"id": "S01", "audio": "hi"}]}', "null"]
+        for c in cases:
+            for cmd in (["validate", jf(c)], ["continuity", jf(c), jf(BIBLE)], ["prompts", jf(c), jf(BIBLE)]):
+                rc, out = run(*cmd)
+                self.assertNotIn("Traceback", out, (c, cmd[0])); self.assertEqual(rc, 2, (c, cmd[0], out))
+        for bible in ('{"characters": "MAI"}', "[]", '{"characters": [1]}'):
+            rc, out = run("continuity", jf(shots()), jf(bible))
+            self.assertNotIn("Traceback", out); self.assertEqual(rc, 2, bible)
+        for clips in ('{"clips": "abc"}', '{"clips": [null]}', "[]"):
+            rc, out = run("reconcile", jf(shots()), jf(clips))
+            self.assertNotIn("Traceback", out); self.assertEqual(rc, 2, clips)
+
+    def test_r05_string_props_and_string_meta_rejected(self):
+        d = shots(); d["shots"][0]["props"] = "rice cooker"
+        rc, out = run("validate", jf(d)); self.assertEqual(rc, 2); self.assertIn("E_BAD_TYPE", out)
+        d = shots(); d["meta"]["target_duration_s"] = "20"
+        rc, out = run("validate", jf(d)); self.assertEqual(rc, 2); self.assertIn("meta.target_duration_s", out)
+
+    def test_r13_bad_limits(self):
+        for args in (["validate", jf(shots()), "--tol", "nan"], ["validate", jf(shots()), "--tol", "-1"],
+                     ["captions", jf(shots()), jf(SRT_OK, ".srt"), "--max-cps", "nan"],
+                     ["captions", jf(shots()), jf(SRT_OK, ".srt"), "--max-cps", "-3"],
+                     ["reconcile", jf(shots()), jf({"clips": []}), "--tol", "-1"],
+                     ["minlen", "--words", "5", "--max-wps", "nan"]):
+            rc, out = run(*args); self.assertEqual(rc, 2, args); self.assertIn("E_BAD_LIMIT", out)
+        d = shots(); d["meta"]["max_wps"] = 0
+        rc, out = run("validate", jf(d)); self.assertEqual(rc, 2); self.assertIn("meta.max_wps", out)
+
+    def test_r02_caption_shown_in_wrong_shot(self):
+        early = ("1\n00:00:00,000 --> 00:00:03,000\n%s\n\n2\n00:00:03,000 --> 00:00:20,000\n%s\n")
+        d = shots(); sp = [(s["id"], " ".join(str(v) for v in (s["audio"].get("dialogue"), s["audio"].get("voiceover")) if v)) for s in d["shots"]]
+        texts = [t for _, t in sp if t]
+        srt = early % (texts[0] + " " + texts[1], " ".join(texts[2:]))
+        rc, out = run("captions", jf(d), jf(srt, ".srt"))
+        self.assertIn("W_CAPTION_WRONG_SHOT cue 1", out); self.assertIn("W_SHOT_WORDS_NOT_SHOWN", out)
+
+    def test_r02_ok_captions_no_new_warnings(self):
+        rc, out = run("captions", jf(shots()), jf(SRT_OK, ".srt"))
+        self.assertNotIn("W_CAPTION_WRONG_SHOT", out); self.assertNotIn("W_SHOT_WORDS_NOT_SHOWN", out)
+
+    def test_r02_cue_spanning_shots_noted(self):
+        d = shots(); sp = " ".join(str(v) for s in d["shots"] for v in (s["audio"].get("dialogue"), s["audio"].get("voiceover")) if v)
+        srt = "1\n00:00:00,000 --> 00:00:20,000\n%s\n" % sp
+        rc, out = run("captions", jf(d), jf(srt, ".srt")); self.assertIn("NOTE cue 1 spans shots S01,S02,S03,S04,S05", out)
+
+    def test_r12_bom_tags_and_cue_settings(self):
+        srt = "\ufeff" + SRT_OK.replace("add one cup", "<i>add</i> one [music] cup").replace(
+            "00:00:08,500 --> 00:00:10,500", "00:00:08,500 --> 00:00:10,500 X1:100 Y1:50")
+        rc, out = run("captions", jf(shots()), jf(srt, ".srt"))
+        self.assertNotIn("E_INPUT", out); self.assertNotIn("E_TEXT_DIFF", out)
+        rc, out = run("captions", jf(shots()), jf(SRT_OK.replace("00:00:08,500", "00:00:78,500"), ".srt"))
+        self.assertEqual(rc, 2); self.assertIn("E_INPUT", out)
+
+    def test_r07_prompt_uses_declared_clothing_facing_holding_time(self):
+        d = shots(); c = d["shots"][2]; c["time_of_day"] = "evening"
+        c["characters"][0].update({"clothing": "blue shirt", "facing": "left", "holding": ["measuring cup"]})
+        rc, out = run("prompts", jf(d), jf(BIBLE))
+        line = [l for l in out.splitlines() if l.startswith("S03 IMAGE")][0]
+        self.assertIn("wearing: blue shirt", line); self.assertIn("facing: left", line)
+        self.assertIn("holding: measuring cup", line); self.assertIn("evening", line)
+        self.assertIn(BIBLE["characters"][0]["descriptor"], line)
+
+    def test_r10_scene_props_dropped(self):
+        d = shots(); d["shots"][1]["props"] = []; d["shots"][1]["changes"] = ["position"]
+        rc, out = run("continuity", jf(d), jf(BIBLE))
+        self.assertIn("W_CONT_SCENE_PROPS S01->S02", out)
+        d["shots"][1]["changes"] = ["props"]
+        rc, out = run("continuity", jf(d), jf(BIBLE)); self.assertNotIn("W_CONT_SCENE_PROPS S01->S02", out)
+
+    def test_r15_insert_shot_without_character(self):
+        d = shots(); s = d["shots"][3]; s["characters"] = []
+        rc, out = run("validate", jf(d)); self.assertIn("E_MISSING_FIELD S04.characters", out)
+        s["subject"] = "rice cooker lid lifts as steam escapes over the counter"
+        rc, out = run("validate", jf(d)); self.assertNotIn("E_MISSING_FIELD S04.characters", out)
+        rc, out = run("prompts", jf(d), jf(BIBLE))
+        self.assertIn("rice cooker lid lifts", [l for l in out.splitlines() if l.startswith("S04 IMAGE")][0])
+
+    def test_r11_words_helper(self):
+        rc, out = run("words", "one two three", "don't stop")
+        self.assertEqual(rc, 0); self.assertIn("WORDS text 1: 3 words", out); self.assertIn("WORDS text 2: 3 words", out)
+        self.assertIn("WORDS_TOTAL 6 words in 2 texts", out)
+
+    def test_r11_cjk_warning(self):
+        d = shots(); d["shots"][0]["audio"]["voiceover"] = "\u4eca\u5929\u6211\u4eec\u716e\u996d"
+        rc, out = run("validate", jf(d)); self.assertIn("W_WORDCOUNT_UNRELIABLE", out)
+
+    def test_json_bom_accepted(self):
+        rc, out = run("validate", jf("\ufeff" + json.dumps(shots())))
+        self.assertEqual(rc, 0); self.assertNotIn("E_INPUT", out)
+
+    def test_whitespace_collapsed_in_continuity(self):
+        d = shots(); d["shots"][2]["characters"][0]["clothing"] = "MUSTARD   apron over  white shirt"
+        rc, out = run("continuity", jf(d), jf(BIBLE)); self.assertNotIn("E_CONT_CLOTHING", out)
 
 
 if __name__ == "__main__":

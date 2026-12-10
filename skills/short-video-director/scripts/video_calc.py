@@ -8,11 +8,12 @@ Subcommands (all read JSON/SRT files; none invents a platform limit):
   reconcile   SHOTS.json CLIPS.json      rendered clips vs planned shots (missing/repeated/duration/aspect)
   captions    SHOTS.json FILE.srt        caption timing, overlap, reading speed, text vs spoken lines
   minlen      --words N --max-wps X      minimum seconds N words need at X words/s (no hand division)
+  words       TEXT [TEXT ...]            word count of each text and their total (same tokenizer as validate)
 
 Every command except minlen ends with a SUMMARY line counting printed error and warning lines.
 
 Output lines: OK / NOTE / UNKNOWN / W_* (warning) / E_* (error). Exit code 0 = no E_, 1 = at least
-one E_, 2 = unreadable input. Limits (max duration, words/second, chars/second, tolerance) are used
+one E_, 2 = unreadable or wrongly structured input (E_INPUT / E_BAD_TYPE), 3 = usage error. Limits (max duration, words/second, chars/second, tolerance) are used
 only when supplied by the owner (meta field or flag); otherwise the value is printed and a NOTE says
 no limit was supplied.
 """
@@ -29,9 +30,21 @@ REQ_CHAR = ["id", "position", "action"]
 STATE_WORDS = ["feels", "feeling", "vibe", "mood", "emotional", "nostalgic", "looks happy",
                "looks sad", "is sad", "is happy", "is excited", "is angry", "thinking about",
                "atmosphere of", "conveys", "expresses", "radiates"]
-STATIC_FULL = [r"(stands?|standing)( there| still)?", r"(sits?|sitting)( there| still)?",
-               r"poses?|posing", r"(looks?|looking|stares?|staring) (at|into) (the )?camera",
-               r"smiles?|smiling", r"waits?|waiting", r"is present", r"in frame"]
+STATE_ADJ = ("proud", "nostalgic", "happy", "sad", "excited", "angry", "calm", "relaxed", "confident",
+             "thoughtful", "pensive", "content", "joyful", "wistful", "anxious", "warm", "cozy")
+STATIC_ANY = [r"\b(stands?|standing)\b", r"\b(sits?|sitting)\b", r"\bposes?\b|\bposing\b",
+              r"\b(looks?|looking|stares?|staring|gazes?|gazing)\b.{0,12}\b(camera|lens)\b",
+              r"\bsmiles?\b|\bsmiling\b", r"\bwaits?\b|\bwaiting\b", r"\bis present\b", r"\bin frame\b"]
+# partial English list of visible movements; absence only raises a warning
+MOVE_WORDS = set("""walk walks walked walking step steps turn turns lift lifts raise raises lower lowers place places put puts
+set sets pick picks grab grabs take takes reach reaches pour pours stir stirs press presses push pushes pull pulls open opens
+close closes cut cuts chop chops slice slices mix mixes whisk whisks tap taps wipe wipes carry carries hand hands give gives
+drop drops throw throws catch catches write writes type types scroll scrolls click clicks point points wave waves nod nods
+shake shakes lean leans bend bends crouch crouches kneel kneels run runs jump jumps enter enters exit exits cross crosses
+slide slides fold folds unfold unfolds wrap wraps unwrap unwraps scoop scoops fill fills taste tastes bite bites chew chews
+drink drinks sip sips serve serves plate plates hold holds show shows hang hangs plug plugs switch switches flip flips
+rotate rotates swipe swipes zoom adjust adjusts tie ties dress dresses""".split())
+EPS = 1e-9
 
 
 TOTALS = {"E": 0, "W": 0}
@@ -52,15 +65,89 @@ class Out:
 
 def load(path):
     try:
-        with open(path, encoding="utf-8") as fh:
+        with open(path, encoding="utf-8-sig") as fh:
             return json.load(fh)
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, RecursionError) as exc:
         print("E_INPUT cannot read %s: %s" % (path, exc))
         sys.exit(2)
 
 
 def norm(s):
-    return unicodedata.normalize("NFC", str(s)).strip().lower()
+    return " ".join(unicodedata.normalize("NFC", str(s)).lower().split())
+
+
+def bad_types(d, kind):
+    """Return a list of structural problems (strings). kind: shots | bible | clips."""
+    bad = []
+    if not isinstance(d, dict):
+        return ["top level must be a JSON object"]
+
+    def strlist(v, path):
+        if v is not None and (not isinstance(v, list) or any(not isinstance(x, str) for x in v)):
+            bad.append("%s must be a list of strings" % path)
+
+    if kind == "shots":
+        if "meta" in d and d["meta"] is not None and not isinstance(d["meta"], dict):
+            bad.append("meta must be an object")
+        for k in ("target_duration_s", "max_duration_s", "max_wps"):
+            v = (d.get("meta") or {}).get(k) if isinstance(d.get("meta") or {}, dict) else None
+            if v is not None and not (num(v) and v > 0):
+                bad.append("meta.%s=%r must be a number > 0 (or null)" % (k, v))
+        sh = d.get("shots")
+        if sh is not None and not isinstance(sh, list):
+            bad.append("shots must be a list")
+        for i, s in enumerate(sh if isinstance(sh, list) else []):
+            p = "shots[%d]" % i
+            if not isinstance(s, dict):
+                bad.append("%s must be an object" % p)
+                continue
+            if "id" in s and not isinstance(s["id"], str):
+                bad.append("%s.id must be a string" % p)
+            for k in ("props", "changes"):
+                strlist(s.get(k), "%s.%s" % (p, k))
+            if s.get("audio") is not None and not isinstance(s["audio"], dict):
+                bad.append("%s.audio must be an object" % p)
+            ch = s.get("characters")
+            if ch is not None and not isinstance(ch, list):
+                bad.append("%s.characters must be a list" % p)
+            for j, c in enumerate(ch if isinstance(ch, list) else []):
+                if not isinstance(c, dict):
+                    bad.append("%s.characters[%d] must be an object" % (p, j))
+                else:
+                    strlist(c.get("holding"), "%s.characters[%d].holding" % (p, j))
+    elif kind == "bible":
+        for k in ("characters", "environments"):
+            v = d.get(k)
+            if v is not None and (not isinstance(v, list) or any(not isinstance(x, dict) for x in v)):
+                bad.append("%s must be a list of objects" % k)
+        for j, c in enumerate(d.get("characters") if isinstance(d.get("characters"), list) else []):
+            if isinstance(c, dict):
+                strlist(c.get("default_props"), "characters[%d].default_props" % j)
+    elif kind == "clips":
+        v = d.get("clips")
+        if v is not None and (not isinstance(v, list) or any(not isinstance(x, dict) for x in v)):
+            bad.append("clips must be a list of objects")
+    return bad
+
+
+def load_checked(path, kind):
+    d = load(path)
+    bad = bad_types(d, kind)
+    if bad:
+        for b in bad:
+            print("E_BAD_TYPE %s: %s" % (path, b))
+        print("SUMMARY errors=%d warnings=0 (counts of printed error and warning lines)" % len(bad))
+        sys.exit(2)
+    return d
+
+
+def bad_limit(name, v, allow_zero=False):
+    ok = num(v) and (v >= 0 if allow_zero else v > 0)
+    if not ok:
+        print("E_BAD_LIMIT %s=%r must be a finite number %s" % (name, v, ">= 0" if allow_zero else "> 0"))
+        print("SUMMARY errors=1 warnings=0 (counts of printed error and warning lines)")
+        sys.exit(2)
+    return False
 
 
 def words(s):
@@ -92,7 +179,8 @@ def timeline(shots):
 
 def cmd_validate(a):
     o = Out()
-    d = load(a.shots)
+    bad_limit("--tol", a.tol, True)
+    d = load_checked(a.shots, "shots")
     meta, shots = d.get("meta") or {}, d.get("shots")
     if not isinstance(shots, list) or not shots:
         o.p("E_NO_SHOTS shots must be a non-empty list")
@@ -103,7 +191,10 @@ def cmd_validate(a):
         for k in REQ_SHOT:
             if k == "props":
                 continue
-            if k not in s or s[k] in (None, "", []):
+            v = s.get(k)
+            if k == "characters" and v == [] and str(s.get("subject") or "").strip():
+                continue  # insert/establishing shot without a character, described by `subject`
+            if k not in s or v in (None, "", []) or (isinstance(v, str) and not v.strip()):
                 o.p("E_MISSING_FIELD %s.%s" % (sid, k))
         if "props" not in s:
             o.p("E_MISSING_FIELD %s.props (use [] if none)" % sid)
@@ -117,18 +208,26 @@ def cmd_validate(a):
         if isinstance(chars, list):
             for c in chars:
                 for k in REQ_CHAR:
-                    if not c.get(k):
+                    if not str(c.get(k) or "").strip():
                         o.p("E_MISSING_FIELD %s.characters[%s].%s" % (sid, c.get("id", "?"), k))
                 act = norm(c.get("action", ""))
                 if act:
                     if len(words(act)) < 3:
                         o.p("W_THIN_ACTION %s %s: %r" % (sid, c.get("id"), c.get("action")))
-                    if any(re.search(r"\b%s\b" % re.escape(w), act) for w in STATE_WORDS):
+                    state = any(re.search(r"\b%s\b" % re.escape(w), act) for w in STATE_WORDS) or \
+                        re.search(r"\b(is|are|feels?|looks?|seems?|appears?|being)\s+(\w+\s+)?(%s)\b" % "|".join(STATE_ADJ), act)
+                    if state:
                         o.p("W_STATE_WORD %s %s: action names a state, not an observable movement: %r"
                             % (sid, c.get("id"), c.get("action")))
-                    if any(re.fullmatch(p, act.strip(" .")) for p in STATIC_FULL):
+                    moves = bool(set(words(act)) & MOVE_WORDS)
+                    if not moves and any(re.search(p, act) for p in STATIC_ANY):
                         o.p("W_STATIC_ACTION %s %s: static pose, not an action: %r"
                             % (sid, c.get("id"), c.get("action")))
+                    elif not moves and not state:
+                        o.p("W_NO_MOVEMENT_VERB %s %s: no known movement verb (English list, partial): %r"
+                            % (sid, c.get("id"), c.get("action")))
+            if not chars and str(s.get("subject") or "").strip() and len(words(s["subject"])) < 3:
+                o.p("W_THIN_ACTION %s subject: %r" % (sid, s.get("subject")))
     rows, total = timeline(shots)
     for sid, t0, t1 in rows:
         o.p("TIME %s %ss-%ss (%ss)" % (sid, fmt(t0), fmt(t1), fmt(t1 - t0)))
@@ -137,7 +236,7 @@ def cmd_validate(a):
     if num(target):
         diff = total - target
         tol = a.tol
-        if abs(diff) > tol:
+        if abs(diff) > tol + EPS:
             o.p("E_TARGET_MISMATCH total %s vs target %s (difference %s, tolerance %s)"
                 % (fmt(total), fmt(target), fmt(diff), fmt(tol)))
         else:
@@ -146,7 +245,7 @@ def cmd_validate(a):
         o.p("UNKNOWN meta.target_duration_s not given")
     mx = meta.get("max_duration_s")
     if num(mx):
-        o.p(("E_OVER_MAX_DURATION total %s > max %s" % (fmt(total), fmt(mx))) if total > mx
+        o.p(("E_OVER_MAX_DURATION total %s > max %s" % (fmt(total), fmt(mx))) if total > mx + EPS
             else "OK total %s <= owner-supplied max_duration_s %s" % (fmt(total), fmt(mx)))
     else:
         o.p("UNKNOWN meta.max_duration_s (platform limit not supplied; read the platform's current page)")
@@ -158,13 +257,15 @@ def cmd_validate(a):
             n = len(words(txt))
             wps = n / dur
             line = "%s %d words / %ss = %.2f words/s" % (s.get("id"), n, fmt(dur), wps)
-            if num(wps_lim) and wps > wps_lim:
+            if num(wps_lim) and wps > wps_lim + EPS:
                 o.p("E_SPEECH_TOO_FAST %s (owner limit %s words/s)" % (line, fmt(wps_lim)))
             else:
                 o.p("SPEECH " + line)
     if not num(wps_lim) and any(spoken(s) for s in shots):
-        o.p("NOTE meta.max_wps not supplied: speech rates printed, none judged. Words are whitespace-separated tokens "
-            "(syllables for Vietnamese); test with the actual voice.")
+        o.p("NOTE meta.max_wps not supplied: speech rates printed, none judged. A word is a run of letters/digits "
+            "(\"don't\" = 2, \"3.5\" = 2; not meaningful for Chinese/Japanese/Thai); test with the actual voice.")
+    if any(re.search(r"[\u3040-\u30ff\u3400-\u9fff\u0e00-\u0e7f]", spoken(s)) for s in shots):
+        o.p("W_WORDCOUNT_UNRELIABLE spoken text contains CJK or Thai characters: word counts and speech rates are not meaningful")
     cta = meta.get("cta_shot")
     if cta:
         row = [r for r in rows if r[0] == cta]
@@ -184,9 +285,9 @@ def char_map(shot):
 
 def cmd_continuity(a):
     o = Out()
-    d, b = load(a.shots), load(a.bible)
+    d, b = load_checked(a.shots, "shots"), load_checked(a.bible, "bible")
     shots = d.get("shots") or []
-    bible = {c.get("id"): c for c in b.get("characters", [])}
+    bible = {c.get("id"): c for c in b.get("characters") or []}
     prev = None
     unk = 0
     for s in shots:
@@ -220,6 +321,11 @@ def cmd_continuity(a):
                 o.p("W_CONT_LOCATION %s->%s location changes inside scene %s without 'location' in changes"
                     % (pid, sid, s.get("scene")))
             same_loc = norm(prev.get("location", "")) == norm(s.get("location", ""))
+            if same_loc and "props" not in chg:
+                gone = sorted({norm(x) for x in prev.get("props") or []} - {norm(x) for x in s.get("props") or []})
+                if gone:
+                    o.p("W_CONT_SCENE_PROPS %s->%s scene props no longer listed: %s (declare 'props' in changes if intended)"
+                        % (pid, sid, gone))
             if same_loc and prev.get("time_of_day") and s.get("time_of_day") \
                     and norm(prev["time_of_day"]) != norm(s["time_of_day"]) and "time_of_day" not in chg:
                 o.p("W_CONT_TIME %s->%s time_of_day %r -> %r" % (pid, sid, prev["time_of_day"], s["time_of_day"]))
@@ -254,10 +360,10 @@ def cmd_continuity(a):
 
 def cmd_prompts(a):
     o = Out()
-    d, b = load(a.shots), load(a.bible)
+    d, b = load_checked(a.shots, "shots"), load_checked(a.bible, "bible")
     meta = d.get("meta") or {}
-    bible = {c.get("id"): c for c in b.get("characters", [])}
-    envs = {norm(e.get("name", "")): e for e in b.get("environments", [])}
+    bible = {c.get("id"): c for c in b.get("characters") or []}
+    envs = {norm(e.get("name", "")): e for e in b.get("environments") or []}
     neg = b.get("negative") or ""
     aspect = meta.get("aspect")
     if not aspect:
@@ -270,10 +376,22 @@ def cmd_prompts(a):
             if not bc or not bc.get("descriptor"):
                 o.p("E_NO_DESCRIPTOR %s: character %s has no bible descriptor" % (sid, cid))
                 continue
-            parts.append("%s (%s)" % (bc["descriptor"], c.get("position", "")))
+            extra = []
+            if c.get("clothing") and norm(c["clothing"]) != norm(bc.get("clothing", "")):
+                extra.append("wearing: %s" % c["clothing"])
+            if c.get("facing"):
+                extra.append("facing: %s" % c["facing"])
+            if c.get("holding"):
+                extra.append("holding: %s" % ", ".join(c["holding"]))
+            parts.append("%s (%s%s)" % (bc["descriptor"], c.get("position", ""),
+                                        "".join("; " + e for e in extra)))
             motion.append("%s: %s" % (cid, c.get("action", "")))
+        if not char_map(s) and str(s.get("subject") or "").strip():
+            parts.append(str(s["subject"]))
         env = envs.get(norm(s.get("location", "")))
         place = (env or {}).get("descriptor") or s.get("location", "")
+        if s.get("time_of_day"):
+            place += ", " + str(s["time_of_day"])
         if not env:
             o.p("NOTE %s: location %r has no environment entry in bible; location name used as-is" % (sid, s.get("location")))
         img = "; ".join(parts + [place, "background: %s" % s.get("background", ""),
@@ -293,7 +411,9 @@ def cmd_prompts(a):
 
 def cmd_reconcile(a):
     o = Out()
-    d, c = load(a.shots), load(a.clips)
+    if a.tol is not None:
+        bad_limit("--tol", a.tol, True)
+    d, c = load_checked(a.shots, "shots"), load_checked(a.clips, "clips")
     shots, meta = d.get("shots") or [], d.get("meta") or {}
     clips = c.get("clips") or []
     planned = [s.get("id") for s in shots]
@@ -317,7 +437,7 @@ def cmd_reconcile(a):
         sid = cl.get("shot_id")
         if sid in pdur and num(cl.get("duration_s")) and num(pdur[sid]):
             diff = cl["duration_s"] - pdur[sid]
-            if a.tol is not None and abs(diff) > a.tol:
+            if a.tol is not None and abs(diff) > a.tol + EPS:
                 o.p("E_DURATION %s clip %s vs planned %s (difference %s, tolerance %s)"
                     % (sid, fmt(cl["duration_s"]), fmt(pdur[sid]), fmt(diff), fmt(a.tol)))
             else:
@@ -334,7 +454,11 @@ def cmd_reconcile(a):
             except ValueError:
                 o.p("E_INPUT meta.aspect %r is not W:H" % asp)
         res = meta.get("resolution")
-        if res and num(w) and num(h) and "%dx%d" % (w, h) != str(res):
+        if (asp or res) and not (num(w) and num(h)):
+            o.p("UNKNOWN %s clip width/height missing: aspect and resolution unchecked" % sid)
+        if "has_audio" not in cl and spoken(next((s for s in shots if s.get("id") == sid), {})):
+            o.p("UNKNOWN %s clip has_audio missing: planned speech unchecked" % sid)
+        if res and num(w) and num(h) and "%dx%d" % (w, h) != re.sub(r"[xX*\u00d7]", "x", str(res)).replace(" ", ""):
             o.p("E_RESOLUTION %s %sx%s vs required %s" % (sid, w, h, res))
         if "has_audio" in cl and cl["has_audio"] is False and spoken(next((s for s in shots if s.get("id") == sid), {})):
             o.p("E_NO_AUDIO %s has spoken lines planned but the clip reports no audio" % sid)
@@ -350,6 +474,8 @@ def ts(s):
     if not m:
         raise ValueError("bad timestamp %r" % s)
     h, mi, se, ms = m.groups()
+    if int(mi) > 59 or int(se) > 59:
+        raise ValueError("minutes/seconds out of range in %r" % s)
     return int(h) * 3600 + int(mi) * 60 + int(se) + int(ms.ljust(3, "0")) / 1000.0
 
 
@@ -360,19 +486,22 @@ def parse_srt(text):
         if len(lines) < 2:
             continue
         i = 1 if re.fullmatch(r"\d+", lines[0].strip()) else 0
-        m = re.fullmatch(r"\s*(\S+)\s*-->\s*(\S+)\s*", lines[i])
+        m = re.fullmatch(r"\s*(\S+)\s*-->\s*(\S+)(\s+\S+:\S+)*\s*", lines[i])
         if not m:
             raise ValueError("bad cue header %r" % lines[i])
-        cues.append((ts(m.group(1)), ts(m.group(2)), " ".join(lines[i + 1:])))
+        txt = re.sub(r"<[^>]+>|\{[^}]*\}|\[[^\]]*\]", "", " ".join(lines[i + 1:]))
+        cues.append((ts(m.group(1)), ts(m.group(2)), " ".join(txt.split())))
     return cues
 
 
 def cmd_captions(a):
     o = Out()
-    d = load(a.shots)
+    if a.max_cps is not None:
+        bad_limit("--max-cps", a.max_cps)
+    d = load_checked(a.shots, "shots")
     shots = d.get("shots") or []
     try:
-        with open(a.srt, encoding="utf-8") as fh:
+        with open(a.srt, encoding="utf-8-sig") as fh:
             cues = parse_srt(fh.read())
     except (OSError, ValueError) as exc:
         print("E_INPUT cannot read captions %s: %s" % (a.srt, exc))
@@ -390,17 +519,39 @@ def cmd_captions(a):
         if dur > 0:
             cps = len(re.sub(r"\s", "", txt)) / dur
             line = "cue %d %.2f characters/s" % (i, cps)
-            if a.max_cps is not None and cps > a.max_cps:
+            if a.max_cps is not None and cps > a.max_cps + EPS:
                 o.p("E_READING_SPEED %s (limit %s)" % (line, fmt(a.max_cps)))
             else:
                 o.p("CPS " + line)
         prev_end = s1
-    if a.max_cps is None:
-        o.p("NOTE --max-cps not supplied: reading speeds printed, none judged.")
+    if True:
+        o.p("NOTE characters/s counts non-space characters." + ("" if a.max_cps is not None else " --max-cps not supplied: reading speeds printed, none judged."))
     for sid, t0, t1 in rows:
         sh = next(s for s in shots if s.get("id") == sid)
-        if spoken(sh) and not any(c0 < t1 and c1 > t0 for c0, c1, _ in cues):
+        if spoken(sh) and not any(c0 < t1 - EPS and c1 > t0 + EPS for c0, c1, _ in cues):
             o.p("E_NO_CAPTION_IN_SHOT %s has spoken lines but no cue overlaps %ss-%ss" % (sid, fmt(t0), fmt(t1)))
+    for i, (c0, c1, txt) in enumerate(cues, 1):
+        hit = [sid for sid, t0, t1 in rows if c0 < t1 - EPS and c1 > t0 + EPS]
+        if len(hit) > 1:
+            o.p("NOTE cue %d spans shots %s: its text is checked only against their combined spoken words" % (i, ",".join(map(str, hit))))
+        allowed = set()
+        for sid in hit:
+            allowed |= set(words(spoken(next(s for s in shots if s.get("id") == sid))))
+        stray = [w for w in words(txt) if w not in allowed]
+        if stray and hit:
+            o.p("W_CAPTION_WRONG_SHOT cue %d (%.2fs-%.2fs) shows words not spoken in the shot(s) it overlaps (%s): %s"
+                % (i, c0, c1, ",".join(map(str, hit)), " ".join(stray)))
+    for sid, t0, t1 in rows:
+        sh = next(s for s in shots if s.get("id") == sid)
+        have = set()
+        for c0, c1, txt in cues:
+            if c0 < t1 - EPS and c1 > t0 + EPS:
+                have |= set(words(txt))
+        miss = [w for w in words(spoken(sh)) if w not in have]
+        if miss:
+            o.p("W_SHOT_WORDS_NOT_SHOWN %s spoken words absent from the cues overlapping %ss-%ss: %s"
+                % (sid, fmt(t0), fmt(t1), " ".join(miss)))
+    o.p("NOTE captions checks text and timing against the plan; it cannot know when the voice is actually heard (lip/audio sync is UNVERIFIED until played).")
     exp = words(" ".join(spoken(s) for s in shots))
     got = words(" ".join(t for _, _, t in cues))
     sm = difflib.SequenceMatcher(a=exp, b=got, autojunk=False)
@@ -413,12 +564,26 @@ def cmd_captions(a):
     return o.errors
 
 
+def cmd_words(a):
+    tot = 0
+    for i, t in enumerate(a.text, 1):
+        n = len(words(t))
+        tot += n
+        print("WORDS text %d: %d words" % (i, n))
+    print("WORDS_TOTAL %d words in %d texts" % (tot, len(a.text)))
+    return 0
+
+
 def cmd_minlen(a):
-    if a.max_wps <= 0 or a.words < 0:
-        print("E_INPUT --words must be >= 0 and --max-wps > 0")
-        return 1
+    if not num(a.max_wps) or a.max_wps <= 0 or a.words < 0:
+        print("E_BAD_LIMIT --words must be >= 0 and --max-wps a finite number > 0")
+        sys.exit(2)
     print("MIN_SECONDS %d words at %s words/s needs at least %.2f s" % (a.words, fmt(a.max_wps), a.words / a.max_wps))
     return 0
+
+
+def _exit2():
+    sys.exit(2)
 
 
 def main(argv=None):
@@ -429,11 +594,20 @@ def main(argv=None):
     p = sub.add_parser("prompts"); p.add_argument("shots"); p.add_argument("bible")
     p = sub.add_parser("reconcile"); p.add_argument("shots"); p.add_argument("clips"); p.add_argument("--tol", type=float, default=None)
     p = sub.add_parser("captions"); p.add_argument("shots"); p.add_argument("srt"); p.add_argument("--max-cps", type=float, default=None)
+    p = sub.add_parser("words"); p.add_argument("text", nargs="+")
     p = sub.add_parser("minlen"); p.add_argument("--words", type=int, required=True); p.add_argument("--max-wps", type=float, required=True)
-    a = ap.parse_args(argv)
-    rc = {"validate": cmd_validate, "continuity": cmd_continuity, "prompts": cmd_prompts,
-          "reconcile": cmd_reconcile, "captions": cmd_captions, "minlen": cmd_minlen}[a.cmd](a)
-    if a.cmd != "minlen":
+    try:
+        a = ap.parse_args(argv)
+    except SystemExit as exc:
+        return 0 if exc.code in (0, None) else 3
+    try:
+        rc = {"validate": cmd_validate, "continuity": cmd_continuity, "prompts": cmd_prompts,
+              "reconcile": cmd_reconcile, "captions": cmd_captions, "minlen": cmd_minlen,
+              "words": cmd_words}[a.cmd](a)
+    except (AttributeError, TypeError, KeyError, ValueError, RecursionError, StopIteration) as exc:
+        print("E_INPUT unexpected structure in the input files (%s: %s); fix the files and rerun" % (type(exc).__name__, exc))
+        _exit2()
+    if a.cmd not in ("minlen", "words"):
         print("SUMMARY errors=%d warnings=%d (counts of printed error and warning lines)" % (TOTALS["E"], TOTALS["W"]))
     return 1 if rc else 0
 

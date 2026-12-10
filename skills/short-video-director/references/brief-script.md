@@ -26,7 +26,7 @@ Evidence status: the structures below are established storytelling/copywriting c
 Beat sheet = one line per beat: purpose, observable action, time window. Total of windows must equal the target: run `validate`.
 
 ## Message check (before visuals are locked)
-For each beat answer: what does the viewer learn or see that carries the message, the story, or the CTA? If nothing, cut it. A visually attractive beat with no answer is the failure this skill exists to prevent. Ask the owner to test: show the cut to a few viewers (number is the owner's choice) and ask them to restate the message in one sentence; record the result as the owner's data.
+For each beat answer: what does the viewer learn or see that carries the message, the story, or the CTA? If nothing, cut it. A visually attractive beat with no answer is the failure this skill exists to prevent. Ask the owner to test: show the cut to viewers (the number is the owner's choice) and ask them to restate the message in one sentence; record the result as the owner's data.
 
 ## Script format
 Table or list per scene: scene id, purpose, location, time, per shot: action (see shots.md), dialogue (speaker + line), voice-over, sound design (effects, ambience), music direction (mood and tempo words, no artist or track unless the owner owns the rights), text overlay (exact text, start-end), transition. Mark CTA and disclosure lines. Dialogue and voice-over are written for the ear: short sentences; read aloud to find the real duration, then check `validate` speech lines against the owner's words-per-second limit (the script has no default limit: ask the owner or measure from their voice recording).
