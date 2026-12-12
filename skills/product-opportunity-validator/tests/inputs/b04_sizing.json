@@ -1,0 +1,4 @@
+{"currency":"USD","revenue_per_customer_per_year":240,
+ "levels":[{"name":"TAM","count":1200000,"method":"top_down","basis":"owner recalls a figure, no source","evidence":"owner-supplied"},
+           {"name":"SAM","count":null,"method":"bottom_up","basis":"","evidence":"UNKNOWN"},
+           {"name":"SOM","count":12000,"method":"top_down","basis":"1% of TAM","evidence":"ASSUMPTION"}]}

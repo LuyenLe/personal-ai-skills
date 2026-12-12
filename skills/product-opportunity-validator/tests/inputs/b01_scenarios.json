@@ -1,0 +1,2 @@
+{"currency":"USD","periods":12,"fixed_cost":600,"build_cost":9000,"price":20,"refund_rate":0.02,"payment_fee_rate":0.03,"variable_cost":4,"churn_rate":0.08,"cac":35,
+ "scenarios":[{"name":"low","customers":25},{"name":"base","customers":60},{"name":"high","customers":120}]}
