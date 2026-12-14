@@ -1,0 +1,4 @@
+{"products":[
+{"id":"P1","note":"commission 15%","currency":"VND","clicks":1000,"orders":20,"cancel_refund_rate":null,"commission_per_order":60000,"content_cost":200000,"other_cost":0},
+{"id":"P2","note":"commission 8%","currency":"VND","clicks":1000,"orders":30,"cancel_refund_rate":0.1,"commission_per_order":40000,"content_cost":200000,"other_cost":0},
+{"id":"P3","note":"commission 5%","currency":"VND","clicks":1000,"orders":45,"cancel_refund_rate":0.05,"commission_per_order":25000,"content_cost":200000,"other_cost":0}]}
