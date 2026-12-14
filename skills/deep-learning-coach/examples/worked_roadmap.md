@@ -17,30 +17,32 @@ NOTE order is one valid sequence (prerequisites first; among ready lessons MUST,
 ```
 ASSUMPTION capacity = 5 h/week x 8 weeks x (1 - buffer 0.1) = 36 h; every planned hour is actually studied
 INCLUDED MUST,SHOULD,COULD: 8 lessons, 37 h required
-  T1 (MUST) 2 h, cumulative 2 h, finishes in week 1
-  T2 (MUST) 4 h, cumulative 6 h, finishes in week 2
-  T3 (MUST) 5 h, cumulative 11 h, finishes in week 3
-  T4 (MUST) 6 h, cumulative 17 h, finishes in week 4
-  T8 (MUST) 3 h, cumulative 20 h, finishes in week 5
-  T5 (SHOULD) 5 h, cumulative 25 h, finishes in week 6
-  T6 (SHOULD) 6 h, cumulative 31 h, finishes in week 7
-  T7 (COULD) 6 h, cumulative 37 h, finishes in week 9
+  T1 (MUST) 2 h, cumulative 2 h, finishes in week 1, earliest retention check week 2
+  T2 (MUST) 4 h, cumulative 6 h, finishes in week 2, earliest retention check week 3
+  T3 (MUST) 5 h, cumulative 11 h, finishes in week 3, earliest retention check week 4
+  T4 (MUST) 6 h, cumulative 17 h, finishes in week 4, earliest retention check week 5
+  T8 (MUST) 3 h, cumulative 20 h, finishes in week 5, earliest retention check week 6
+  T5 (SHOULD) 5 h, cumulative 25 h, finishes in week 6, earliest retention check week 7
+  T6 (SHOULD) 6 h, cumulative 31 h, finishes in week 7, earliest retention check week 8
+  T7 (COULD) 6 h, cumulative 37 h, finishes in week 9, earliest retention check week 10
 FIT NO: 37 h required > 36 h capacity (shortfall 1 h; 8.22 weeks needed at 4.5 h/week usable)
-NOTE hours are the owner's or the plan's estimates, not measured learning times
+RETENTION LAST EARLIEST CHECK week 10 (a mastery milestone for these lessons cannot be earlier)
+NOTE hours are the owner's or the plan's estimates, not measured learning times; retention check week = finish week + 1 week(s) for a 7-day delay, assuming the lesson ends at the end of its finish week
 ```
 `python3 scripts/learn_calc.py plan tests/inputs/b01_graph.json --hours-per-week 5 --weeks 8 --buffer 0.1 --include MUST,SHOULD`
 ```
 ASSUMPTION capacity = 5 h/week x 8 weeks x (1 - buffer 0.1) = 36 h; every planned hour is actually studied
 INCLUDED MUST,SHOULD: 7 lessons, 31 h required
-  T1 (MUST) 2 h, cumulative 2 h, finishes in week 1
-  T2 (MUST) 4 h, cumulative 6 h, finishes in week 2
-  T3 (MUST) 5 h, cumulative 11 h, finishes in week 3
-  T4 (MUST) 6 h, cumulative 17 h, finishes in week 4
-  T8 (MUST) 3 h, cumulative 20 h, finishes in week 5
-  T5 (SHOULD) 5 h, cumulative 25 h, finishes in week 6
-  T6 (SHOULD) 6 h, cumulative 31 h, finishes in week 7
+  T1 (MUST) 2 h, cumulative 2 h, finishes in week 1, earliest retention check week 2
+  T2 (MUST) 4 h, cumulative 6 h, finishes in week 2, earliest retention check week 3
+  T3 (MUST) 5 h, cumulative 11 h, finishes in week 3, earliest retention check week 4
+  T4 (MUST) 6 h, cumulative 17 h, finishes in week 4, earliest retention check week 5
+  T8 (MUST) 3 h, cumulative 20 h, finishes in week 5, earliest retention check week 6
+  T5 (SHOULD) 5 h, cumulative 25 h, finishes in week 6, earliest retention check week 7
+  T6 (SHOULD) 6 h, cumulative 31 h, finishes in week 7, earliest retention check week 8
 FIT YES: 31 h required <= 36 h capacity (slack 5 h)
-NOTE hours are the owner's or the plan's estimates, not measured learning times
+RETENTION LAST EARLIEST CHECK week 8 (a mastery milestone for these lessons cannot be earlier)
+NOTE hours are the owner's or the plan's estimates, not measured learning times; retention check week = finish week + 1 week(s) for a 7-day delay, assuming the lesson ends at the end of its finish week
 ```
 
 ## Reading the output

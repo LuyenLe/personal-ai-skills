@@ -212,6 +212,8 @@ def cmd_plan(a):
         err("BAD_WEEKS", "--weeks must be a positive number")
     if not (is_num(a.buffer) and 0 <= a.buffer < 1):
         err("BAD_BUFFER", "--buffer must be in [0, 1)")
+    if not (isinstance(a.retention_days, int) and a.retention_days >= 0):
+        err("BAD_LIMIT", "--retention-days must be an integer >= 0")
     inc = [t.strip().upper() for t in a.include.split(",") if t.strip()]
     if not inc or any(t not in TIERS for t in inc):
         err("BAD_TIER", "--include must be a comma list of MUST, SHOULD, COULD")
@@ -235,13 +237,17 @@ def cmd_plan(a):
         out("UNKNOWN hours for %s: the requirement above excludes them" % ", ".join(unk))
     eff_week = a.hours_per_week * (1 - a.buffer)
     cum = 0.0
+    ret_weeks = int(math.ceil(a.retention_days / 7.0 - 1e-9))
+    last_check = 0
     for n in chosen:
         if n["hours"] is None:
             out("  %s (%s) hours UNKNOWN" % (n["id"], n["tier"]))
             continue
         cum += n["hours"]
         wk = int(math.ceil(cum / eff_week - 1e-9)) if cum > 0 else 0
-        out("  %s (%s) %s h, cumulative %s h, finishes in week %d" % (n["id"], n["tier"], fmt(float(n["hours"])), fmt(float(cum)), wk))
+        out("  %s (%s) %s h, cumulative %s h, finishes in week %d, earliest retention check week %d"
+            % (n["id"], n["tier"], fmt(float(n["hours"])), fmt(float(cum)), wk, wk + ret_weeks))
+        last_check = max(last_check, wk + ret_weeks)
     if need <= cap + 1e-9:
         out("FIT YES: %s h required <= %s h capacity (slack %s h)" % (fmt(float(need)), fmt(round(cap, 4)), fmt(round(cap - need, 4))))
     else:
@@ -252,7 +258,9 @@ def cmd_plan(a):
     if must > cap + 1e-9:
         out("W_MUST_DOES_NOT_FIT MUST lessons alone need %s h > %s h capacity: cutting SHOULD/COULD cannot fix this"
             % (fmt(float(must)), fmt(round(cap, 4))))
-    out("NOTE hours are the owner's or the plan's estimates, not measured learning times")
+    if chosen and not unk:
+        out("RETENTION LAST EARLIEST CHECK week %d (a mastery milestone for these lessons cannot be earlier)" % last_check)
+    out("NOTE hours are the owner's or the plan's estimates, not measured learning times; retention check week = finish week + %d week(s) for a %d-day delay, assuming the lesson ends at the end of its finish week" % (ret_weeks, a.retention_days))
 
 
 # ---------------------------------------------------------------- schedule
@@ -496,6 +504,7 @@ def main(argv=None):
     pl = sp.add_parser("plan"); pl.add_argument("file")
     pl.add_argument("--hours-per-week", type=float, required=True); pl.add_argument("--weeks", type=float, required=True)
     pl.add_argument("--include", default="MUST,SHOULD,COULD"); pl.add_argument("--buffer", type=float, default=0.0)
+    pl.add_argument("--retention-days", type=int, default=7)
     pl.set_defaults(fn=cmd_plan)
     s = sp.add_parser("schedule"); s.add_argument("file"); s.add_argument("--today", required=True); s.set_defaults(fn=cmd_schedule)
     m = sp.add_parser("mastery"); m.add_argument("file")

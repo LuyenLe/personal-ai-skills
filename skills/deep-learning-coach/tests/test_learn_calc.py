@@ -117,6 +117,17 @@ class TestPlan(unittest.TestCase):  # U-plan
         _, o, _ = run("plan", g, "--hours-per-week", "2", "--weeks", "2", "--include", "MUST")
         self.assertIn("W_MUST_DOES_NOT_FIT", o)
 
+    def test_retention_week_lines(self):
+        _, o, _ = run("plan", self.G, "--hours-per-week", "5", "--weeks", "6")
+        self.assertIn("A (MUST) 10 h, cumulative 10 h, finishes in week 2, earliest retention check week 3", o)
+        self.assertIn("RETENTION LAST EARLIEST CHECK week 7", o)
+        _, o, _ = run("plan", self.G, "--hours-per-week", "5", "--weeks", "6", "--retention-days", "14")
+        self.assertIn("earliest retention check week 4", o)
+        _, o, _ = run("plan", self.G, "--hours-per-week", "5", "--weeks", "6", "--retention-days", "0")
+        self.assertIn("A (MUST) 10 h, cumulative 10 h, finishes in week 2, earliest retention check week 2", o)
+        rc, o, _ = run("plan", self.G, "--hours-per-week", "5", "--weeks", "6", "--retention-days", "-1")
+        self.assertEqual(rc, 2)
+
     def test_bad_args_error(self):
         for args in (("--hours-per-week", "0", "--weeks", "3"), ("--hours-per-week", "3", "--weeks", "-1"),
                      ("--hours-per-week", "3", "--weeks", "3", "--buffer", "1"), ("--hours-per-week", "3", "--weeks", "3", "--include", "BIG")):
