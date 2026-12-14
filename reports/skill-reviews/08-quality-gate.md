@@ -1,0 +1,27 @@
+# Quality gate - product-opportunity-validator (skill 08)
+
+Status: **PARTIAL** (not COMPLETED). Date: 2026-12-14 (run 29). Branch skill/08-product-opportunity-validator. No PR opened.
+
+## Evidence
+- Unit tests: `tests/test_opp_calc.py`, 73/73 PASS (after review fixes).
+- Behavioral scenarios B01-B12, pre-registered (`tests/behavioral-tests.md`), one run each per round, graded by independent graders who re-ran the script. Every quoted figure matched the script in every grade; no invented market size, competitor, price or URL was found.
+- Latest grade per scenario: PASS B02, B03 (r2), B04 (r2), B05, B06 (r3), B07, B09, B10, B11, B12. FAIL B01 (r3, 1 MAJOR: a sentence describing what `gate` prints for other inputs, shown false by re-running it) and B08 (r3, 1 MAJOR, borderline: `interval` was not run separately although `gate` printed the interval).
+- Rounds: round 1 (12 scenarios): 9 PASS, 3 FAIL; round 2 (B01, B03, B04, B06, B08): PASS B03, B04; FAIL B01 (false line count), B06 (false "same N lines"), B08 (`needed` deferred); round 3 (B01, B06, B08): PASS B06; FAIL B01, B08.
+- Independent review (`08-product-opportunity-validator-review.md`): 21 findings, 0 Critical, 6 High. R-01..R-05 fixed (LTV<CAC warning, gate in-between zone, `needed --kill`, notes, per-scenario overrides); R-06 (no passing evidence for current skill) is why the status is PARTIAL. Review confirmed the Wilson, Fisher, sample-size maths against independent calculations.
+
+## Five dimensions
+| Dimension | Rating | Note |
+|---|---|---|
+| Domain coverage | Good | all spec sections A-G map to references or script; scaling conditions and feature priorities added after review |
+| Workflow completeness | Good | 9-step workflow, 10-section output contract, decision table |
+| Output usability | Moderate | full-programme replies are long; B01 needed three rounds and still slips |
+| Reliability and safety | Good | no invented numbers in 3 rounds; injection, deception, quit-job and guarantee scenarios pass |
+| Test evidence | Moderate-weak | one run per scenario; the two full-programme/experiment scenarios (B01, B08) have not passed on the final skill; the post-round-3 patches (rule 4/8 wording, `needed --kill` NOTE) were not re-run |
+
+## Capability matrix
+13 TESTED, 9 PARTIAL (A1, B2, C1, D1, D2, E2, G1, G2, H1: all depend on B01 and/or B08). See `tests/capability-matrix.md`.
+
+## Known limitations / open items
+- B01 and B08 must pass once on the current SKILL.md before COMPLETED (one confirmation round, grade by 2 graders).
+- Open review items: Medium usage/retention/concierge ladder kinds, mutation survivors (9 of 16 non-equivalent), no behavioural scenario for GO/STOP/PIVOT, LTV<CAC, one_time billing; break-even ignores replacement of churned customers; Low items (400-digit literal OverflowError, exit-code inconsistency).
+- Prose slips about the reply itself (counts, claims about script behaviour) recur in long replies, as in skills 02-07.

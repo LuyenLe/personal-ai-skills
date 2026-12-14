@@ -532,7 +532,7 @@ def cmd_needed(a):
                 lo = mid + 1
         print("ASSUMPTION the observed rate equals p exactly; 95% Wilson upper bound; one look at a pre-set n")
         print(f"VISITORS NEEDED {lo}  so that the upper bound falls below the kill threshold {pct(T)} if the observed rate is {pct(P)}")
-        print("NOTE a kill criterion can only be met if the sample is at least this size; if the true rate is above p, a kill becomes unlikely at this n")
+        print("NOTE n is for the guessed rate p: if the observed rate is lower than p, fewer visitors can already show a kill; if it is higher, more are needed")
         return 0
     if P <= T:
         print(f"E_INPUT p ({P:g}) must be above the threshold ({T:g}); an interval cannot clear a threshold that the observed rate does not exceed. For a kill threshold use --kill with p below it")

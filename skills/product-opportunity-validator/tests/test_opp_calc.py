@@ -402,6 +402,7 @@ class TestStats(unittest.TestCase):
         rc, out = run("needed", "--p", "0.005", "--threshold", "0.01", "--kill")
         self.assertEqual(rc, 0)
         self.assertIn("upper bound falls below the kill threshold 1.00%", out)
+        self.assertNotIn("can only be met", out)
         n = int(out.split("VISITORS NEEDED ")[1].split()[0])
         import math
         def up(m):
