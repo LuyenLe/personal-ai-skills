@@ -14,7 +14,7 @@ Test each node: "If the learner skips this, what fails and when?" Impact is writ
 `graph` W_TIER_INVERSION: a MUST node needing a COULD node means the COULD node is mis-tiered or the MUST node can be reshaped; decide and say which. `plan` W_PREREQ_EXCLUDED: excluding a tier that included nodes depend on leaves them unlearnable.
 
 ## Sequencing
-Use the `graph` ORDER (one valid sequence). Prefer: early win (a small working result), prerequisites before dependents, interleave practice of earlier skills into later lessons, put hardest new material when the learner is fresh (ask about schedule). Milestone every 2-4 weeks or after a dependency layer: observable task + mastery criteria (distinct items, apply/transfer, delay).
+Use the `graph` ORDER (one valid sequence). Prefer: early win (a small working result), prerequisites before dependents, interleave practice of earlier skills into later lessons, put hardest new material when the learner is fresh (ask about schedule). Milestone every 2-4 weeks or after a dependency layer: observable task + mastery criteria (distinct items, apply/transfer, delay). A milestone date must fall at least the retention delay (default 7 days) after the last lesson it covers is taught, otherwise the milestone can only be "taught and practised", not "mastered": say which.
 
 ## Lesson objective format
 "After this lesson the learner can <verb> <object> <condition/standard>." Verbs: know = list, define; understand = explain, predict, compare; apply = solve, write, debug; master = design, critique, transfer. Avoid "understand X" with no observable.

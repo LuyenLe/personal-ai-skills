@@ -167,6 +167,11 @@ class TestSchedule(unittest.TestCase):  # U-schedule
         _, o, _ = self.S([{"id": "a", "taught": "2026-12-18", "reviews": []}], ladder=[2, 4])
         self.assertIn("a: DUE TODAY 2026-12-20", o)
 
+    def test_action_line(self):
+        _, o, _ = self.S([{"id": "a", "taught": "2026-12-10", "reviews": []}, {"id": "b", "taught": "2026-12-20", "reviews": []},
+                          {"id": "c", "taught": "2026-12-19", "reviews": []}])
+        self.assertIn("ACTION NEEDED NOW 2 of 3 items (OVERDUE 1 + DUE TODAY 1)", o)
+
     def test_summary_counts(self):
         _, o, _ = self.S([{"id": "a", "taught": "2026-12-10", "reviews": []}, {"id": "b", "taught": "2026-12-20", "reviews": []}])
         self.assertIn("SUMMARY 2 items: OVERDUE 1, DUE TODAY 0, NOT YET 1, LADDER COMPLETE 0", o)
@@ -249,6 +254,28 @@ class TestMastery(unittest.TestCase):  # U-mastery
     def test_latest_is_by_date_not_input_order(self):
         _, o, _ = self.M([A("2026-12-10", "q4", ok=False, tag="t"), A("2026-12-01", "q1"), A("2026-12-03", "q2", "apply"), A("2026-12-09", "q3")])
         self.assertIn("MISSING latest attempt is wrong", o)
+
+    def test_needs_more_and_retention_date_lines(self):
+        _, o, _ = self.M([A("2026-12-01", "q1")])
+        self.assertIn("distinct correct no-hint items 1 < 3 (needs 2 more)", o)
+        self.assertIn("(counts from 2026-12-08)", o)
+        self.assertIn("RETENTION ANSWERS COUNT FROM 2026-12-08 (last teaching 2026-12-01 + 7 days)", o)
+
+    def test_retaught_restarts_retention_delay(self):
+        att = [A("2026-12-01", "q1"), A("2026-12-02", "q2", "apply"), A("2026-12-09", "q3")]
+        d = {"skills": [{"id": "s", "taught": "2026-12-01", "attempts": att}]}
+        _, o, _ = run("mastery", d); self.assertIn("MASTERED by", o)
+        d["skills"][0]["retaught"] = "2026-12-05"
+        _, o, _ = run("mastery", d)
+        self.assertIn("NOT YET", o); self.assertIn("counts from 2026-12-12", o)
+        d["skills"][0]["retaught"] = ["2026-12-01", "2026-12-02"]
+        _, o, _ = run("mastery", d); self.assertIn("MASTERED by", o)
+
+    def test_retaught_bad(self):
+        d = {"skills": [{"id": "s", "taught": "2026-12-01", "retaught": "soon", "attempts": []}]}
+        rc, o, _ = run("mastery", d); self.assertEqual(rc, 2)
+        d["skills"][0]["retaught"] = 5
+        rc, o, _ = run("mastery", d); self.assertEqual(rc, 2); self.assertIn("E_BAD_RETAUGHT", o)
 
     def test_no_evidence(self):
         _, o, _ = self.M([])

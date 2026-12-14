@@ -58,4 +58,5 @@ c-joins: OVERDUE by 7 day(s), was due 2026-12-13 (step 1, 2 reviews)
 c-group: DUE TODAY 2026-12-20 (step 1, 0 reviews)
 c-null: OVERDUE by 9 day(s), was due 2026-12-11 (step 1, 0 reviews)
 SUMMARY 4 items: OVERDUE 2, DUE TODAY 1, NOT YET 1, LADDER COMPLETE 0
+ACTION NEEDED NOW 3 of 4 items (OVERDUE 2 + DUE TODAY 1)
 ```

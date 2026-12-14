@@ -9,7 +9,7 @@ Keep each output as short as the learner's situation allows. Ids: outcomes O1..,
 5. **Visual Study Guide** - `/visualstudyguide` format (commands.md).
 6. **Quiz** - 5-8 items with id, kind (recall/apply/transfer), difficulty, expected answer in the Answer Key section, not inline; delivered one at a time in interactive use.
 7. **Practice Exercises** - `/practice` format; synthetic context given in full.
-8. **Answer Key and Rubric** - separate section marked "open after attempting": expected answers with the reasoning, wrong answers a learner might give, each with the misconception tag it reveals; rubric table id | criterion | max | weight (weights sum to 100) | what each score level looks like.
+8. **Answer Key and Rubric** - in a full-programme document: a separate section marked "open after attempting". In an interactive `/practice` or `/quizme` flow the key is NOT sent until the learner has attempted or asks: expected answers with the reasoning, wrong answers a learner might give, each with the misconception tag it reveals; rubric table id | criterion | max | weight (weights sum to 100) | what each score level looks like.
 9. **Learning Progress Review** - from `mastery`/`schedule` quotes: skill | status | MISSING | overdue reviews | milestone status (evidence). With no log: `NO EVIDENCE` and the log format to start keeping.
 10. **Remediation Plan** - top misconception (tally quoted) | likely cause | re-teach step with contrasting case | retest items (new) and pass criterion set before retesting | review dates (`schedule`) | owner's hours needed (`plan`). With no errors logged: `NOT TRIGGERED`.
 

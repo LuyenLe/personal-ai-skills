@@ -325,6 +325,7 @@ def cmd_schedule(a):
             out("%s: NOT YET, due %s in %d day(s) (step %d, %d reviews)" % (iid, nd.isoformat(), -delta, step + 1, nrev))
             notyet += 1
     out("SUMMARY %d items: OVERDUE %d, DUE TODAY %d, NOT YET %d, LADDER COMPLETE %d" % (len(res), overdue, due, notyet, complete))
+    out("ACTION NEEDED NOW %d of %d items (OVERDUE %d + DUE TODAY %d)" % (overdue + due, len(res), overdue, due))
 
 
 # ---------------------------------------------------------------- mastery
@@ -338,7 +339,7 @@ def cmd_mastery(a):
     if not (isinstance(a.min_items, int) and a.min_items >= 1) or not (isinstance(a.retention_days, int) and a.retention_days >= 0):
         err("BAD_LIMIT", "--min-items must be an integer >= 1 and --retention-days an integer >= 0")
         return
-    out("RULE MASTERED needs ALL of: (1) correct, no-hint answers on >= %d distinct items; (2) at least one of those items of kind apply or transfer; (3) at least one correct, no-hint answer given >= %d days after the skill was taught; (4) the latest attempt is correct. This is a conservative checklist, not a validated test" % (a.min_items, a.retention_days))
+    out("RULE MASTERED needs ALL of: (1) correct, no-hint answers on >= %d distinct items; (2) at least one of those items of kind apply or transfer; (3) at least one correct, no-hint answer given >= %d days after the skill was last taught (re-teaching restarts the delay: field retaught); (4) the latest attempt is correct. This is a conservative checklist, not a validated test" % (a.min_items, a.retention_days))
     for sk in data["skills"]:
         sid = sk.get("id") if isinstance(sk, dict) else None
         if not isinstance(sid, str):
@@ -348,6 +349,16 @@ def cmd_mastery(a):
         atts = sk.get("attempts", [])
         if taught is None or not isinstance(atts, list):
             continue
+        retaught = sk.get("retaught", [])
+        if isinstance(retaught, str):
+            retaught = [retaught]
+        if not isinstance(retaught, list):
+            err("BAD_RETAUGHT", "%s: retaught must be a date or a list of dates" % sid)
+            continue
+        rt = [parse_date(x, sid + ".retaught") for x in retaught]
+        if None in rt:
+            continue
+        ret_from = max([taught] + rt)
         rows = []
         for t in atts:
             if not isinstance(t, dict):
@@ -373,18 +384,18 @@ def cmd_mastery(a):
         good = [(d, t) for d, t in rows if t["correct"] and not t.get("hint", False)]
         items = {t["item"] for _, t in good}
         applied = {t["item"] for _, t in good if t["kind"] in ("apply", "transfer")}
-        retained = [t for d, t in good if (d - taught).days >= a.retention_days]
+        retained = [t for d, t in good if (d - ret_from).days >= a.retention_days]
         wrong = [t for t in att if not t["correct"]]
         if not att:
             out("%s: NO EVIDENCE (0 attempts); mastery UNKNOWN" % sid)
             continue
         missing = []
         if len(items) < a.min_items:
-            missing.append("distinct correct no-hint items %d < %d" % (len(items), a.min_items))
+            missing.append("distinct correct no-hint items %d < %d (needs %d more)" % (len(items), a.min_items, a.min_items - len(items)))
         if not applied:
             missing.append("no correct apply/transfer item")
         if not retained:
-            missing.append("no correct no-hint answer >= %d days after teaching" % a.retention_days)
+            missing.append("no correct no-hint answer >= %d days after teaching (counts from %s)" % (a.retention_days, (ret_from + timedelta(days=a.retention_days)).isoformat()))
         if not att[-1]["correct"]:
             missing.append("latest attempt is wrong")
         status = "MASTERED by the rule above" if not missing else "NOT YET"
@@ -411,6 +422,7 @@ def cmd_mastery(a):
         else:
             nxt = "SAME level (no 2-in-a-row pattern in the last 2 attempts)"
         out("  NEXT DIFFICULTY %s" % nxt)
+        out("  RETENTION ANSWERS COUNT FROM %s (last teaching %s + %d days)" % ((ret_from + timedelta(days=a.retention_days)).isoformat(), ret_from.isoformat(), a.retention_days))
 
 
 # ---------------------------------------------------------------- rubric
