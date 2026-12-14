@@ -1,9 +1,9 @@
 # PROGRESS
 
-Last updated: 2026-12-14 ICT (run 28). Deadline: end of 2026-12-17 (Asia/Ho_Chi_Minh; extended by CEO on 2026-12-14).
+Last updated: 2026-12-14 22:05 ICT (run 28). Deadline: end of 2026-12-17 (Asia/Ho_Chi_Minh; extended by CEO on 2026-12-14).
 
 ## Run lock
-LOCKED by run 28, started 2026-12-14 21:30 ICT (skill 07 confirmation). Stale-lock rule: a lock older than 50 min is treated as dead. (Run 27 lock of 2026-12-12 ignored as stale per CEO note of 2026-12-14.)
+FREE (released by run 28 at 2026-12-14 22:05 ICT). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
@@ -14,7 +14,7 @@ LOCKED by run 28, started 2026-12-14 21:30 ICT (skill 07 confirmation). Stale-lo
 | 4 | decision-intelligence | COMPLETED (gate PASS with documented limitations; PR merged 2026-12-14) | PR #4 merged into main |
 | 5 | personal-finance-analyst | COMPLETED (gate PASS with documented limitations; PR merged 2026-12-14) | PR #5 merged into main |
 | 6 | affiliate-growth-researcher | COMPLETED (gate PASS with documented limitations; PR merged 2026-12-14) | PR #6 merged into main |
-| 7 | short-video-director | PARTIAL (gate not passed: B07 split after round 4; B08 PASS; rule-3 patch untested; reports/skill-reviews/07-quality-gate.md) | branch skill/07-short-video-director (head ffe1f9d), no PR |
+| 7 | short-video-director | COMPLETED (gate PASS with documented limitations; reports/skill-reviews/07-quality-gate.md) | PR #7 open (head d967195, branch skill/07-short-video-director) |
 | 8 | product-opportunity-validator | NOT_STARTED (scaffold + unit tests exist on branch from run 27; no behavioral round yet) | branch skill/08-product-opportunity-validator (head 56d81a5), no PR |
 | 9 | deep-learning-coach | NOT_STARTED | - |
 | 10 | personal-growth-coach | NOT_STARTED | - |
@@ -315,3 +315,16 @@ LOCKED by run 28, started 2026-12-14 21:30 ICT (skill 07 confirmation). Stale-lo
 9. Branch/PR: skill/07-short-video-director, no PR (gate not passed). PRs #2-#6 still open (merge needs Founder; merge was denied by the permission classifier earlier, not retried).
 10. Blockers: none new; merge of PRs #2-#6 needs the Founder. Deviation from the rule "move on only when COMPLETED or BLOCKED": skill 07 is moved on as PARTIAL, as pre-announced in run 25, because it took 4 runs and skills 08-10 are not started with about 2 days left; no completion is claimed. Risk for the Founder: only skills 01-06 meet the gate (02-06 with documented limitations and PRs unmerged); 07 PARTIAL; 08-10 not started.
 11. Next: start skill 08 product-opportunity-validator on branch skill/08-product-opportunity-validator from main (capability matrix FIRST; pre-register behavioral tests; independent graders; synthetic data; never invent market sizes/competitors; time-box at most 2 behavioral rounds). If a run ends with spare time before the deadline, re-run B07 and B08 once on the patched rule 3 and upgrade skill 07 only on 0 MAJOR from both graders. Write the lock first.
+
+### Run 28 final - 2026-12-14 21:26-~22:05 ICT
+1. Time: 2026-12-14 21:26-~22:05 ICT (run 27 lock of 12/12 ignored as stale per CEO; lock written first, 0da63a3).
+2. Skill: short-video-director (07)
+3. Stage: COMPLETED (quality gate PASS with documented limitations: reports/skill-reviews/07-quality-gate.md); merge to main PENDING (CEO)
+4. Work: merged main into the skill branch; round 5 = one fresh-agent run of B07 on SKILL.md of ffe1f9d (rule 3 ceiling patch), graded by 2 independent graders who re-ran validate/minlen/words and rebuilt the option files; gate report updated; PR #7 opened to main.
+5. Tests: unit tests/test_video_calc.py 80/80 PASS; behavioral round 5 (B07), one run.
+6. Results: B07 PASS by both graders (A: 0 MAJOR, 8 MINOR; B: 0 MAJOR, 3 MINOR). Round-4 MAJOR (hand-derived ceiling) did not recur. MINOR: inverted "one step ahead of the picture", hand comparison against a printed figure, "only"/"none" statements. Latest per scenario: PASS B01-B12. See skills/short-video-director/tests/results/round5/SUMMARY.md.
+7. Review: graders only; post-round-3 changes (`minlen --lines`, rule additions) have no second independent code review (recorded limitation). B08 not re-run after the text-only rule 3 patch.
+8. Commit: d967195 on skill/07-short-video-director (verified on remote via ls-remote).
+9. Branch/PR: skill/07-short-video-director, PR #7 open to main (not self-merged; CEO approves).
+10. Blockers: none. Note: branch skill/08-product-opportunity-validator (head 56d81a5, run 27) was cut from the old main before PRs #2-#6 merged; merge main into it before continuing. Test Evidence for skill 07 is Moderate-weak (one run per scenario).
+11. Next: skill 08 product-opportunity-validator: merge main into skill/08-product-opportunity-validator, verify the capability matrix and 59 unit tests from run 27, run behavioral round 1 (pre-registered B-scenarios), grade with independent graders, review, fix. At most 2 behavioral rounds, then gate honestly. Write the lock first.
