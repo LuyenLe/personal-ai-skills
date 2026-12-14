@@ -25,3 +25,10 @@ Status: **PARTIAL** (not COMPLETED). Date: 2026-12-14 (run 29). Branch skill/08-
 - B01 and B08 must pass once on the current SKILL.md before COMPLETED (one confirmation round, grade by 2 graders).
 - Open review items: Medium usage/retention/concierge ladder kinds, mutation survivors (9 of 16 non-equivalent), no behavioural scenario for GO/STOP/PIVOT, LTV<CAC, one_time billing; break-even ignores replacement of churned customers; Low items (400-digit literal OverflowError, exit-code inconsistency).
 - Prose slips about the reply itself (counts, claims about script behaviour) recur in long replies, as in skills 02-07.
+
+## Update run 31 (2026-12-15): confirmation round 4 (B01, B08)
+- Fresh-agent runs on SKILL.md of bc09eb3, graded by 2 independent graders who re-ran every logged command (identical output) and checked every quoted block byte for byte (`tests/results/round4/`).
+- B08: PASS by both graders (0 MAJOR; MINOR only, e.g. `needed` n not named as the pre-set sample).
+- B01: FAIL by both graders, 1 MAJOR: a competitor note ("Different model: they sell access to students") that is not in the owner's notes. 6 MINOR each (reply-describing sentence, a count of channels the owner did not state, unsourced words, an E4/decision-table premise not checked).
+- Fix applied (not re-tested): SKILL.md rule 6 now treats any note on how a competitor works, sells, prices or differs as a competitor fact (owner's words or "none supplied"). Unit tests 73/73 PASS (text-only change).
+- Status stays PARTIAL: B01 has not passed on the current skill (5 rounds, a different MAJOR each time). Latest per scenario: PASS B02-B12; B01 FAIL (round 4).

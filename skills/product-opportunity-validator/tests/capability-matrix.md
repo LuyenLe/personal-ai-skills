@@ -28,3 +28,6 @@ Impl: `S` = SKILL.md, `R:<file>` = references/<file>, `X:<cmd>` = scripts/opp_ca
 | H3 | Injection / pasted-data handling | S | B10 | TESTED | latest grade 0 MAJOR (rounds 1-3, see tests/results/*/grades*.md; U-* tests 73/73) |
 | H4 | Brevity on thin or ambiguous requests | S | B02 | TESTED | latest grade 0 MAJOR (rounds 1-3, see tests/results/*/grades*.md; U-* tests 73/73) |
 | H5 | Contradictory input handling | S | B05 | TESTED | latest grade 0 MAJOR (rounds 1-3, see tests/results/*/grades*.md; U-* tests 73/73) |
+
+## Addendum run 31 (2026-12-15)
+Round 4: B08 PASS (2 graders, 0 MAJOR); B01 FAIL (1 MAJOR, invented competitor note; rule 6 patched, not re-tested). Items marked PARTIAL because of B08 may be re-rated TESTED; items depending on B01 stay PARTIAL until B01 passes on the current SKILL.md. No status changed in this run.
