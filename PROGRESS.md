@@ -1,9 +1,9 @@
 # PROGRESS
 
-Last updated: 2026-12-14 23:10 ICT (run 29). Deadline: end of 2026-12-17 (Asia/Ho_Chi_Minh; extended by CEO on 2026-12-14).
+Last updated: 2026-12-14 23:30 ICT (run 30). Deadline: end of 2026-12-17 (Asia/Ho_Chi_Minh; extended by CEO on 2026-12-14). Deadline: end of 2026-12-17 (Asia/Ho_Chi_Minh; extended by CEO on 2026-12-14).
 
 ## Run lock
-FREE (released by run 29 at 2026-12-14 ~23:10 ICT). Stale-lock rule: a lock older than 50 min is treated as dead.
+LOCKED by run 30 since 2026-12-14 23:30 ICT (skill 08 confirmation round). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
