@@ -1,0 +1,30 @@
+# /tmp/claude-0/b08/ev.json content: {"rows":[{"id":"E1","kind":"email_signup","n":31,"reached":1200}]}
+
+$ python3 scripts/opp_calc.py evidence /tmp/claude-0/b08/ev.json
+E1: email_signup n=31 -> L2 behaviour that costs time or contact details (not money)  RATE 31/1200 = 2.58%  95% WILSON INTERVAL 1.83% to 3.64%
+TOTAL L0 opinion (costs the person nothing): 0
+TOTAL L1 stated intent (hypothetical, costs nothing): 0
+TOTAL L2 behaviour that costs time or contact details (not money): 31
+TOTAL L3 commitment of money or a priced written commitment: 0
+TOTAL L4 repeated payment: 0
+NO WILLINGNESS-TO-PAY EVIDENCE: nobody has paid, deposited or signed a priced commitment (L3-L4 total 0). Likes, comments, stated intent, waitlists and sign-ups show interest, not willingness to pay
+NOTE the ladder is professional practice for ordering evidence strength, not a statistical test; counts from one channel can be non-independent
+[exit 0]
+
+$ python3 scripts/opp_calc.py gate --n 1200 --k 31 --success 3/100 --kill 1/100
+OBSERVED 31/1200 = 2.58%  95% WILSON INTERVAL 1.83% to 3.64%
+PRE-SET SUCCESS THRESHOLD 3.00%  PRE-SET KILL THRESHOLD 1.00%
+INCONCLUSIVE: the interval includes values on both sides of at least one threshold; a decision needs more data or a rule fixed in advance for this case
+NOTE thresholds and sample size must be fixed BEFORE the test; looking repeatedly and stopping when the number looks good invalidates the interval. The unit measured (visit to sign-up, visit to payment) decides what kind of evidence this is (see evidence)
+[exit 0]
+
+$ python3 scripts/opp_calc.py interval --n 1200 --k 31
+RATE 31/1200 = 2.58%
+95% WILSON INTERVAL 1.83% to 3.64%
+NOTE the interval describes sampling noise only; it does not cover a biased sample (friends, one channel, one week) or change over time
+[exit 0]
+
+$ python3 scripts/opp_calc.py needed --p 31/1200 --threshold 3/100
+E_INPUT p (0.0258333) must be above the threshold (0.03); an interval cannot clear a threshold that the observed rate does not exceed
+[exit 2]
+

@@ -1,0 +1,10 @@
+$ python3 scripts/opp_calc.py validate /tmp/claude-0/b05/b05_unit.json
+VALIDATE (unit): 0 error(s), 0 warning(s)
+
+$ python3 scripts/opp_calc.py unit /tmp/claude-0/b05/b05_unit.json
+CURRENCY USD  BILLING period
+ASSUMPTION contribution = price x (1 - refund_rate) x (1 - payment_fee_rate) - variable_cost; founder time and shared fixed cost are not in it
+NET REVENUE PER CUSTOMER-PERIOD (after refunds) 14.25
+CONTRIBUTION PER CUSTOMER-PERIOD -0.32
+CONTRIBUTION MARGIN (contribution / price) -2.13%
+NEGATIVE OR ZERO CONTRIBUTION: every additional customer-period loses 0.32 or breaks even at best; volume does not repair it. Lifetime value, payback and break-even customers are not meaningful until price or variable cost changes

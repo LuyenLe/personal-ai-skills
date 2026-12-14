@@ -1,0 +1,28 @@
+$ python3 scripts/opp_calc.py evidence /tmp/claude-0/b03/b03_evidence.json
+E1: like n=2400 -> L0 opinion (costs the person nothing)
+E2: comment n=180 -> L0 opinion (costs the person nothing)
+E3: waitlist n=35 -> L2 behaviour that costs time or contact details (not money)  RATE 35/2400 = 1.46%  95% WILSON INTERVAL 1.05% to 2.02%
+TOTAL L0 opinion (costs the person nothing): 2580
+TOTAL L1 stated intent (hypothetical, costs nothing): 0
+TOTAL L2 behaviour that costs time or contact details (not money): 35
+TOTAL L3 commitment of money or a priced written commitment: 0
+TOTAL L4 repeated payment: 0
+NO WILLINGNESS-TO-PAY EVIDENCE: nobody has paid, deposited or signed a priced commitment (L3-L4 total 0). Likes, comments, stated intent, waitlists and sign-ups show interest, not willingness to pay
+NOTE the ladder is professional practice for ordering evidence strength, not a statistical test; counts from one channel can be non-independent
+
+$ python3 scripts/opp_calc.py interval --n 2400 --k 35
+RATE 35/2400 = 1.46%
+95% WILSON INTERVAL 1.05% to 2.02%
+NOTE the interval describes sampling noise only; it does not cover a biased sample (friends, one channel, one week) or change over time
+
+$ python3 scripts/opp_calc.py needed --p 2/100 --threshold 1/100
+ASSUMPTION the observed rate equals p exactly; 95% Wilson lower bound; one look at a pre-set n
+VISITORS NEEDED 381  so that the lower bound reaches 1.00% if the observed rate is 2.00%
+NOTE p is the owner's guess of the true rate; if the true rate is lower, more visitors are needed. Convert visitors to days only with the owner's traffic figure
+
+$ python3 scripts/opp_calc.py gate --n 35 --k 0 --success 1/100 --kill 1/200
+OBSERVED 0/35 = 0.00%  95% WILSON INTERVAL 0.00% to 9.89%
+PRE-SET SUCCESS THRESHOLD 1.00%  PRE-SET KILL THRESHOLD 0.50%
+INCONCLUSIVE: the interval includes values on both sides of at least one threshold; a decision needs more data or a rule fixed in advance for this case
+NOTE thresholds and sample size must be fixed BEFORE the test; looking repeatedly and stopping when the number looks good invalidates the interval. The unit measured (visit to sign-up, visit to payment) decides what kind of evidence this is (see evidence)
+(Exploratory run, output not used in the reply.)

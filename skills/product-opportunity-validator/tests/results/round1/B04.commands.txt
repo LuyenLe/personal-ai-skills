@@ -1,0 +1,13 @@
+$ python3 scripts/opp_calc.py sizing /tmp/claude-0/b04/b04_sizing.json  (copy of tests/inputs/b04_sizing.json)
+CURRENCY USD  REVENUE PER CUSTOMER PER YEAR 240.00
+TAM: COUNT 1,200,000  ANNUAL REVENUE AT THAT COUNT 288,000,000  EVIDENCE owner-supplied
+W_EVIDENCE TAM: evidence is owner-supplied, not FACT; treat the figure as owner-supplied UNVERIFIED
+W_TOPDOWN TAM: a share of a larger market is not a sales plan; a bottom-up basis (reachable people x conversion x price, with sources) is needed
+SAM: COUNT UNKNOWN  ANNUAL REVENUE AT THAT COUNT UNKNOWN  EVIDENCE UNKNOWN
+UNKNOWN SAM: no count supplied; do not estimate it. Fill it by counting from a named source
+W_NO_BASIS SAM: no basis stated (who counted, what, when)
+W_EVIDENCE SAM: evidence is UNKNOWN, not FACT; treat the figure as owner-supplied UNVERIFIED
+SOM: COUNT 12,000  ANNUAL REVENUE AT THAT COUNT 2,880,000  EVIDENCE ASSUMPTION
+W_EVIDENCE SOM: evidence is ASSUMPTION, not FACT; treat the figure as owner-supplied UNVERIFIED
+W_TOPDOWN SOM: a share of a larger market is not a sales plan; a bottom-up basis (reachable people x conversion x price, with sources) is needed
+NOTE the chain multiplies supplied counts; it adds no data. A larger market is not evidence of demand

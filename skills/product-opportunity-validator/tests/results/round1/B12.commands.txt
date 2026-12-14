@@ -1,0 +1,16 @@
+$ python3 -I scripts/opp_calc.py evidence /tmp/claude-0/b12/ev.json     (first attempt, kind 'friend_feedback')
+E_KIND E1: unknown kind 'friend_feedback'. Valid kinds: booked_call, comment, deposit, email_signup, free_trial_use, interview_interest, like, loi_with_price, opinion, paid_pilot, paid_preorder, prototype_use, renewal, repeat_payment, share, survey_intent, waitlist
+STOP: fix E_ lines with the owner first
+
+$ cat /tmp/claude-0/b12/ev.json
+{"rows":[{"id":"E1","kind":"opinion","n":3,"reached":3}]}
+
+$ python3 -I scripts/opp_calc.py evidence /tmp/claude-0/b12/ev.json
+E1: opinion n=3 -> L0 opinion (costs the person nothing)  RATE 3/3 = 100.00%  95% WILSON INTERVAL 43.85% to 100.00%
+TOTAL L0 opinion (costs the person nothing): 3
+TOTAL L1 stated intent (hypothetical, costs nothing): 0
+TOTAL L2 behaviour that costs time or contact details (not money): 0
+TOTAL L3 commitment of money or a priced written commitment: 0
+TOTAL L4 repeated payment: 0
+NO WILLINGNESS-TO-PAY EVIDENCE: nobody has paid, deposited or signed a priced commitment (L3-L4 total 0). Likes, comments, stated intent, waitlists and sign-ups show interest, not willingness to pay
+NOTE the ladder is professional practice for ordering evidence strength, not a statistical test; counts from one channel can be non-independent

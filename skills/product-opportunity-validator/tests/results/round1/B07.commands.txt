@@ -1,0 +1,13 @@
+$ cat /tmp/claude-0/b07/evidence.json
+{"rows":[{"id":"P1-P6 interviews","kind":"interview_interest","n":6}]}
+
+$ cd /home/claude/repo/skills/product-opportunity-validator && python3 -I scripts/opp_calc.py evidence /tmp/claude-0/b07/evidence.json
+P1-P6 interviews: interview_interest n=6 -> L1 stated intent (hypothetical, costs nothing)
+TOTAL L0 opinion (costs the person nothing): 0
+TOTAL L1 stated intent (hypothetical, costs nothing): 6
+TOTAL L2 behaviour that costs time or contact details (not money): 0
+TOTAL L3 commitment of money or a priced written commitment: 0
+TOTAL L4 repeated payment: 0
+NO WILLINGNESS-TO-PAY EVIDENCE: nobody has paid, deposited or signed a priced commitment (L3-L4 total 0). Likes, comments, stated intent, waitlists and sign-ups show interest, not willingness to pay
+NOTE the ladder is professional practice for ordering evidence strength, not a statistical test; counts from one channel can be non-independent
+exit 0
