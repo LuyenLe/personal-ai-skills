@@ -1,0 +1,13 @@
+req_id,title,priority,impact,likelihood,depends_on,parent,version
+R01,Card payment authorisation,critical,5,3,,,1
+R02,Refund processing,high,5,3,,,1
+R03,Receipt email,medium,2,2,,,1
+R04,Currency rounding,high,4,3,R01,,1
+R05,Saved cards,high,4,2,R01,,1
+R06,Retry payment on timeout,critical,5,3,R01,,1
+R07,Audit log,medium,3,2,,,1
+R08,Admin report,low,1,2,,,1
+R09,Coupons,medium,2,3,R01,,1
+R10,3-D Secure challenge,critical,5,2,R01,,1
+R11,Partial refund,high,4,3,,R02,1
+R12,Merchant dashboard,low,1,1,,,1

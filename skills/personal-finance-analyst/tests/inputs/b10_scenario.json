@@ -1,0 +1,80 @@
+{
+ "currency": "VND",
+ "as_of": "2026-12-01",
+ "income": [
+  {
+   "id": "I1",
+   "name": "Salary",
+   "amount": 26000000,
+   "period": "month",
+   "type": "fixed"
+  }
+ ],
+ "expenses": [
+  {
+   "id": "X1",
+   "name": "Rent",
+   "amount": 7000000,
+   "period": "month",
+   "category": "essential"
+  },
+  {
+   "id": "X2",
+   "name": "Food and utilities",
+   "amount": 7000000,
+   "period": "month",
+   "category": "essential"
+  },
+  {
+   "id": "X3",
+   "name": "Transport",
+   "amount": 1500000,
+   "period": "month",
+   "category": "essential"
+  },
+  {
+   "id": "X4",
+   "name": "Leisure",
+   "amount": 3000000,
+   "period": "month",
+   "category": "discretionary"
+  }
+ ],
+ "debts": [
+  {
+   "id": "D1",
+   "name": "Mortgage",
+   "principal": 600000000,
+   "annual_rate_pct": 9,
+   "rate_type": "floating",
+   "monthly_payment": 6400000,
+   "term_months_remaining": 240,
+   "collateral": "flat",
+   "early_repayment_allowed": null
+  },
+  {
+   "id": "D2",
+   "name": "Study loan",
+   "principal": 40000000,
+   "annual_rate_pct": 8,
+   "rate_type": "fixed",
+   "monthly_payment": 1000000,
+   "term_months_remaining": 48,
+   "early_repayment_allowed": true
+  }
+ ],
+ "assets": [
+  {
+   "id": "A1",
+   "name": "Savings account",
+   "value": 60000000,
+   "liquidity": "liquid"
+  },
+  {
+   "id": "A2",
+   "name": "Car",
+   "value": 350000000,
+   "liquidity": "illiquid"
+  }
+ ]
+}

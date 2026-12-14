@@ -1,0 +1,5 @@
+defect_id,severity,status,found_in,req_id
+D1,1 - Critical,Open,test,R1
+D2,P1,Open,PRD,R2
+D3,Showstopper,Closed,test,R1
+D4,Medium,In Progress,test,R3
