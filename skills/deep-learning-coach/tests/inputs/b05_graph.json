@@ -1,0 +1,6 @@
+{"goal":"Broken graph (synthetic)","nodes":[
+{"id":"A","title":"Basics","tier":"MUST","hours":2,"prereqs":["C"]},
+{"id":"B","title":"Core","tier":"MUST","hours":3,"prereqs":["A"]},
+{"id":"C","title":"Advanced","tier":"SHOULD","hours":4,"prereqs":["B"]},
+{"id":"D","title":"Extra","tier":"COULD","hours":2,"prereqs":["Z9"]},
+{"id":"B","title":"Core duplicate","tier":"MUST","hours":1,"prereqs":[]}]}

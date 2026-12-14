@@ -1,0 +1,9 @@
+{"goal":"Full-stack web developer, job-ready (synthetic)","nodes":[
+{"id":"W1","title":"HTML and CSS","tier":"MUST","hours":30,"level":"apply","prereqs":[]},
+{"id":"W2","title":"JavaScript fundamentals","tier":"MUST","hours":50,"level":"apply","prereqs":["W1"]},
+{"id":"W3","title":"HTTP and APIs","tier":"MUST","hours":20,"level":"apply","prereqs":["W2"]},
+{"id":"W4","title":"Backend language and framework","tier":"MUST","hours":60,"level":"apply","prereqs":["W3"]},
+{"id":"W5","title":"Databases","tier":"MUST","hours":30,"level":"apply","prereqs":["W4"]},
+{"id":"W6","title":"Git and deployment","tier":"SHOULD","hours":15,"level":"apply","prereqs":["W2"]},
+{"id":"W7","title":"Testing","tier":"SHOULD","hours":15,"level":"apply","prereqs":["W4"]},
+{"id":"W8","title":"Portfolio project","tier":"MUST","hours":60,"level":"master","prereqs":["W5","W6"]}]}

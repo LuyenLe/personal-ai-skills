@@ -1,0 +1,5 @@
+{"skills":[{"id":"left-join","taught":"2026-12-10","attempts":[
+{"date":"2026-12-10","item":"q1","kind":"recall","correct":false,"hint":false,"tag":"left-join-drops-rows"},
+{"date":"2026-12-11","item":"q2","kind":"apply","correct":false,"hint":false,"tag":"left-join-drops-rows"},
+{"date":"2026-12-12","item":"q3","kind":"apply","correct":false,"hint":false,"tag":"left-join-drops-rows"},
+{"date":"2026-12-13","item":"q4","kind":"recall","correct":true,"hint":false}]}]}

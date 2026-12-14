@@ -1,0 +1,9 @@
+{"goal":"SQL for data analysis (synthetic)","nodes":[
+{"id":"T1","title":"Tables, rows, columns, data types","tier":"MUST","hours":2,"level":"understand","prereqs":[]},
+{"id":"T2","title":"SELECT, WHERE, ORDER BY, LIMIT","tier":"MUST","hours":4,"level":"apply","prereqs":["T1"]},
+{"id":"T3","title":"Aggregates and GROUP BY / HAVING","tier":"MUST","hours":5,"level":"apply","prereqs":["T2"]},
+{"id":"T4","title":"Keys and JOINs","tier":"MUST","hours":6,"level":"apply","prereqs":["T1","T2"]},
+{"id":"T5","title":"Subqueries and CTEs","tier":"SHOULD","hours":5,"level":"apply","prereqs":["T3","T4"]},
+{"id":"T6","title":"Window functions","tier":"SHOULD","hours":6,"level":"understand","prereqs":["T3"]},
+{"id":"T7","title":"Query performance and indexes","tier":"COULD","hours":6,"level":"know","prereqs":["T4"]},
+{"id":"T8","title":"Date handling and NULL semantics","tier":"MUST","hours":3,"level":"apply","prereqs":["T2"]}]}
