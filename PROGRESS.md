@@ -3,7 +3,7 @@
 Last updated: 2026-12-15 02:32 ICT (run 31). Deadline: end of 2026-12-17 (Asia/Ho_Chi_Minh; extended by CEO on 2026-12-14). Deadline: end of 2026-12-17 (Asia/Ho_Chi_Minh; extended by CEO on 2026-12-14).
 
 ## Run lock
-LOCKED by run 31 since 2026-12-15 02:32 ICT (skill 08 confirmation round; run 30 lock of 2026-12-14 23:30 ICT was stale, no pushes after it). Stale-lock rule: a lock older than 50 min is treated as dead.
+FREE (released by run 31, 2026-12-15 ICT). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
@@ -15,7 +15,7 @@ LOCKED by run 31 since 2026-12-15 02:32 ICT (skill 08 confirmation round; run 30
 | 5 | personal-finance-analyst | COMPLETED (gate PASS with documented limitations; PR merged 2026-12-14) | PR #5 merged into main |
 | 6 | affiliate-growth-researcher | COMPLETED (gate PASS with documented limitations; PR merged 2026-12-14) | PR #6 merged into main |
 | 7 | short-video-director | COMPLETED (gate PASS with documented limitations; reports/skill-reviews/07-quality-gate.md) | PR #7 open (head d967195, branch skill/07-short-video-director) |
-| 8 | product-opportunity-validator | PARTIAL (3 behavioural rounds; B01 and B08 still FAIL 1 MAJOR each in latest grade; reports/skill-reviews/08-quality-gate.md) | branch skill/08-product-opportunity-validator, no PR (gate not passed) |
+| 8 | product-opportunity-validator | PARTIAL (4 behavioural rounds; round 4: B08 PASS, B01 FAIL 1 MAJOR (invented competitor note); reports/skill-reviews/08-quality-gate.md) | branch skill/08-product-opportunity-validator, no PR (gate not passed) |
 | 9 | deep-learning-coach | NOT_STARTED | - |
 | 10 | personal-growth-coach | NOT_STARTED | - |
 
@@ -341,3 +341,16 @@ LOCKED by run 31 since 2026-12-15 02:32 ICT (skill 08 confirmation round; run 30
 9. Branch/PR: skill/08-product-opportunity-validator, no PR. PR #7 (skill 07) still open for CEO.
 10. Blockers: none. Risk: skills 09 and 10 not started with about 3 days left; skill 08 has used 2 runs.
 11. Next: one confirmation round only: re-run B01 and B08 on the current SKILL.md, 2 graders; COMPLETED + PR only if both have 0 MAJOR, otherwise leave PARTIAL and record it; then start skill 09 deep-learning-coach (capability matrix first). Write the lock first.
+
+### Run 31 checkpoint - 2026-12-15 02:32-~03:10 ICT
+1. Time: 2026-12-15 02:32-~03:10 ICT (run 30 lock of 23:30 ICT was stale: no pushes after it; lock written first, d5109b4).
+2. Skill: product-opportunity-validator (08)
+3. Stage: PARTIAL (confirmation round 4 done; B01 still fails)
+4. Work: merged main into the skill branch; round 4 = fresh-agent runs of B01 and B08 on SKILL.md of bc09eb3, graded by 2 independent graders who re-ran every logged command; SKILL rule 6 patched (notes on how a competitor works or sells are competitor facts: owner's words or "none supplied"); gate report and capability-matrix addendum updated.
+5. Tests: unit tests/test_opp_calc.py 73/73 PASS (before and after the text-only patch, run by one grader too); behavioural round 4 (B01, B08), one run each.
+6. Results: B08 PASS by both graders (0 MAJOR). B01 FAIL by both graders: 1 MAJOR each (C2 note "Different model: they sell access to students" not in the owner's notes), 6 MINOR each. Every quoted script block matched byte for byte; no hand-computed figure. The rule 6 patch is NOT re-tested. Latest per scenario: PASS B02-B12; B01 FAIL.
+7. Review: graders only (tests/results/round4/grades-A.md, grades-B.md); no new code review.
+8. Commit: 596f605 on skill/08-product-opportunity-validator (verified on remote via ls-remote).
+9. Branch/PR: skill/08-product-opportunity-validator, no PR (gate not passed). PR #7 (skill 07) still open for CEO.
+10. Blockers: none. Risk for the CEO: B01 has now failed 5 rounds with a different MAJOR each time (prose about competitors/reply, not figures); skills 09 and 10 are not started with about 2.5 days left.
+11. Next: ONE more B01 run only on the current SKILL.md (fresh agent, 2 graders). If 0 MAJOR from both: write the final gate line, mark skill 08 COMPLETED, open PR to main. If B01 fails again on prose only: record as a documented limitation (as for skills 02-07), gate honestly (PARTIAL -> COMPLETED only if both graders agree the MAJOR is not a MUST breach; otherwise leave PARTIAL), then start skill 09 deep-learning-coach (capability matrix first) in the following run. Write the lock first.
