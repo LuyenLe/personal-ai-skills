@@ -21,7 +21,7 @@ Goal: know what the learner wants to be able to DO, from where they start, with 
 A learner can know without understanding; a quiz of recall items cannot show apply or master.
 
 ## Diagnostic probe (when level is UNKNOWN)
-2-4 short questions, each targeting one prerequisite the plan depends on, one concept per question, mixing recall and one small apply item. Ask one at a time in interactive use. Interpret: a correct answer = INFERENCE of that prerequisite at that level (one item is weak evidence: say so and re-probe later); a wrong answer = gap; a "don't know" = gap, not failure. Do not teach past a failed prerequisite without covering it.
+2-4 short questions (if more than four prerequisites matter, probe those the first milestone depends on and list the rest as UNKNOWN to probe later), each targeting one prerequisite the plan depends on, one concept per question, mixing recall and one small apply item. Ask one at a time in interactive use. Interpret: a correct answer = INFERENCE of that prerequisite at that level (one item is weak evidence: say so and re-probe later); a wrong answer = gap; a "don't know" = gap, not failure. Do not teach past a failed prerequisite without covering it.
 
 ## Gap analysis output
 Table: prerequisite | needed for (node ids) | evidence | status (FACT/INFERENCE/UNKNOWN) | action (probe / teach / skip with reason).

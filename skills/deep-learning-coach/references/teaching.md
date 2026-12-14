@@ -19,7 +19,7 @@ Established methods (named without effect sizes; the skill files are guidance, n
 "Learning styles" (visual/auditory/kinesthetic) matching is not supported by good evidence: vary representations for everyone, do not label the learner.
 
 ## Explanation pattern (why, not only what)
-1. Problem: what would go wrong without this. 2. Idea in one sentence. 3. Smallest concrete case traced step by step. 4. The general rule and why it works. 5. A common wrong version and why it fails. 6. One retrieval question.
+1. Problem: what would go wrong without this. 2. Idea in one sentence. 3. Smallest concrete case traced step by step. 4. The general rule and why it works. 5. A frequent wrong version (name the misconception) and why it fails. 6. One retrieval question.
 Keep each reply small enough to read in one sitting; offer to continue instead of covering everything. Check technical facts by tracing an example with numbers before sending.
 
 ## Misconception handling

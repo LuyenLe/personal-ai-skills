@@ -20,4 +20,4 @@ Use the `graph` ORDER (one valid sequence). Prefer: early win (a small working r
 "After this lesson the learner can <verb> <object> <condition/standard>." Verbs: know = list, define; understand = explain, predict, compare; apply = solve, write, debug; master = design, critique, transfer. Avoid "understand X" with no observable.
 
 ## Time sanity
-`plan` reports FIT YES/NO from the hours given. If NO: options are (a) cut tiers (check W_MUST_DOES_NOT_FIT first), (b) extend weeks, (c) raise hours/week, (d) lower target levels. Present each with a fresh `plan` run. Do not promise outcomes.
+`plan` reports FIT YES/NO from the hours given. If NO: options are (a) cut tiers (check W_MUST_DOES_NOT_FIT first), (b) extend weeks, (c) raise hours/week, (d) lower target levels. Present each with a fresh `plan` run: one run per option, quoted, with the changed flags or JSON shown; an option with no run carries no number. Do not promise outcomes.
