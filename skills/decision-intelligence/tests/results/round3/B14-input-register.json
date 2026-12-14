@@ -1,0 +1,40 @@
+{
+ "options": [
+  {"id": "O-1", "name": "Run the 6-week pilot of the new onboarding flow with 30 customers (owner's final decision)"},
+  {"id": "O-2", "name": "Do nothing / defer the pilot (keep the current onboarding flow)", "status_quo": true}
+ ],
+ "evidence": [
+  {"id": "E-1", "label": "FACT", "text": "Owner's final decision: run a 6-week pilot of the new onboarding flow with 30 customers", "source": "owner's request, stated by owner, unverified", "source_type": "owner", "verified": false, "reliability": "high", "date": "2026-12-08", "supports": ["O-1"]},
+  {"id": "E-2", "label": "FACT", "text": "Owner's stop rule: stop if the pilot has used more than 20k in total cost", "source": "owner's request, stated by owner, unverified", "source_type": "owner", "verified": false, "reliability": "high", "date": "2026-12-08"},
+  {"id": "E-3", "label": "FACT", "text": "Team is an ops lead, an engineer and the owner; no action owners have been assigned", "source": "owner's request, stated by owner, unverified", "source_type": "owner", "verified": false, "reliability": "high", "date": "2026-12-08"},
+  {"id": "E-4", "label": "UNKNOWN", "text": "Who conducts the customer interviews (owner has not decided); impact: the interview actions have no owner, and the choice may change cost, timing and how candid customers are"},
+  {"id": "E-5", "label": "UNKNOWN", "text": "Pilot start date; impact: no calendar dates can be set, only offsets from start"},
+  {"id": "E-6", "label": "UNKNOWN", "text": "What counts as 'total cost' (team time, interview time, tooling, customer credits, unwind), the currency, and whether committed-but-unspent cost counts; impact: the stop rule cannot be checked until defined"},
+  {"id": "E-7", "label": "UNKNOWN", "text": "Success measures, their baseline values and thresholds for the new flow; impact: continue/change rules cannot be written as observable rules until the owner sets them"},
+  {"id": "E-8", "label": "UNKNOWN", "text": "How the 30 customers are chosen, whether they start together or in waves, and whether any comparison group exists; impact: selection bias and no way to tell pilot effect from other changes"},
+  {"id": "E-9", "label": "UNKNOWN", "text": "Whether the new flow can be switched off per customer and what unwinding costs; impact: stop is only as real as the ability to unwind"},
+  {"id": "E-10", "label": "ASSUMPTION", "text": "The 20k cap is read as cumulative cost spent plus committed over the whole pilot, in one currency; confirmed if the owner says so or gives their own definition"}
+ ],
+ "actions": [
+  {"id": "S-1", "description": "Define 'total cost' for the 20k cap and open a cost log", "owner": "owner (PROPOSAL, owner to confirm)", "depends_on": []},
+  {"id": "S-2", "description": "Fix the pilot start date", "owner": "owner (PROPOSAL, owner to confirm)", "depends_on": []},
+  {"id": "S-3", "description": "Decide who conducts the customer interviews", "owner": "owner", "depends_on": []},
+  {"id": "S-4", "description": "Choose success measures and thresholds", "owner": "owner (PROPOSAL, owner to confirm)", "depends_on": []},
+  {"id": "S-5", "description": "Capture baselines for the chosen measures", "owner": "ops lead (PROPOSAL, owner to confirm)", "depends_on": ["S-4"]},
+  {"id": "S-6", "description": "Select the 30 customers and record how they were chosen", "owner": "ops lead (PROPOSAL, owner to confirm)", "depends_on": ["S-2"]},
+  {"id": "S-7", "description": "Make the new flow measurable and switchable per customer", "owner": "engineer (PROPOSAL, owner to confirm)", "depends_on": ["S-4"]},
+  {"id": "S-8", "description": "Write the unwind plan and cost it", "owner": "ops lead (PROPOSAL, owner to confirm)", "depends_on": ["S-7"]},
+  {"id": "S-9", "description": "Run the customer interviews", "owner": "UNKNOWN: owner (pending S-3)", "depends_on": ["S-3", "S-6"]},
+  {"id": "S-10", "description": "Update the cost log and indicators weekly during the pilot", "owner": "ops lead (PROPOSAL, owner to confirm)", "depends_on": ["S-1", "S-5", "S-7"]}
+ ],
+ "review_triggers": [
+  {"kind": "stop", "condition": "Cumulative pilot cost exceeds 20k (owner's rule)"},
+  {"kind": "review", "condition": "End of week 1: first-evidence checkpoint"},
+  {"kind": "review", "condition": "End of week 3: mid-point checkpoint"},
+  {"kind": "review", "condition": "End of week 6: decision-end checkpoint"},
+  {"kind": "continue", "condition": "Leading indicators within owner thresholds and cost under cap at a checkpoint"},
+  {"kind": "change", "condition": "A leading indicator misses its owner threshold, or a critical UNKNOWN stays open at a checkpoint"},
+  {"kind": "stop", "condition": "Harm to a pilot customer the owner judges serious, or unwind impossible (PROPOSAL)"},
+  {"kind": "deadline", "condition": "Interviewer decided (S-3) and cost definition fixed (S-1) before start"}
+ ]
+}

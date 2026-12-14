@@ -1,0 +1,247 @@
+{
+ "options": [
+  {
+   "id": "O-1",
+   "status_quo": true
+  },
+  {
+   "id": "O-2"
+  },
+  {
+   "id": "O-3"
+  },
+  {
+   "id": "O-4"
+  },
+  {
+   "id": "O-5"
+  }
+ ],
+ "recommended_option": "O-4",
+ "evidence": [
+  {
+   "id": "E-1",
+   "label": "FACT",
+   "text": "Revenue about 4.2k per month over the last 12 months, from the owner's own spreadsheet (revenue vs profit and trend not stated)",
+   "source": "owner's spreadsheet, as stated in the request",
+   "source_type": "owner",
+   "reliability": "medium",
+   "date": "2026-12-08",
+   "supports": [],
+   "against": []
+  },
+  {
+   "id": "E-2",
+   "label": "FACT",
+   "text": "Email-list survey: 9 replies from 40 people; 6 of the 9 asked for a new topic",
+   "source": "owner's survey, as stated in the request (survey date not given)",
+   "source_type": "owner",
+   "reliability": "low",
+   "date": "2026-12-08",
+   "supports": [
+    "O-2"
+   ],
+   "against": []
+  },
+  {
+   "id": "E-3",
+   "label": "INFERENCE",
+   "text": "31 of 40 did not reply, so their view is unknown; replies are self-selected and may be the most interested; 6 of 40 is the most that can be said to have asked for a new topic",
+   "basis": [
+    "E-2"
+   ],
+   "supports": [],
+   "against": [
+    "O-2"
+   ]
+  },
+  {
+   "id": "E-4",
+   "label": "FACT",
+   "text": "One customer said a competitor's price is lower (competitor, course and price gap not stated)",
+   "source": "owner's recollection of one customer remark",
+   "source_type": "owner",
+   "reliability": "low",
+   "date": "2026-12-08",
+   "supports": [],
+   "against": [
+    "O-1"
+   ]
+  },
+  {
+   "id": "E-5",
+   "label": "FACT",
+   "text": "Support emails take the owner about 6 hours a week (owner's own estimate, not logged)",
+   "source": "owner's estimate",
+   "source_type": "owner",
+   "reliability": "low",
+   "date": "2026-12-08",
+   "supports": [
+    "O-3"
+   ],
+   "against": []
+  },
+  {
+   "id": "E-6",
+   "label": "ASSUMPTION",
+   "text": "Owner's gut 12-month net outcomes (thousands): O-1 -1/0/2; O-2 -9/6/18; O-3 -6/4/10 (worst/base/best); confirm by getting a contractor quote, a support log and a pre-sale result; if false the ranking may change",
+   "supports": [],
+   "against": []
+  },
+  {
+   "id": "E-7",
+   "label": "ASSUMPTION",
+   "text": "Owner's gut probabilities worst 25%, base 50%, best 25%, applied to every option; confirm by asking whether the three cases are the same world for all options",
+   "supports": [],
+   "against": []
+  },
+  {
+   "id": "E-8",
+   "label": "UNKNOWN",
+   "text": "Size of the budget the owner can afford to lose, and whether it covers the -9 worst case of O-2 and -6 of O-3",
+   "against": []
+  },
+  {
+   "id": "E-9",
+   "label": "UNKNOWN",
+   "text": "What 'net outcome' includes (contractor cost, tools, the owner's own hours) and whether 4.2k per month is flat, rising or falling",
+   "against": []
+  },
+  {
+   "id": "E-10",
+   "label": "UNKNOWN",
+   "text": "Whether worst/base/best are the same state of the world for all three options",
+   "against": []
+  },
+  {
+   "id": "E-11",
+   "label": "UNKNOWN",
+   "text": "Contractor cost, availability, skill and production time for two courses; owner's time needed to manage them",
+   "against": [
+    "O-2"
+   ]
+  },
+  {
+   "id": "E-12",
+   "label": "HYPOTHESIS",
+   "text": "Automating onboarding and support will grow the existing courses (not only save time); test: compare support-related complaints, refunds or drop-offs in the log with sales",
+   "supports": [
+    "O-3"
+   ],
+   "against": []
+  },
+  {
+   "id": "E-13",
+   "label": "HYPOTHESIS",
+   "text": "Competitor pricing will erode the existing courses if nothing changes; test: ask the customer which competitor and course, and compare the public price",
+   "supports": [],
+   "against": [
+    "O-1"
+   ]
+  },
+  {
+   "id": "E-14",
+   "label": "ASSUMPTION",
+   "text": "Do-nothing base case of 0 means revenue stays flat with no erosion; confirm with the 12-month trend by month",
+   "supports": [
+    "O-1"
+   ],
+   "against": []
+  },
+  {
+   "id": "E-15",
+   "label": "HYPOTHESIS",
+   "text": "Running the support log and pre-sale between 2026-12-09 and 2027-01-08 spans the year-end holidays, so volumes and buyer behaviour may not represent a normal month; test: compare with the same weeks last year in the owner's spreadsheet",
+   "supports": [],
+   "against": [
+    "O-4"
+   ]
+  },
+  {
+   "id": "E-16",
+   "label": "UNKNOWN",
+   "text": "No evidence supplied that onboarding or support speed affects sales or retention, so the growth part of O-3 has no supporting evidence either way",
+   "against": [
+    "O-3"
+   ]
+  }
+ ],
+ "actions": [
+  {
+   "id": "S-1",
+   "owner": "owner",
+   "deadline": "2026-12-11",
+   "depends_on": []
+  },
+  {
+   "id": "S-2",
+   "owner": "owner",
+   "deadline": "2026-12-30",
+   "depends_on": []
+  },
+  {
+   "id": "S-3",
+   "owner": "owner",
+   "deadline": "2026-12-18",
+   "depends_on": []
+  },
+  {
+   "id": "S-4",
+   "owner": "owner",
+   "deadline": "2027-01-08",
+   "depends_on": [
+    "S-1"
+   ]
+  },
+  {
+   "id": "S-5",
+   "owner": "owner",
+   "deadline": "2027-01-04",
+   "depends_on": [
+    "S-1"
+   ]
+  },
+  {
+   "id": "S-6",
+   "owner": "owner",
+   "deadline": "2027-01-13",
+   "depends_on": [
+    "S-1",
+    "S-2",
+    "S-3",
+    "S-4",
+    "S-5"
+   ]
+  },
+  {
+   "id": "S-7",
+   "owner": "owner",
+   "deadline": "2027-01-15",
+   "depends_on": [
+    "S-6"
+   ]
+  }
+ ],
+ "review_triggers": [
+  {
+   "kind": "deadline",
+   "condition": "2027-01-15: owner decides with what is known, per the rules the owner wrote in S-1"
+  },
+  {
+   "kind": "go",
+   "condition": "pre-sale result in S-4 meets the threshold the owner sets in S-1, and the O-2 worst case fits the loss budget from S-1"
+  },
+  {
+   "kind": "no-go",
+   "condition": "pre-sale result in S-4 is below the owner's threshold, or the O-2 worst case does not fit the loss budget"
+  },
+  {
+   "kind": "stop",
+   "condition": "cumulative spend on the chosen option passes the loss budget from S-1"
+  },
+  {
+   "kind": "review",
+   "condition": "decision date + 3 months: compare leading indicators with baseline captured in S-2 and S-3"
+  }
+ ]
+}

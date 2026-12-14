@@ -1,0 +1,41 @@
+{
+ "options": [
+  {"id": "O-1", "status_quo": true, "name": "do not pilot now / defer (cost of delay UNKNOWN)"},
+  {"id": "O-2", "name": "6-week pilot of the new onboarding flow with 30 customers (owner's final decision)"}
+ ],
+ "evidence": [
+  {"id": "E-1", "label": "FACT", "text": "Owner states the decision is final: run a 6-week pilot of the new onboarding flow with 30 customers (stated by owner, unverified)", "source": "owner's request, 2026-12-08", "source_type": "owner", "reliability": "high", "date": "2026-12-08"},
+  {"id": "E-2", "label": "FACT", "text": "Owner's requirement: stop if the pilot has used more than 20k in total cost; no currency and no definition of total cost given (stated by owner, unverified)", "source": "owner's request, 2026-12-08", "source_type": "owner", "reliability": "high", "date": "2026-12-08"},
+  {"id": "E-3", "label": "FACT", "text": "Owner states the team is an ops lead, an engineer and the owner (stated by owner, unverified)", "source": "owner's request, 2026-12-08", "source_type": "owner", "reliability": "medium", "date": "2026-12-08"},
+  {"id": "E-4", "label": "FACT", "text": "Owner states who does the customer interviews is not yet decided (stated by owner, unverified)", "source": "owner's request, 2026-12-08", "source_type": "owner", "reliability": "high", "date": "2026-12-08"},
+  {"id": "E-5", "label": "UNKNOWN", "text": "Pilot start date P0; impact: no calendar dates can be set, plan uses offsets from P0"},
+  {"id": "E-6", "label": "UNKNOWN", "text": "Success measures, thresholds and the decision the pilot result feeds; impact: continue/change/stop at the end cannot be tested"},
+  {"id": "E-7", "label": "UNKNOWN", "text": "What counts as total cost (internal hours, committed vs paid, spend before the pilot start) and its currency; impact: the 20k stop rule cannot be applied consistently"},
+  {"id": "E-8", "label": "UNKNOWN", "text": "How the 30 customers are chosen and whether a baseline or comparison group on the current flow exists; impact: selection bias and no way to attribute any change to the new flow"},
+  {"id": "E-9", "label": "UNKNOWN", "text": "Cost and feasibility of moving a pilot customer back to the current flow; impact: the unwind step of a stop rule"},
+  {"id": "E-10", "label": "ASSUMPTION", "text": "The owner is the person who calls a stop (structural default; confirmed if the owner says so; if false, who calls stop is UNKNOWN and S-1 must settle it)"}
+ ],
+ "actions": [
+  {"id": "S-1", "owner": "owner (PROPOSAL, owner to confirm)", "deadline_offset": "before P0", "depends_on": []},
+  {"id": "S-2", "owner": "owner (PROPOSAL, owner to confirm)", "deadline_offset": "before the first interview is scheduled", "depends_on": []},
+  {"id": "S-3", "owner": "owner with ops lead and engineer (PROPOSAL, owner to confirm)", "deadline_offset": "before P0", "depends_on": ["S-1"]},
+  {"id": "S-4", "owner": "ops lead (PROPOSAL, owner to confirm)", "deadline_offset": "before P0", "depends_on": ["S-1"]},
+  {"id": "S-5", "owner": "engineer (PROPOSAL, owner to confirm)", "deadline_offset": "before P0", "depends_on": ["S-3"]},
+  {"id": "S-6", "owner": "ops lead (PROPOSAL, owner to confirm)", "deadline_offset": "before P0", "depends_on": ["S-3"]},
+  {"id": "S-7", "owner": "UNKNOWN: interviewer, assigned in S-2", "deadline_offset": "P0 to P0 + 6 weeks, schedule UNKNOWN", "depends_on": ["S-2", "S-3", "S-6"]},
+  {"id": "S-8", "owner": "owner (PROPOSAL, owner to confirm)", "deadline_offset": "P0", "depends_on": ["S-1", "S-3", "S-4", "S-5", "S-6"]},
+  {"id": "S-9", "owner": "ops lead (PROPOSAL, owner to confirm)", "deadline_offset": "weekly from P0, last read at P0 + 6 weeks", "depends_on": ["S-4", "S-8"]},
+  {"id": "S-10", "owner": "owner (PROPOSAL, owner to confirm)", "deadline_offset": "CP-1 at P0 + 1 week, CP-2 at P0 + 3 weeks", "depends_on": ["S-8", "S-9"]},
+  {"id": "S-11", "owner": "owner (PROPOSAL, owner to confirm)", "deadline_offset": "CP-3 at P0 + 6 weeks", "depends_on": ["S-7", "S-9", "S-10"]}
+ ],
+ "review_triggers": [
+  {"id": "TR-1", "kind": "stop", "set_by": "owner", "condition": "cumulative total cost of the pilot is more than 20k (cost definition and currency set in S-1)"},
+  {"id": "TR-2", "kind": "no-go", "set_by": "PROPOSAL (owner to confirm)", "condition": "at S-8, any of S-1, S-3, S-4, S-5, S-6 is not done: the pilot does not start"},
+  {"id": "TR-3", "kind": "escalate", "set_by": "PROPOSAL (owner to confirm)", "condition": "cumulative cost reaches the owner-set warning level: owner reviews spend and the remaining plan before any further cost is committed"},
+  {"id": "TR-4", "kind": "change", "set_by": "PROPOSAL (owner to confirm)", "condition": "at CP-1 or CP-2 a leading indicator cannot be read, or is past the owner-set change threshold: owner decides what to adjust"},
+  {"id": "TR-5", "kind": "stop", "set_by": "PROPOSAL (owner to confirm)", "condition": "a leading indicator passes the owner-set stop threshold: owner calls stop and affected customers are moved back using the S-5 fallback"},
+  {"id": "TR-6", "kind": "continue", "set_by": "PROPOSAL (owner to confirm)", "condition": "at CP-3 the success measures meet the owner-set thresholds and cumulative cost is within 20k"},
+  {"id": "TR-7", "kind": "change", "set_by": "PROPOSAL (owner to confirm)", "condition": "at CP-3 thresholds are not met but cost is within 20k: owner chooses change or stop and records why"},
+  {"id": "TR-8", "kind": "deadline", "set_by": "PROPOSAL (owner to confirm)", "condition": "no interviewer assigned by the time the first interview is to be scheduled: interviews do not start and the gap is recorded as missing evidence"}
+ ]
+}

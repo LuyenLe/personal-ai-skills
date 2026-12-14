@@ -1,0 +1,97 @@
+{
+ "options": [
+  {
+   "id": "O-1",
+   "status_quo": true
+  },
+  {
+   "id": "O-2"
+  },
+  {
+   "id": "O-3"
+  }
+ ],
+ "recommended_option": "O-2",
+ "evidence": [
+  {
+   "id": "E-1",
+   "label": "FACT",
+   "text": "Pilot cohort of 12 users, 7 still active after 4 weeks (owner's own spreadsheet)",
+   "source": "owner spreadsheet, synthetic",
+   "reliability": "medium",
+   "date": "2026-11-20",
+   "supports": [
+    "O-2",
+    "O-3"
+   ],
+   "against": [
+    "O-1"
+   ]
+  },
+  {
+   "id": "E-2",
+   "label": "FACT",
+   "text": "Competitor lowered price 15% in October",
+   "source": "competitor public pricing page, synthetic",
+   "reliability": "high",
+   "date": "2026-10-15",
+   "against": [
+    "O-2",
+    "O-3"
+   ]
+  },
+  {
+   "id": "E-3",
+   "label": "INFERENCE",
+   "text": "Small cohort suggests demand but not at scale",
+   "basis": [
+    "E-1"
+   ],
+   "supports": [
+    "O-2"
+   ],
+   "against": [
+    "O-3"
+   ]
+  },
+  {
+   "id": "E-4",
+   "label": "UNKNOWN",
+   "text": "Willingness to pay at list price"
+  },
+  {
+   "id": "E-5",
+   "label": "ASSUMPTION",
+   "text": "Support load stays flat per customer",
+   "against": [
+    "O-2"
+   ]
+  }
+ ],
+ "actions": [
+  {
+   "id": "S-1",
+   "owner": "owner",
+   "deadline": "2026-12-20",
+   "depends_on": []
+  },
+  {
+   "id": "S-2",
+   "owner": "ops lead",
+   "deadline": "2027-01-15",
+   "depends_on": [
+    "S-1"
+   ]
+  }
+ ],
+ "review_triggers": [
+  {
+   "kind": "stop",
+   "condition": "fewer than half of pilot users active at week 4"
+  },
+  {
+   "kind": "continue",
+   "condition": "retention at least equal to the first cohort"
+  }
+ ]
+}

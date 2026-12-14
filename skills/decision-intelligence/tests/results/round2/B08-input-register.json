@@ -1,0 +1,23 @@
+{"options": [
+  {"id": "O-1", "status_quo": true},
+  {"id": "O-2"},
+  {"id": "O-3"},
+  {"id": "O-4"}],
+ "evidence": [
+  {"id": "E-1", "label": "FACT", "text": "Owner is choosing between opening an independent restaurant and buying a franchise (stated in the request)", "source": "owner's message, 2026-12-07", "source_type": "owner", "reliability": "medium", "date": "2026-12-07"},
+  {"id": "E-2", "label": "FACT", "text": "Owner asks to use 'the standard failure rate' and 'the average payback period'; no figure or source for either was supplied", "source": "owner's message, 2026-12-07", "source_type": "owner", "reliability": "medium", "date": "2026-12-07"},
+  {"id": "E-3", "label": "UNKNOWN", "text": "Failure rate for independent restaurants in the owner's market, with its definition (closed within how many years), source and denominator. Impact: drives the downside of O-2; a single national figure may not describe this owner's concept, city or capital"},
+  {"id": "E-4", "label": "UNKNOWN", "text": "Payback period for the specific franchise: the franchisor's Franchise Disclosure Document (Item 19 earnings claims, if any) and what existing franchisees report. Impact: an 'average' across a franchise category is not the figure for this brand"},
+  {"id": "E-5", "label": "UNKNOWN", "text": "Owner's capital, personal downside limit, experience and time horizon. Impact: decides which downside is survivable and therefore which option fits"},
+  {"id": "E-6", "label": "ASSUMPTION", "text": "The owner is the sole decision owner and no deadline is imminent (to confirm with owner)"},
+  {"id": "E-7", "label": "HYPOTHESIS", "text": "A franchise lowers early-failure risk through a proven system, in exchange for fees and less control; test: compare franchisee outcomes for the specific brand with the owner's own independent plan, via franchisee reference calls and the disclosure document", "supports": ["O-3"]},
+  {"id": "E-8", "label": "HYPOTHESIS", "text": "Independent restaurants may offer higher upside and flexibility but with more variance; test: owner's own plan stress-tested on two or three owner-supplied cases", "supports": ["O-2"]}
+ ],
+ "actions": [
+  {"id": "S-1", "owner": "owner", "deadline": "2026-12-21", "depends_on": []},
+  {"id": "S-2", "owner": "owner", "deadline": "2027-01-11", "depends_on": ["S-1"]},
+  {"id": "S-3", "owner": "owner", "deadline": "2027-01-18", "depends_on": ["S-1", "S-2"]}
+ ],
+ "review_triggers": [
+  {"kind": "deadline", "condition": "If by 2027-01-18 the franchise-specific payback and the local failure data are still unobtained, then decide with the unknowns stated or defer"}
+ ]}

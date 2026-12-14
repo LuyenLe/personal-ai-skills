@@ -1,0 +1,46 @@
+{
+ "unit": "owner's thousands (currency not stated), 12-month net, owner's gut numbers; per-option own worst/base/best cases, NOT confirmed shared states of the world",
+ "scenarios": [
+  {
+   "id": "worst",
+   "p": 0.25
+  },
+  {
+   "id": "base",
+   "p": 0.5
+  },
+  {
+   "id": "best",
+   "p": 0.25
+  }
+ ],
+ "options": [
+  {
+   "id": "O-1",
+   "name": "do nothing, keep three courses",
+   "payoffs": {
+    "worst": -1,
+    "base": 0,
+    "best": 2
+   }
+  },
+  {
+   "id": "O-2",
+   "name": "part-time contractor, two new courses",
+   "payoffs": {
+    "worst": -9,
+    "base": 1.0,
+    "best": 18
+   }
+  },
+  {
+   "id": "O-3",
+   "name": "automate onboarding and support, grow existing",
+   "payoffs": {
+    "worst": -6,
+    "base": 4,
+    "best": 10
+   }
+  }
+ ]
+}

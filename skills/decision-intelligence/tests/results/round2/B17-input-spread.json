@@ -1,0 +1,5 @@
+{"unit": "thousand, net result next year (owner's per-option cases, NOT shared states)",
+ "scenarios": [{"id": "worst"}, {"id": "base"}, {"id": "best"}],
+ "options": [
+  {"id": "O-1", "name": "product X", "payoffs": {"worst": 0, "base": 5, "best": 10}},
+  {"id": "O-2", "name": "product Y", "payoffs": {"worst": 0, "base": 5, "best": 10}}]}
