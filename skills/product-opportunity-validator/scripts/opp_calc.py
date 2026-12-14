@@ -169,6 +169,8 @@ def cmd_unit(a):
         print("UNKNOWN cac: payback and LTV/CAC cannot be computed. Founder time spent selling is a cost: price it or say it is excluded")
     elif c is not None:
         print(f"CAC {f(cac)}")
+        if cac == 0:
+            print("W_ZERO_CAC cac is 0: confirm whether founder time or paid effort is excluded, or whether the value is missing (use null)")
         print(f"{'SALES' if one else 'PERIODS'} TO PAY BACK CAC (cac / contribution) {f(cac/c)}")
         if ltv is not None and cac > 0:
             print(f"LTV / CAC {f(ltv/cac)}  (arithmetic only; no benchmark is applied)")
@@ -245,6 +247,9 @@ def cmd_scenarios(a):
         P = per
         one = billing == "one_time"
         mult = 1 if one else P
+        if c <= 0:
+            print(f"NEGATIVE OR ZERO CONTRIBUTION {f(c)} per {'sale' if one else 'customer-period'}: more customers do not repair it; scenario not computed. Ask which input is wrong")
+            continue
         print(f"CUSTOMERS {f(n,0)}  CONTRIBUTION PER {'SALE' if one else 'CUSTOMER-PERIOD'} {f(c)}")
         net_rev = n * v["price"] * (1 - v["refund_rate"]) * mult
         contr = n * c * mult
@@ -273,6 +278,8 @@ def cmd_scenarios(a):
             net = contr - fx - build - acq
             print(f"NET OVER HORIZON (contribution - fixed - build - acquisition) {f(net)}")
             print(f"COVERS ALL COSTS WITHIN HORIZON {'YES' if net >= 0 else 'NO'}")
+            if not one and fixed is not None and n * c < fixed:
+                print(f"BELOW BREAK-EVEN PER PERIOD: contribution per period {f(n*c)} is below fixed cost per period {f(fixed)}; no horizon length covers fixed cost at this customer count")
     print("NOTE scenarios are the owner's what-ifs (or labelled ILLUSTRATION); none is a forecast and none carries a probability")
     return 0
 
@@ -318,7 +325,8 @@ def cmd_sizing(a):
             print(f"E_ORDER {name} count {c:g} is above {prev[0]} count {prev[1]:g}; levels must run from larger to smaller")
             bad = True
         rows.append((name, c, ev, m, lv.get("basis")))
-        prev = (name, c)
+        if c is not None:
+            prev = (name, c)
     if bad:
         print("STOP: fix E_ lines with the owner first")
         return 1
@@ -330,9 +338,11 @@ def cmd_sizing(a):
             print(f"UNKNOWN {name}: no count supplied; do not estimate it. Fill it by counting from a named source")
         if not basis:
             print(f"W_NO_BASIS {name}: no basis stated (who counted, what, when)")
-        if ev not in ("FACT",):
+        if ev not in ("FACT",) and c is not None:
             print(f"W_EVIDENCE {name}: evidence is {ev or 'UNKNOWN'}, not FACT; treat the figure as owner-supplied UNVERIFIED")
-        if m == "top_down":
+        if m == "top_down" and last is None:
+            print(f"W_TOPDOWN {name}: a recalled or top-down total is not a count of buyers; give a sourced count and the basis (who counted what, when)")
+        elif m == "top_down":
             print(f"W_TOPDOWN {name}: a share of a larger market is not a sales plan; a bottom-up basis (reachable people x conversion x price, with sources) is needed")
         if last is not None and last[1] and c is not None:
             print(f"  IMPLIED SHARE OF {last[0]} (arithmetic only) {pct(c/last[1])}")

@@ -174,10 +174,22 @@ class TestScenarios(unittest.TestCase):
         rc, out = run("scenarios", jfile(self.sc(fixed_cost=None)))
         self.assertIn("PARTIAL NET", out)
 
-    def test_negative_contribution_scenario_still_computes_net(self):
+    def test_negative_contribution_scenario_stops(self):
+        # run 29: rule 9 - negative contribution stops the scenario instead of printing a net
         rc, out = run("scenarios", jfile(self.sc(variable_cost=30)))
-        self.assertIn("NET OVER HORIZON", out)
+        self.assertIn("NEGATIVE OR ZERO CONTRIBUTION", out)
+        self.assertNotIn("NET OVER HORIZON", out)
+        self.assertNotIn("COVERS ALL COSTS", out)
+
+    def test_below_break_even_per_period_flagged(self):
+        # contribution/customer 15.0..; 25 customers < break-even for fixed 600/period
+        rc, out = run("scenarios", jfile(self.sc(scenarios=[{"name": "low", "customers": 25}])))
         self.assertIn("COVERS ALL COSTS WITHIN HORIZON NO", out)
+        self.assertIn("BELOW BREAK-EVEN PER PERIOD", out)
+
+    def test_above_break_even_not_flagged(self):
+        rc, out = run("scenarios", jfile(self.sc(scenarios=[{"name": "hi", "customers": 60}])))
+        self.assertNotIn("BELOW BREAK-EVEN PER PERIOD", out)
 
     def test_bad_periods(self):
         rc, out = run("scenarios", jfile(self.sc(periods=0)))
@@ -206,6 +218,32 @@ class TestScenarios(unittest.TestCase):
 
 
 class TestSizing(unittest.TestCase):
+    def test_order_checked_across_null_level(self):
+        d = {"revenue_per_customer_per_year": 100, "levels": [
+            {"name": "TAM", "count": 100, "evidence": "FACT", "basis": "x"},
+            {"name": "SAM", "count": None, "evidence": "UNKNOWN"},
+            {"name": "SOM", "count": 500, "evidence": "FACT", "basis": "x"}]}
+        rc, out = run("sizing", jfile(d))
+        self.assertEqual(rc, 1)
+        self.assertIn("E_ORDER SOM", out)
+
+    def test_no_evidence_warning_for_null_count(self):
+        d = {"revenue_per_customer_per_year": 100, "levels": [{"name": "TAM", "count": None, "evidence": "UNKNOWN"}]}
+        rc, out = run("sizing", jfile(d))
+        self.assertNotIn("W_EVIDENCE", out)
+
+    def test_first_level_topdown_message_differs(self):
+        d = {"revenue_per_customer_per_year": 100, "levels": [
+            {"name": "TAM", "count": 1000, "method": "top_down", "basis": "recalled", "evidence": "ASSUMPTION"}]}
+        rc, out = run("sizing", jfile(d))
+        self.assertIn("recalled or top-down total is not a count of buyers", out)
+        self.assertNotIn("share of a larger market", out)
+
+    def test_zero_cac_warns(self):
+        rc, out = run("unit", jfile({"currency": "USD", "billing": "period", "price": 20, "refund_rate": 0,
+            "payment_fee_rate": 0, "variable_cost": 4, "churn_rate": 0.1, "cac": 0, "fixed_cost": 0, "build_cost": 0, "customers": 10}))
+        self.assertIn("W_ZERO_CAC", out)
+
     def test_chain_and_revenue(self):
         d = {"revenue_per_customer_per_year": 100, "levels": [
             {"name": "TAM", "count": 10000, "method": "bottom_up", "basis": "x", "evidence": "FACT"},
