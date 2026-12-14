@@ -260,7 +260,7 @@ class TestSizing(unittest.TestCase):
             {"name": "SOM", "count": 50, "evidence": "FACT", "basis": "x"}]}
         rc, out = run("validate", jfile(d))
         self.assertIn("W_GAP SOM", out)
-        self.assertIn("VALIDATE (sizing): 0 error(s), 1 warning(s)", out)
+        self.assertIn("VALIDATE (sizing): 0 error(s), 2 warning(s)", out)
 
     def test_zero_cac_warns(self):
         rc, out = run("unit", jfile({"currency": "USD", "billing": "period", "price": 20, "refund_rate": 0,
