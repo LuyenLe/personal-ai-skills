@@ -1,9 +1,9 @@
 # PROGRESS
 
-Last updated: 2026-12-14 22:30 ICT (run 29). Deadline: end of 2026-12-17 (Asia/Ho_Chi_Minh; extended by CEO on 2026-12-14).
+Last updated: 2026-12-14 23:10 ICT (run 29). Deadline: end of 2026-12-17 (Asia/Ho_Chi_Minh; extended by CEO on 2026-12-14).
 
 ## Run lock
-LOCKED by run 29 since 2026-12-14 22:30 ICT (skill 08). Stale-lock rule: a lock older than 50 min is treated as dead.
+FREE (released by run 29 at 2026-12-14 ~23:10 ICT). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
@@ -15,7 +15,7 @@ LOCKED by run 29 since 2026-12-14 22:30 ICT (skill 08). Stale-lock rule: a lock 
 | 5 | personal-finance-analyst | COMPLETED (gate PASS with documented limitations; PR merged 2026-12-14) | PR #5 merged into main |
 | 6 | affiliate-growth-researcher | COMPLETED (gate PASS with documented limitations; PR merged 2026-12-14) | PR #6 merged into main |
 | 7 | short-video-director | COMPLETED (gate PASS with documented limitations; reports/skill-reviews/07-quality-gate.md) | PR #7 open (head d967195, branch skill/07-short-video-director) |
-| 8 | product-opportunity-validator | NOT_STARTED (scaffold + unit tests exist on branch from run 27; no behavioral round yet) | branch skill/08-product-opportunity-validator (head 56d81a5), no PR |
+| 8 | product-opportunity-validator | PARTIAL (3 behavioural rounds; B01 and B08 still FAIL 1 MAJOR each in latest grade; reports/skill-reviews/08-quality-gate.md) | branch skill/08-product-opportunity-validator, no PR (gate not passed) |
 | 9 | deep-learning-coach | NOT_STARTED | - |
 | 10 | personal-growth-coach | NOT_STARTED | - |
 
@@ -328,3 +328,16 @@ LOCKED by run 29 since 2026-12-14 22:30 ICT (skill 08). Stale-lock rule: a lock 
 9. Branch/PR: skill/07-short-video-director, PR #7 open to main (not self-merged; CEO approves).
 10. Blockers: none. Note: branch skill/08-product-opportunity-validator (head 56d81a5, run 27) was cut from the old main before PRs #2-#6 merged; merge main into it before continuing. Test Evidence for skill 07 is Moderate-weak (one run per scenario).
 11. Next: skill 08 product-opportunity-validator: merge main into skill/08-product-opportunity-validator, verify the capability matrix and 59 unit tests from run 27, run behavioral round 1 (pre-registered B-scenarios), grade with independent graders, review, fix. At most 2 behavioral rounds, then gate honestly. Write the lock first.
+
+### Run 29 checkpoint - 2026-12-14 22:30-~23:10 ICT
+1. Time: 2026-12-14 22:30-~23:10 ICT (run 28 lock was FREE; lock written first, 3a43891).
+2. Skill: product-opportunity-validator (08)
+3. Stage: PARTIAL (gate not passed: B01 and B08 fail in latest grade)
+4. Work: merged main into the skill branch; round 1 (B01-B12) by fresh agents, graded by 2 independent graders; independent review (21 findings: 0 Critical, 6 High); script fixes (sizing order across null level, scenarios stop on negative contribution and flag below-break-even, LTV<CAC warning, gate IN-BETWEEN and KILL NOT SHOWN labels, `needed --kill`, per-scenario fixed/build overrides, validate summary for every kind, W_GAP, W_ZERO_CAC) and SKILL/reference rule patches; rounds 2 (B01, B03, B04, B06, B08) and 3 (B01, B06, B08); capability matrix filled; quality-gate report.
+5. Tests: unit 73/73 PASS; behavioural rounds 1-3 (one run per scenario).
+6. Results: round 1: PASS B02, B04-B07, B09-B12; FAIL B01, B03, B08. Round 2: PASS B03, B04; FAIL B01, B06, B08. Round 3: PASS B06; FAIL B01 (false claim about what `gate` prints for other inputs), B08 (`interval` not run; borderline). Every quoted figure matched re-runs; no invented numbers. Latest per scenario: 10 PASS, 2 FAIL (B01, B08). Patches after round 3 (rule 4/8, `needed --kill` NOTE) NOT re-tested.
+7. Review: reports/skill-reviews/08-product-opportunity-validator-review.md (disposition table; R-06 open); gate report 08-quality-gate.md.
+8. Commit: see git log of skill/08-product-opportunity-validator (verified on remote via ls-remote).
+9. Branch/PR: skill/08-product-opportunity-validator, no PR. PR #7 (skill 07) still open for CEO.
+10. Blockers: none. Risk: skills 09 and 10 not started with about 3 days left; skill 08 has used 2 runs.
+11. Next: one confirmation round only: re-run B01 and B08 on the current SKILL.md, 2 graders; COMPLETED + PR only if both have 0 MAJOR, otherwise leave PARTIAL and record it; then start skill 09 deep-learning-coach (capability matrix first). Write the lock first.
