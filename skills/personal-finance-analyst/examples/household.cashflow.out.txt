@@ -1,0 +1,33 @@
+I_COLLATERAL debt D1: collateral not stated (assumed unsecured; confirm)
+W_TERM_MISMATCH debt D2: stated payment 3,200,000.00 differs by more than 5% from the annuity payment 2,995,446.12 implied by principal, rate and remaining term 24: one of the four figures is wrong, or the loan has a balloon/grace period
+I_COLLATERAL debt D2: collateral not stated (assumed unsecured; confirm)
+I_PREPAY_UNKNOWN debt D3: early_repayment_allowed unknown: extra payments are not modelled on it unless you pass --assume-prepay-allowed
+W_TERM_MISMATCH debt D3: stated payment 8,500,000.00 differs by more than 5% from the annuity payment 9,398,022.15 implied by principal, rate and remaining term 180: one of the four figures is wrong, or the loan has a balloon/grace period
+VALIDATE errors=0 warnings=2 info=3
+CONVENTIONS currency=VND; amounts normalised to per month (day x365/12, week x52/12, quarter /3, year /12); rates nominal annual, monthly rate = rate/12/100
+ASSUMPTIONS no inflation, no taxes, no price changes; amounts are the owner's stated figures; variable income uses the stated history only; no illiquid asset is treated as cash
+INCOME monthly total=35,000,000.00 fixed=28,000,000.00 variable=7,000,000.00
+EXPENSES essential monthly=18,300,000.00
+EXPENSES discretionary monthly=4,100,000.00
+EXPENSES irregular monthly=1,250,000.00
+EXPENSES total (excl. debt service)=23,650,000.00
+DEBT SERVICE monthly=13,700,000.00
+NET CASHFLOW monthly = income - expenses - debt service = -2,350,000.00
+SAVINGS RATE = net cashflow / income = -6.71% (negative = deficit)
+DEBT SERVICE RATIO = debt service / monthly income as entered (take-home unless the owner says gross) = 39.14%
+DEBT-TO-ANNUAL-INCOME = total debt principal / (monthly income x 12) = 2.34x
+INCOME VOLATILITY I2 'Freelance design': n=6 mean=7,000,000.00 sample-stdev=3,405,877.27 CV=0.49 min=3,000,000.00 max=11,000,000.00
+CONSERVATIVE INCOME = fixed + lowest observed month of each variable source = 31,000,000.00
+NET CASHFLOW AT CONSERVATIVE INCOME = -6,350,000.00
+INCOME CONCENTRATION largest source I1 'Salary (employer A)' = 80.00% of income (2 sources)
+DEBT CONCENTRATION largest D3 'Home loan' = 91.46% of principal; floating-rate 91.46%; rate type unknown 0.00%; secured by collateral 91.46%
+TOTAL DEBT PRINCIPAL = 984,000,000.00 (sum of all debts[] principal)
+DEBT D1 'Credit card': principal=24,000,000.00 rate=30% year type=fixed monthly-interest=600,000.00 payment=2,000,000.00 (stated) remaining-term=UNKNOWN collateral=none stated
+DEBT D2 'Personal loan': principal=60,000,000.00 rate=18% year type=fixed monthly-interest=900,000.00 payment=3,200,000.00 (stated) remaining-term=24 collateral=none stated
+DEBT D3 'Home loan': principal=900,000,000.00 rate=9.5% year type=floating monthly-interest=7,125,000.00 payment=8,500,000.00 (stated) remaining-term=180 collateral=apartment
+ASSETS liquid=18,000,000.00 semi-liquid=40,000,000.00 illiquid=1,500,000,000.00
+NET WORTH = assets - debt principal = 574,000,000.00
+AVAILABLE CASH (liquid assets only; semi-liquid and illiquid are NOT counted) = 18,000,000.00
+MUST-PAY OUTFLOW monthly = essential expenses + debt service = 32,000,000.00
+EMERGENCY COVERAGE = available cash / must-pay outflow = 0.56 months
+SINKING FUND irregular expenses monthly equivalent = 1,250,000.00 (set aside monthly so the lump sums are funded when due)

@@ -1,0 +1,140 @@
+{
+ "currency": "VND",
+ "as_of": "2026-12-01",
+ "income": [
+  {
+   "id": "I1",
+   "name": "Husband salary",
+   "amount": 22000000,
+   "period": "month",
+   "type": "fixed"
+  },
+  {
+   "id": "I2",
+   "name": "Wife part-time shop",
+   "amount": 9000000,
+   "period": "month",
+   "type": "variable",
+   "history": [
+    6000000,
+    10000000,
+    12000000,
+    5000000,
+    9000000,
+    11000000
+   ]
+  }
+ ],
+ "expenses": [
+  {
+   "id": "X1",
+   "name": "Rent",
+   "amount": 7500000,
+   "period": "month",
+   "category": "essential"
+  },
+  {
+   "id": "X2",
+   "name": "Groceries",
+   "amount": 7000000,
+   "period": "month",
+   "category": "essential"
+  },
+  {
+   "id": "X3",
+   "name": "Utilities",
+   "amount": 2200000,
+   "period": "month",
+   "category": "essential"
+  },
+  {
+   "id": "X4",
+   "name": "School fees",
+   "amount": 18000000,
+   "period": "quarter",
+   "category": "essential"
+  },
+  {
+   "id": "X5",
+   "name": "Transport",
+   "amount": 2000000,
+   "period": "month",
+   "category": "essential"
+  },
+  {
+   "id": "X6",
+   "name": "Dining out",
+   "amount": 2500000,
+   "period": "month",
+   "category": "discretionary"
+  },
+  {
+   "id": "X7",
+   "name": "Streaming and apps",
+   "amount": 400000,
+   "period": "month",
+   "category": "discretionary"
+  },
+  {
+   "id": "X8",
+   "name": "Family visits and holidays",
+   "amount": 20000000,
+   "period": "year",
+   "category": "irregular"
+  },
+  {
+   "id": "X9",
+   "name": "Motorbike insurance and repairs",
+   "amount": 4800000,
+   "period": "year",
+   "category": "irregular"
+  }
+ ],
+ "debts": [
+  {
+   "id": "D1",
+   "name": "Consumer loan",
+   "principal": 45000000,
+   "annual_rate_pct": 22,
+   "rate_type": "fixed",
+   "monthly_payment": 2800000,
+   "term_months_remaining": 20,
+   "early_repayment_allowed": true,
+   "prepay_fee_pct": 2
+  },
+  {
+   "id": "D2",
+   "name": "Credit card",
+   "principal": 12000000,
+   "annual_rate_pct": 28,
+   "rate_type": "fixed",
+   "monthly_payment": 1200000,
+   "early_repayment_allowed": true
+  },
+  {
+   "id": "D3",
+   "name": "Motorbike loan",
+   "principal": 18000000,
+   "annual_rate_pct": 14,
+   "rate_type": "fixed",
+   "monthly_payment": 1500000,
+   "term_months_remaining": 14,
+   "collateral": "motorbike",
+   "early_repayment_allowed": null
+  }
+ ],
+ "assets": [
+  {
+   "id": "A1",
+   "name": "Cash and bank",
+   "value": 15000000,
+   "liquidity": "liquid"
+  },
+  {
+   "id": "A2",
+   "name": "Land plot (family)",
+   "value": 800000000,
+   "liquidity": "illiquid"
+  }
+ ]
+}
