@@ -1,6 +1,6 @@
 # Validation strategy and decision rules
 
-Cheapest, fastest, most falsifiable first. Each experiment names the evidence level it can reach.
+Order by lowest cost in money and weeks (the owner's figures), fastest to read, most falsifiable. Each experiment names the evidence level it can reach.
 | Method | Level it can reach | Can it disprove? | Honesty note |
 |---|---|---|---|
 | Problem interviews (past behaviour) | L1 | yes: nobody has the pain or tried to fix it | anonymise; avoid pitching |

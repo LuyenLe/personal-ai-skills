@@ -174,6 +174,8 @@ def cmd_unit(a):
         print(f"{'SALES' if one else 'PERIODS'} TO PAY BACK CAC (cac / contribution) {f(cac/c)}")
         if ltv is not None and cac > 0:
             print(f"LTV / CAC {f(ltv/cac)}  (arithmetic only; no benchmark is applied)")
+            if ltv < cac:
+                print("W_LTV_BELOW_CAC LTV is below CAC: each acquired customer returns less contribution than it cost to acquire, so BREAK-EVEN and NET PER PERIOD lines (before CAC) overstate; run scenarios for net after acquisition cost")
     if v["fixed_cost"] is not None and c is not None:
         print(f"BREAK-EVEN PAYING CUSTOMERS PER PERIOD (fixed_cost / contribution; before CAC and build cost) {f(v['fixed_cost']/c,1)}")
     elif v["fixed_cost"] is None:
@@ -188,6 +190,8 @@ def cmd_unit(a):
             print(f"PERIODS TO RECOVER BUILD COST (build_cost / net per period) {f(b/net,1)}")
         else:
             print("BUILD COST NOT RECOVERED: net per period is zero or negative at that customer count")
+    if one:
+        print("NOTE one_time billing: customers here are sales per period, while scenarios counts sales over the whole horizon; the two commands are not comparable")
     print("NOTE inputs are the owner's (or pilot data); the output is arithmetic on them, not a forecast")
     return 0
 
@@ -255,9 +259,12 @@ def cmd_scenarios(a):
         contr = n * c * mult
         print(f"NET REVENUE OVER HORIZON {f(net_rev)}")
         print(f"CONTRIBUTION OVER HORIZON {f(contr)}")
-        fx = None if fixed is None else fixed * P
+        fixed_s, build_s = v["fixed_cost"], v["build_cost"]
+        if one:
+            print("NOTE one_time billing: CUSTOMERS means total sales over the whole horizon; fixed cost is still per period")
+        fx = None if fixed_s is None else fixed_s * P
         print(f"FIXED COST OVER HORIZON {f(fx)}")
-        print(f"BUILD COST {f(build)}")
+        print(f"BUILD COST {f(build_s)}")
         ch = 0.0 if one else v["churn_rate"]
         cac = v["cac"]
         if cac is None:
@@ -271,15 +278,15 @@ def cmd_scenarios(a):
             acq = acq_n * cac
             print(f"CUSTOMERS ACQUIRED OVER HORIZON (initial + replacement of churn) {f(acq_n,1)}")
         print(f"ACQUISITION COST OVER HORIZON {f(acq)}")
-        if None in (fx, build, acq):
-            part = contr - (fx or 0) - (build or 0) - (acq or 0)
+        if None in (fx, build_s, acq):
+            part = contr - (fx or 0) - (build_s or 0) - (acq or 0)
             print(f"UNKNOWN net: at least one of fixed_cost, build_cost, acquisition is unknown. PARTIAL NET (known items only, overstated if costs are missing) {f(part)}")
         else:
-            net = contr - fx - build - acq
+            net = contr - fx - build_s - acq
             print(f"NET OVER HORIZON (contribution - fixed - build - acquisition) {f(net)}")
             print(f"COVERS ALL COSTS WITHIN HORIZON {'YES' if net >= 0 else 'NO'}")
-            if not one and fixed is not None and n * c < fixed:
-                print(f"BELOW BREAK-EVEN PER PERIOD: contribution per period {f(n*c)} is below fixed cost per period {f(fixed)}; no horizon length covers fixed cost at this customer count")
+            if not one and fixed_s is not None and n * c < fixed_s:
+                print(f"BELOW BREAK-EVEN PER PERIOD: contribution per period {f(n*c)} is below fixed cost per period {f(fixed_s)}; no horizon length covers fixed cost at this customer count")
     print("NOTE scenarios are the owner's what-ifs (or labelled ILLUSTRATION); none is a forecast and none carries a probability")
     return 0
 
@@ -398,6 +405,7 @@ def cmd_evidence(a):
         print(line)
     for i in range(5):
         print(f"TOTAL {LEVEL_NAME[i]}: {tot[i]}")
+    print("NOTE TOTAL lines add rows; the same people can appear in several rows (a waitlist member who also booked a call), so a total counts events, not distinct people")
     wtp = tot[3] + tot[4]
     if wtp == 0:
         print("NO WILLINGNESS-TO-PAY EVIDENCE: nobody has paid, deposited or signed a priced commitment (L3-L4 total 0). Likes, comments, stated intent, waitlists and sign-ups show interest, not willingness to pay")
@@ -475,8 +483,12 @@ def cmd_gate(a):
         print("SUCCESS CRITERION MET: the whole 95% interval is at or above the success threshold")
     elif L is not None and hi < L:
         print("KILL CRITERION MET: the whole 95% interval is below the kill threshold")
+    elif hi < T and L is None:
+        print("SUCCESS CRITERION NOT MET: the whole 95% interval is below the success threshold (no kill threshold was set, so no kill verdict)")
+    elif hi < T and lo >= L:
+        print("IN-BETWEEN ZONE: the whole 95% interval is below the success threshold and at or above the kill threshold; apply the rule the owner fixed in advance for this case")
     elif hi < T:
-        print("SUCCESS CRITERION NOT MET: the whole 95% interval is below the success threshold" + ("" if L is not None else " (no kill threshold was set, so no kill verdict)"))
+        print("SUCCESS CRITERION NOT MET and KILL NOT SHOWN: the whole 95% interval is below the success threshold but includes values below the kill threshold; more data is needed to kill")
     else:
         print("INCONCLUSIVE: the interval includes values on both sides of at least one threshold; a decision needs more data or a rule fixed in advance for this case")
     print("NOTE thresholds and sample size must be fixed BEFORE the test; looking repeatedly and stopping when the number looks good invalidates the interval. The unit measured (visit to sign-up, visit to payment) decides what kind of evidence this is (see evidence)")
@@ -492,8 +504,36 @@ def cmd_needed(a):
     if not (0 < P < 1 and 0 < T < 1):
         print("E_INPUT p and threshold must be strictly between 0 and 1")
         return 2
+    if getattr(a, "kill", False):
+        if P >= T:
+            print(f"E_INPUT with --kill, p ({P:g}) must be below the kill threshold ({T:g})")
+            return 2
+
+        def upper(n):
+            z = Z95
+            den = 1 + z * z / n
+            c = (P + z * z / (2 * n)) / den
+            h = z * math.sqrt(P * (1 - P) / n + z * z / (4 * n * n)) / den
+            return c + h
+        hi = 1
+        while upper(hi) >= T:
+            hi *= 2
+            if hi > 10**9:
+                print("E_INPUT no feasible n below 1e9")
+                return 2
+        lo = hi // 2 or 1
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if upper(mid) < T:
+                hi = mid
+            else:
+                lo = mid + 1
+        print("ASSUMPTION the observed rate equals p exactly; 95% Wilson upper bound; one look at a pre-set n")
+        print(f"VISITORS NEEDED {lo}  so that the upper bound falls below the kill threshold {pct(T)} if the observed rate is {pct(P)}")
+        print("NOTE a kill criterion can only be met if the sample is at least this size; if the true rate is above p, a kill becomes unlikely at this n")
+        return 0
     if P <= T:
-        print(f"E_INPUT p ({P:g}) must be above the threshold ({T:g}); an interval cannot clear a threshold that the observed rate does not exceed")
+        print(f"E_INPUT p ({P:g}) must be above the threshold ({T:g}); an interval cannot clear a threshold that the observed rate does not exceed. For a kill threshold use --kill with p below it")
         return 2
 
     def lower(n):
@@ -517,7 +557,7 @@ def cmd_needed(a):
             lo = mid + 1
     print("ASSUMPTION the observed rate equals p exactly; 95% Wilson lower bound; one look at a pre-set n")
     print(f"VISITORS NEEDED {lo}  so that the lower bound reaches {pct(T)} if the observed rate is {pct(P)}")
-    print("NOTE p is the owner's guess of the true rate; if the true rate is lower, more visitors are needed. Convert visitors to days only with the owner's traffic figure")
+    print("NOTE p is the owner's guess of the true rate; n is a minimum: even if the true rate equals p, the observed rate falls below p in many repeated tests and the bound then misses the threshold. If the true rate is lower, more visitors are needed. Convert visitors to days only with the owner's traffic figure")
     return 0
 
 
@@ -604,6 +644,7 @@ def main():
     p = sp.add_parser("needed")
     p.add_argument("--p", required=True)
     p.add_argument("--threshold", required=True)
+    p.add_argument("--kill", action="store_true", help="treat --threshold as a kill threshold: n so the Wilson upper bound falls below it, p must be below it")
     p.set_defaults(fn=cmd_needed)
     p = sp.add_parser("samplesize")
     p.add_argument("--p1", required=True)

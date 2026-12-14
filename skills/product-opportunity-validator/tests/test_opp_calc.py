@@ -181,6 +181,20 @@ class TestScenarios(unittest.TestCase):
         self.assertNotIn("NET OVER HORIZON", out)
         self.assertNotIn("COVERS ALL COSTS", out)
 
+    def test_scenario_overrides_fixed_and_build(self):
+        rc, out = run("scenarios", jfile(self.sc(scenarios=[{"name": "x", "customers": 60, "fixed_cost": 0, "build_cost": 0}])))
+        self.assertIn("FIXED COST OVER HORIZON 0.00", out)
+        self.assertIn("BUILD COST 0.00", out)
+
+    def test_one_time_notes(self):
+        rc, out = run("scenarios", jfile(self.sc(billing="one_time", scenarios=[{"name": "x", "customers": 10}])))
+        self.assertIn("one_time billing: CUSTOMERS means total sales", out)
+
+    def test_ltv_below_cac_warns(self):
+        rc, out = run("unit", jfile({"currency": "USD", "billing": "period", "price": 5, "refund_rate": 0,
+            "payment_fee_rate": 0, "variable_cost": 0, "churn_rate": 0.2, "cac": 30, "fixed_cost": 100, "build_cost": 0, "customers": 1000}))
+        self.assertIn("W_LTV_BELOW_CAC", out)
+
     def test_below_break_even_per_period_flagged(self):
         # contribution/customer 15.0..; 25 customers < break-even for fixed 600/period
         rc, out = run("scenarios", jfile(self.sc(scenarios=[{"name": "low", "customers": 25}])))
@@ -365,6 +379,31 @@ class TestStats(unittest.TestCase):
         rc, out = run("gate", "--n", 100, "--k", 4, "--success", 0.03)
         self.assertIn("INCONCLUSIVE", out)
         self.assertNotIn("SUCCESS CRITERION MET", out)
+
+    def test_gate_in_between_zone(self):
+        rc, out = run("gate", "--n", 20000, "--k", 400, "--success", 0.03, "--kill", 0.01)
+        self.assertIn("IN-BETWEEN ZONE", out)
+
+    def test_gate_kill_straddle_not_labelled_plain_not_met(self):
+        rc, out = run("gate", "--n", 1200, "--k", 10, "--success", 0.03, "--kill", 0.01)
+        self.assertIn("KILL NOT SHOWN", out)
+        self.assertNotIn("KILL CRITERION MET", out)
+
+    def test_needed_kill_mode(self):
+        rc, out = run("needed", "--p", "0.005", "--threshold", "0.01", "--kill")
+        self.assertEqual(rc, 0)
+        self.assertIn("upper bound falls below the kill threshold 1.00%", out)
+        n = int(out.split("VISITORS NEEDED ")[1].split()[0])
+        import math
+        def up(m):
+            z=1.959963984540054; p=0.005; den=1+z*z/m
+            return (p+z*z/(2*m))/den + z*math.sqrt(p*(1-p)/m+z*z/(4*m*m))/den
+        self.assertLess(up(n), 0.01)
+        self.assertGreaterEqual(up(n-1), 0.01)
+
+    def test_needed_kill_mode_rejects_p_above(self):
+        rc, out = run("needed", "--p", "0.02", "--threshold", "0.01", "--kill")
+        self.assertEqual(rc, 2)
 
     def test_gate_bad_inputs(self):
         for args in (("--success", 3), ("--success", 0.03, "--kill", 0.05), ("--success", "abc"), ("--success", "1/0")):
