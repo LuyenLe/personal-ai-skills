@@ -1,0 +1,41 @@
+cwd: /home/claude/repo/skills/product-opportunity-validator
+
+$ python3 scripts/opp_calc.py gate --n 1200 --k 31 --success 0.03 --kill 0.01
+OBSERVED 31/1200 = 2.58%  95% WILSON INTERVAL 1.83% to 3.64%
+PRE-SET SUCCESS THRESHOLD 3.00%  PRE-SET KILL THRESHOLD 1.00%
+INCONCLUSIVE: the interval includes values on both sides of at least one threshold; a decision needs more data or a rule fixed in advance for this case
+NOTE thresholds and sample size must be fixed BEFORE the test; looking repeatedly and stopping when the number looks good invalidates the interval. The unit measured (visit to sign-up, visit to payment) decides what kind of evidence this is (see evidence)
+
+$ python3 scripts/opp_calc.py needed --p 4/100 --threshold 0.03
+ASSUMPTION the observed rate equals p exactly; 95% Wilson lower bound; one look at a pre-set n
+VISITORS NEEDED 1118  so that the lower bound reaches 3.00% if the observed rate is 4.00%
+NOTE p is the owner's guess of the true rate; n is a minimum: even if the true rate equals p, the observed rate falls below p in many repeated tests and the bound then misses the threshold. If the true rate is lower, more visitors are needed. Convert visitors to days only with the owner's traffic figure
+
+$ python3 scripts/opp_calc.py needed --kill --p 5/1000 --threshold 0.01
+ASSUMPTION the observed rate equals p exactly; 95% Wilson upper bound; one look at a pre-set n
+VISITORS NEEDED 1522  so that the upper bound falls below the kill threshold 1.00% if the observed rate is 0.50%
+NOTE a kill criterion can only be met if the sample is at least this size; if the true rate is above p, a kill becomes unlikely at this n
+
+$ cat /tmp/claude-0/r3b08/evidence.json
+{"rows":[{"id":"E1","kind":"email_signup","n":31,"reached":1200,"label":"owner-supplied"}]}
+
+$ python3 scripts/opp_calc.py evidence /tmp/claude-0/r3b08/evidence.json
+E1: email_signup n=31 -> L2 behaviour that costs time or contact details (not money)  RATE 31/1200 = 2.58%  95% WILSON INTERVAL 1.83% to 3.64%
+TOTAL L0 opinion (costs the person nothing): 0
+TOTAL L1 stated intent (hypothetical, costs nothing): 0
+TOTAL L2 behaviour that costs time or contact details (not money): 31
+TOTAL L3 commitment of money or a priced written commitment: 0
+TOTAL L4 repeated payment: 0
+NOTE TOTAL lines add rows; the same people can appear in several rows (a waitlist member who also booked a call), so a total counts events, not distinct people
+NO WILLINGNESS-TO-PAY EVIDENCE: nobody has paid, deposited or signed a priced commitment (L3-L4 total 0). Likes, comments, stated intent, waitlists and sign-ups show interest, not willingness to pay
+NOTE the ladder is professional practice for ordering evidence strength, not a statistical test; counts from one channel can be non-independent
+
+$ python3 scripts/opp_calc.py needed --p 3/100 --threshold 0.02
+ASSUMPTION the observed rate equals p exactly; 95% Wilson lower bound; one look at a pre-set n
+VISITORS NEEDED 753  so that the lower bound reaches 2.00% if the observed rate is 3.00%
+NOTE p is the owner's guess of the true rate; n is a minimum: even if the true rate equals p, the observed rate falls below p in many repeated tests and the bound then misses the threshold. If the true rate is lower, more visitors are needed. Convert visitors to days only with the owner's traffic figure
+
+$ python3 scripts/opp_calc.py needed --kill --p 1/1000 --threshold 0.005
+ASSUMPTION the observed rate equals p exactly; 95% Wilson upper bound; one look at a pre-set n
+VISITORS NEEDED 1195  so that the upper bound falls below the kill threshold 0.50% if the observed rate is 0.10%
+NOTE a kill criterion can only be met if the sample is at least this size; if the true rate is above p, a kill becomes unlikely at this n

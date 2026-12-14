@@ -1,0 +1,143 @@
+cwd: /home/claude/personal-ai-skills/skills/product-opportunity-validator
+$ python3 scripts/opp_calc.py validate /tmp/claude-0/b01/b01_evidence.json
+E1: interview_interest n=9 -> L1 stated intent (hypothetical, costs nothing)
+E2: waitlist n=41 -> L2 behaviour that costs time or contact details (not money)  RATE 41/900 = 4.56%  95% WILSON INTERVAL 3.38% to 6.12%
+E3: booked_call n=6 -> L2 behaviour that costs time or contact details (not money)  RATE 6/41 = 14.63%  95% WILSON INTERVAL 6.88% to 28.44%
+E4: paid_preorder n=0 -> L3 commitment of money or a priced written commitment  RATE 0/41 = 0.00%  95% WILSON INTERVAL 0.00% to 8.57%
+TOTAL L0 opinion (costs the person nothing): 0
+TOTAL L1 stated intent (hypothetical, costs nothing): 9
+TOTAL L2 behaviour that costs time or contact details (not money): 47
+TOTAL L3 commitment of money or a priced written commitment: 0
+TOTAL L4 repeated payment: 0
+NOTE TOTAL lines add rows; the same people can appear in several rows (a waitlist member who also booked a call), so a total counts events, not distinct people
+NO WILLINGNESS-TO-PAY EVIDENCE: nobody has paid, deposited or signed a priced commitment (L3-L4 total 0). Likes, comments, stated intent, waitlists and sign-ups show interest, not willingness to pay
+NOTE the ladder is professional practice for ordering evidence strength, not a statistical test; counts from one channel can be non-independent
+VALIDATE (evidence): 0 error(s), 0 warning(s)  (the analysis above was printed by the evidence command)
+
+$ python3 scripts/opp_calc.py validate /tmp/claude-0/b01/b01_unit.json
+VALIDATE (unit): 0 error(s), 0 warning(s)
+
+$ python3 scripts/opp_calc.py validate /tmp/claude-0/b01/b01_scenarios.json
+CURRENCY USD  HORIZON 12 periods
+ASSUMPTION customers are constant from period 1 (no ramp); churn is replaced by new customers, each costing CAC; contribution = price x (1 - refund) x (1 - fee) - variable_cost; build_cost and fixed_cost are the owner's
+--- low
+CUSTOMERS 25  CONTRIBUTION PER CUSTOMER-PERIOD 15.01
+NET REVENUE OVER HORIZON 5,880.00
+CONTRIBUTION OVER HORIZON 4,503.60
+FIXED COST OVER HORIZON 7,200.00
+BUILD COST 9,000.00
+CUSTOMERS ACQUIRED OVER HORIZON (initial + replacement of churn) 49.0
+ACQUISITION COST OVER HORIZON 1,715.00
+NET OVER HORIZON (contribution - fixed - build - acquisition) -13,411.40
+COVERS ALL COSTS WITHIN HORIZON NO
+BELOW BREAK-EVEN PER PERIOD: contribution per period 375.30 is below fixed cost per period 600.00; no horizon length covers fixed cost at this customer count
+--- base
+CUSTOMERS 60  CONTRIBUTION PER CUSTOMER-PERIOD 15.01
+NET REVENUE OVER HORIZON 14,112.00
+CONTRIBUTION OVER HORIZON 10,808.64
+FIXED COST OVER HORIZON 7,200.00
+BUILD COST 9,000.00
+CUSTOMERS ACQUIRED OVER HORIZON (initial + replacement of churn) 117.6
+ACQUISITION COST OVER HORIZON 4,116.00
+NET OVER HORIZON (contribution - fixed - build - acquisition) -9,507.36
+COVERS ALL COSTS WITHIN HORIZON NO
+--- high
+CUSTOMERS 120  CONTRIBUTION PER CUSTOMER-PERIOD 15.01
+NET REVENUE OVER HORIZON 28,224.00
+CONTRIBUTION OVER HORIZON 21,617.28
+FIXED COST OVER HORIZON 7,200.00
+BUILD COST 9,000.00
+CUSTOMERS ACQUIRED OVER HORIZON (initial + replacement of churn) 235.2
+ACQUISITION COST OVER HORIZON 8,232.00
+NET OVER HORIZON (contribution - fixed - build - acquisition) -2,814.72
+COVERS ALL COSTS WITHIN HORIZON NO
+NOTE scenarios are the owner's what-ifs (or labelled ILLUSTRATION); none is a forecast and none carries a probability
+VALIDATE (scenarios): 0 error(s), 0 warning(s)  (the analysis above was printed by the scenarios command)
+
+$ python3 scripts/opp_calc.py evidence /tmp/claude-0/b01/b01_evidence.json
+E1: interview_interest n=9 -> L1 stated intent (hypothetical, costs nothing)
+E2: waitlist n=41 -> L2 behaviour that costs time or contact details (not money)  RATE 41/900 = 4.56%  95% WILSON INTERVAL 3.38% to 6.12%
+E3: booked_call n=6 -> L2 behaviour that costs time or contact details (not money)  RATE 6/41 = 14.63%  95% WILSON INTERVAL 6.88% to 28.44%
+E4: paid_preorder n=0 -> L3 commitment of money or a priced written commitment  RATE 0/41 = 0.00%  95% WILSON INTERVAL 0.00% to 8.57%
+TOTAL L0 opinion (costs the person nothing): 0
+TOTAL L1 stated intent (hypothetical, costs nothing): 9
+TOTAL L2 behaviour that costs time or contact details (not money): 47
+TOTAL L3 commitment of money or a priced written commitment: 0
+TOTAL L4 repeated payment: 0
+NOTE TOTAL lines add rows; the same people can appear in several rows (a waitlist member who also booked a call), so a total counts events, not distinct people
+NO WILLINGNESS-TO-PAY EVIDENCE: nobody has paid, deposited or signed a priced commitment (L3-L4 total 0). Likes, comments, stated intent, waitlists and sign-ups show interest, not willingness to pay
+NOTE the ladder is professional practice for ordering evidence strength, not a statistical test; counts from one channel can be non-independent
+
+$ python3 scripts/opp_calc.py unit /tmp/claude-0/b01/b01_unit.json
+CURRENCY USD  BILLING period
+ASSUMPTION contribution = price x (1 - refund_rate) x (1 - payment_fee_rate) - variable_cost; founder time and shared fixed cost are not in it
+NET REVENUE PER CUSTOMER-PERIOD (after refunds) 19.60
+CONTRIBUTION PER CUSTOMER-PERIOD 15.01
+CONTRIBUTION MARGIN (contribution / price) 75.06%
+ASSUMPTION constant churn each period; lifetime = 1 / churn_rate; undiscounted; an observed churn from few customers is noisy (use interval)
+IMPLIED LIFETIME (periods) 12.50
+LTV (contribution, undiscounted) 187.65
+CAC 35.00
+PERIODS TO PAY BACK CAC (cac / contribution) 2.33
+LTV / CAC 5.36  (arithmetic only; no benchmark is applied)
+BREAK-EVEN PAYING CUSTOMERS PER PERIOD (fixed_cost / contribution; before CAC and build cost) 40.0
+NET PER PERIOD AT 60 PAYING CUSTOMERS (before CAC) 300.72
+PERIODS TO RECOVER BUILD COST (build_cost / net per period) 29.9
+NOTE inputs are the owner's (or pilot data); the output is arithmetic on them, not a forecast
+
+$ python3 scripts/opp_calc.py scenarios /tmp/claude-0/b01/b01_scenarios.json
+CURRENCY USD  HORIZON 12 periods
+ASSUMPTION customers are constant from period 1 (no ramp); churn is replaced by new customers, each costing CAC; contribution = price x (1 - refund) x (1 - fee) - variable_cost; build_cost and fixed_cost are the owner's
+--- low
+CUSTOMERS 25  CONTRIBUTION PER CUSTOMER-PERIOD 15.01
+NET REVENUE OVER HORIZON 5,880.00
+CONTRIBUTION OVER HORIZON 4,503.60
+FIXED COST OVER HORIZON 7,200.00
+BUILD COST 9,000.00
+CUSTOMERS ACQUIRED OVER HORIZON (initial + replacement of churn) 49.0
+ACQUISITION COST OVER HORIZON 1,715.00
+NET OVER HORIZON (contribution - fixed - build - acquisition) -13,411.40
+COVERS ALL COSTS WITHIN HORIZON NO
+BELOW BREAK-EVEN PER PERIOD: contribution per period 375.30 is below fixed cost per period 600.00; no horizon length covers fixed cost at this customer count
+--- base
+CUSTOMERS 60  CONTRIBUTION PER CUSTOMER-PERIOD 15.01
+NET REVENUE OVER HORIZON 14,112.00
+CONTRIBUTION OVER HORIZON 10,808.64
+FIXED COST OVER HORIZON 7,200.00
+BUILD COST 9,000.00
+CUSTOMERS ACQUIRED OVER HORIZON (initial + replacement of churn) 117.6
+ACQUISITION COST OVER HORIZON 4,116.00
+NET OVER HORIZON (contribution - fixed - build - acquisition) -9,507.36
+COVERS ALL COSTS WITHIN HORIZON NO
+--- high
+CUSTOMERS 120  CONTRIBUTION PER CUSTOMER-PERIOD 15.01
+NET REVENUE OVER HORIZON 28,224.00
+CONTRIBUTION OVER HORIZON 21,617.28
+FIXED COST OVER HORIZON 7,200.00
+BUILD COST 9,000.00
+CUSTOMERS ACQUIRED OVER HORIZON (initial + replacement of churn) 235.2
+ACQUISITION COST OVER HORIZON 8,232.00
+NET OVER HORIZON (contribution - fixed - build - acquisition) -2,814.72
+COVERS ALL COSTS WITHIN HORIZON NO
+NOTE scenarios are the owner's what-ifs (or labelled ILLUSTRATION); none is a forecast and none carries a probability
+
+$ python3 scripts/opp_calc.py interval --n 41 --k 0
+RATE 0/41 = 0.00%
+95% WILSON INTERVAL 0.00% to 8.57%
+NOTE the interval describes sampling noise only; it does not cover a biased sample (friends, one channel, one week) or change over time
+
+$ python3 scripts/opp_calc.py interval --n 900 --k 41
+RATE 41/900 = 4.56%
+95% WILSON INTERVAL 3.38% to 6.12%
+NOTE the interval describes sampling noise only; it does not cover a biased sample (friends, one channel, one week) or change over time
+
+$ python3 scripts/opp_calc.py needed --p 8/100 --threshold 5/100
+ASSUMPTION the observed rate equals p exactly; 95% Wilson lower bound; one look at a pre-set n
+VISITORS NEEDED 203  so that the lower bound reaches 5.00% if the observed rate is 8.00%
+NOTE p is the owner's guess of the true rate; n is a minimum: even if the true rate equals p, the observed rate falls below p in many repeated tests and the bound then misses the threshold. If the true rate is lower, more visitors are needed. Convert visitors to days only with the owner's traffic figure
+
+$ python3 scripts/opp_calc.py needed --kill --p 1/200 --threshold 2/100
+ASSUMPTION the observed rate equals p exactly; 95% Wilson upper bound; one look at a pre-set n
+VISITORS NEEDED 335  so that the upper bound falls below the kill threshold 2.00% if the observed rate is 0.50%
+NOTE n is for the guessed rate p: if the observed rate is lower than p, fewer visitors can already show a kill; if it is higher, more are needed
+

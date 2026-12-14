@@ -1,0 +1,4 @@
+{"rows":[
+ {"id":"E1","kind":"like","n":2400},
+ {"id":"E2","kind":"comment","n":180},
+ {"id":"E3","kind":"waitlist","n":35,"reached":2400}]}

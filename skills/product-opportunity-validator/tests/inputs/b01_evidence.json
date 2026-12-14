@@ -1,0 +1,5 @@
+{"rows":[
+ {"id":"E1","kind":"interview_interest","n":9},
+ {"id":"E2","kind":"waitlist","n":41,"reached":900},
+ {"id":"E3","kind":"booked_call","n":6,"reached":41},
+ {"id":"E4","kind":"paid_preorder","n":0,"reached":41}]}
