@@ -253,6 +253,15 @@ class TestSizing(unittest.TestCase):
         self.assertIn("recalled or top-down total is not a count of buyers", out)
         self.assertNotIn("share of a larger market", out)
 
+    def test_validate_summary_for_sizing_and_gap_warning(self):
+        d = {"revenue_per_customer_per_year": 100, "levels": [
+            {"name": "TAM", "count": 1000, "evidence": "FACT", "basis": "x"},
+            {"name": "SAM", "count": None, "evidence": "UNKNOWN"},
+            {"name": "SOM", "count": 50, "evidence": "FACT", "basis": "x"}]}
+        rc, out = run("validate", jfile(d))
+        self.assertIn("W_GAP SOM", out)
+        self.assertIn("VALIDATE (sizing): 0 error(s), 1 warning(s)", out)
+
     def test_zero_cac_warns(self):
         rc, out = run("unit", jfile({"currency": "USD", "billing": "period", "price": 20, "refund_rate": 0,
             "payment_fee_rate": 0, "variable_cost": 4, "churn_rate": 0.1, "cac": 0, "fixed_cost": 0, "build_cost": 0, "customers": 10}))

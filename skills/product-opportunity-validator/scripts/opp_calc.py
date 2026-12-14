@@ -353,6 +353,8 @@ def cmd_sizing(a):
             print(f"W_TOPDOWN {name}: a share of a larger market is not a sales plan; a bottom-up basis (reachable people x conversion x price, with sources) is needed")
         if last is not None and last[1] and c is not None:
             print(f"  IMPLIED SHARE OF {last[0]} (arithmetic only) {pct(c/last[1])}")
+        elif last is not None and last[1] is None and c is not None:
+            print(f"W_GAP {name}: the level above ({last[0]}) is UNKNOWN; this count is not bounded by it and no share is printed")
         last = (name, c)
     if rev is None:
         print("UNKNOWN revenue_per_customer_per_year: revenue columns cannot be computed")
@@ -604,15 +606,29 @@ def cmd_abtest(a):
     return 0
 
 
+def _validated(kind, fn, a):
+    import io, contextlib
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = fn(a)
+    out = buf.getvalue()
+    print(out, end="")
+    lines = out.splitlines()
+    ne = sum(1 for x in lines if x.lstrip().startswith("E_") or ": E_" in x)
+    nw = sum(1 for x in lines if x.lstrip().startswith("W_"))
+    print(f"VALIDATE ({kind}): {ne} error(s), {nw} warning(s)  (the analysis above was printed by the {kind} command)")
+    return rc
+
+
 def cmd_validate(a):
     d = load(a.file)
     errs, warns = [], []
     if "levels" in d:
-        return cmd_sizing(a)
+        return _validated("sizing", cmd_sizing, a)
     if "rows" in d:
-        return cmd_evidence(a)
+        return _validated("evidence", cmd_evidence, a)
     if "scenarios" in d:
-        return cmd_scenarios(a)
+        return _validated("scenarios", cmd_scenarios, a)
     kind = "unit"
     errs, warns, _ = check_unit(d)
     for e in errs:

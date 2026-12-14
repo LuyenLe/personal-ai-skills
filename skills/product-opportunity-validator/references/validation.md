@@ -22,10 +22,10 @@ Read-out: `gate --n N --k K --success T --kill L`; `interval`; `abtest` for two 
 | Success criterion met at L3+ with a sample read at the pre-set time | GO to the next stage (a bigger, still staged test) |
 | Interest at L0-L2 only, no L3 attempted | NOT ENOUGH EVIDENCE: run the payment-grade test |
 | L3 attempt made, no pre-set thresholds known | NOT ENOUGH EVIDENCE: treat the result as a signal; ask whether a kill rule existed before the run (do not assert it did not); rerun with thresholds |
-| Result in the in-between zone | ITERATE once with one changed variable, or extend to the pre-set sample |
+| Result in the in-between zone | ITERATE once with one changed variable, or run a second sample whose size was fixed before the first run (never extend after looking) |
 | Pain real (workarounds, spend) but this solution or segment is not wanted | PIVOT: name what changes (user, job or solution) |
 | Kill criterion met, or the riskiest assumption falsified | STOP, or return to discovery; record what was learned |
-If two rows apply (e.g. an L2 result in the in-between zone, no L3 attempted), state both and give the recommendation of the row for the weaker evidence level; name which row you followed. GO never means "build everything"; it unlocks the next gated spend. The owner decides.
+Before citing a row, check its premise against the evidence ids (an L3 row in `evidence` means "no L3 attempted" does not apply) and quote the row's State text. If two rows apply (e.g. an L2 result in the in-between zone, no L3 attempted), state both and give the recommendation of the row for the weaker evidence level; name which row you followed. GO never means "build everything"; it unlocks the next gated spend. The owner decides.
 
 ## Stage-gate for personal-risk questions (quit job, savings)
 No verdict. Ask: the owner's maximum acceptable loss in money and months (their number), runway, dependants and obligations they choose to share, what evidence level would change their mind. Offer gates: each gate has a spend cap, a deadline, a threshold set in advance, and a stop rule. The skill does not say whether to quit or invest.
