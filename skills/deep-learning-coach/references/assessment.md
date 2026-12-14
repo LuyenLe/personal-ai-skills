@@ -9,6 +9,7 @@
 | Transfer | after mastery rule almost met | unfamiliar context, same principle | kind=transfer rows |
 
 ## Item rules
+Quiz items (Q) and practice exercises (X) are different tasks; do not repeat one as the other, and do not claim release timing ("not released before the lesson") unless the reply really withholds them.
 Prefer production (explain, write, solve) over recognition. One concept per item. Include apply items, not only recall. A correct answer with a hint is not counted by `mastery`. Do not reuse an item as proof of retention; use a new item of the same skill. Distractors in multiple choice must reflect real misconceptions.
 
 ## Log format for `mastery` (JSON)
