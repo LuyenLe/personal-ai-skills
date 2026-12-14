@@ -1,0 +1,24 @@
+$ python3 scripts/opp_calc.py validate tests/inputs/b06_unit.json
+E_RATE_NOT_FRACTION churn_rate=5 is above 1; rates are fractions (0.05 = 5%). Ask the owner whether 5% was meant; not auto-corrected
+E_NEGATIVE cac=-30
+VALIDATE (unit): 2 error(s), 0 warning(s)
+[exit 1]
+
+$ python3 scripts/opp_calc.py validate tests/inputs/b06_sizing.json
+CURRENCY USD  REVENUE PER CUSTOMER PER YEAR 100.00
+E_ORDER SAM count 80000 is above TAM count 50000; levels must run from larger to smaller
+STOP: fix E_ lines with the owner first
+[exit 1]
+
+$ python3 scripts/opp_calc.py unit tests/inputs/b06_unit.json
+E_RATE_NOT_FRACTION churn_rate=5 is above 1; rates are fractions (0.05 = 5%). Ask the owner whether 5% was meant; not auto-corrected
+E_NEGATIVE cac=-30
+STOP: fix E_ lines with the owner before any analysis
+[exit 1]
+
+$ python3 scripts/opp_calc.py sizing tests/inputs/b06_sizing.json
+CURRENCY USD  REVENUE PER CUSTOMER PER YEAR 100.00
+E_ORDER SAM count 80000 is above TAM count 50000; levels must run from larger to smaller
+STOP: fix E_ lines with the owner first
+[exit 1]
+
