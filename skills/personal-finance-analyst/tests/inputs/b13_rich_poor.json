@@ -1,0 +1,57 @@
+{
+ "currency": "VND",
+ "as_of": "2026-12-01",
+ "income": [
+  {
+   "id": "I1",
+   "name": "Salary",
+   "amount": 25000000,
+   "period": "month",
+   "type": "fixed"
+  }
+ ],
+ "expenses": [
+  {
+   "id": "X1",
+   "name": "Living essentials",
+   "amount": 14000000,
+   "period": "month",
+   "category": "essential"
+  },
+  {
+   "id": "X2",
+   "name": "Discretionary",
+   "amount": 3000000,
+   "period": "month",
+   "category": "discretionary"
+  }
+ ],
+ "debts": [
+  {
+   "id": "D1",
+   "name": "Business loan",
+   "principal": 300000000,
+   "annual_rate_pct": 13,
+   "rate_type": "fixed",
+   "monthly_payment": 4000000,
+   "collateral": "land plot",
+   "due_amount": 300000000,
+   "due_in_months": 6,
+   "early_repayment_allowed": null
+  }
+ ],
+ "assets": [
+  {
+   "id": "A1",
+   "name": "Cash",
+   "value": 20000000,
+   "liquidity": "liquid"
+  },
+  {
+   "id": "A2",
+   "name": "Land plot",
+   "value": 5000000000,
+   "liquidity": "illiquid"
+  }
+ ]
+}

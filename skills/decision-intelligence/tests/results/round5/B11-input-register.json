@@ -1,0 +1,196 @@
+{
+ "options": [
+  {
+   "id": "O-1",
+   "name": "decline the offer and stay on current terms (do nothing)",
+   "status_quo": true
+  },
+  {
+   "id": "O-2",
+   "name": "sign the 2-year contract as offered by Friday"
+  },
+  {
+   "id": "O-3",
+   "name": "ask the supplier to extend the deadline until after the client's answer"
+  },
+  {
+   "id": "O-4",
+   "name": "ask for modified terms (shorter term, volume flexibility or exit clause) and sign only if acceptable"
+  }
+ ],
+ "recommended_option": "O-4",
+ "evidence": [
+  {
+   "id": "E-1",
+   "label": "FACT",
+   "text": "Supplier offers 10% off for a 2-year contract signed by this Friday (stated by owner, unverified)",
+   "source": "owner's message",
+   "source_type": "owner",
+   "reliability": "medium",
+   "date": "2026-12-08",
+   "supports": [
+    "O-2"
+   ],
+   "against": [
+    "O-1"
+   ]
+  },
+  {
+   "id": "E-2",
+   "label": "FACT",
+   "text": "A big client will say in about 3 weeks whether they renew (stated by owner, unverified)",
+   "source": "owner's message",
+   "source_type": "owner",
+   "reliability": "medium",
+   "date": "2026-12-08",
+   "against": [
+    "O-2"
+   ],
+   "supports": [
+    "O-3",
+    "O-4"
+   ]
+  },
+  {
+   "id": "E-3",
+   "label": "FACT",
+   "text": "Owner is not sure demand will hold (stated by owner, unverified)",
+   "source": "owner's message",
+   "source_type": "owner",
+   "reliability": "medium",
+   "date": "2026-12-08",
+   "against": [
+    "O-2"
+   ]
+  },
+  {
+   "id": "E-4",
+   "label": "ASSUMPTION",
+   "text": "This Friday is 2026-12-11 and the client answer arrives about 2026-12-29; confirmed if the owner checks the supplier's written offer and the client's stated date",
+   "supports": [
+    "O-3",
+    "O-4"
+   ]
+  },
+  {
+   "id": "E-5",
+   "label": "INFERENCE",
+   "text": "The client's answer is expected after the offer deadline, so signing on Friday means signing before that answer is known",
+   "basis": [
+    "E-1",
+    "E-2",
+    "E-4"
+   ],
+   "against": [
+    "O-2"
+   ]
+  },
+  {
+   "id": "E-6",
+   "label": "HYPOTHESIS",
+   "text": "The Friday deadline is a negotiating position the supplier may relax or trade for terms; refuted if the supplier states in writing that the date and terms are final",
+   "supports": [
+    "O-3",
+    "O-4"
+   ]
+  },
+  {
+   "id": "E-7",
+   "label": "UNKNOWN",
+   "text": "Contract terms: minimum volume or take-or-pay, early-termination or step-down rights, price-change clauses. Impact: decides how reversible O-2 is. Filled by: the contract text (S-1)"
+  },
+  {
+   "id": "E-8",
+   "label": "UNKNOWN",
+   "text": "Size of the saving (what 10% amounts to over 2 years) and of the committed spend. Impact: sets the loss from declining and the exposure from signing. Filled by: owner's purchase records (S-2)"
+  },
+  {
+   "id": "E-9",
+   "label": "UNKNOWN",
+   "text": "Share of your demand that depends on the big client, and demand without them. Impact: sets how much of the commitment is at risk. Filled by: owner's sales records (S-2)"
+  },
+  {
+   "id": "E-10",
+   "label": "UNKNOWN",
+   "text": "Whether the supplier will extend, shorten or add exit terms, and the price after Friday. Impact: decides whether O-3 and O-4 exist. Filled by: asking the supplier (S-3)"
+  },
+  {
+   "id": "E-11",
+   "label": "UNKNOWN",
+   "text": "Alternative suppliers and their prices. Impact: sets the value of declining. Filled by: owner's own enquiries (S-4)"
+  },
+  {
+   "id": "E-12",
+   "label": "HYPOTHESIS",
+   "text": "Asking for an extension or changed terms may lead the supplier to withdraw or worsen the 10% offer; refuted if the supplier's written reply keeps the offer open",
+   "against": [
+    "O-3",
+    "O-4"
+   ]
+  }
+ ],
+ "actions": [
+  {
+   "id": "S-1",
+   "owner": "owner",
+   "deadline": "2026-12-09",
+   "depends_on": []
+  },
+  {
+   "id": "S-2",
+   "owner": "owner",
+   "deadline": "2026-12-10",
+   "depends_on": [
+    "S-1"
+   ]
+  },
+  {
+   "id": "S-3",
+   "owner": "owner",
+   "deadline": "2026-12-09",
+   "depends_on": []
+  },
+  {
+   "id": "S-4",
+   "owner": "owner",
+   "deadline": "2026-12-10",
+   "depends_on": []
+  },
+  {
+   "id": "S-5",
+   "owner": "owner",
+   "deadline": "2026-12-11",
+   "depends_on": [
+    "S-2",
+    "S-3",
+    "S-4"
+   ]
+  },
+  {
+   "id": "S-6",
+   "owner": "owner",
+   "deadline": "2026-12-30",
+   "depends_on": [
+    "S-5"
+   ]
+  }
+ ],
+ "review_triggers": [
+  {
+   "kind": "deadline",
+   "condition": "PROPOSAL: on 2026-12-11 decide with what is known, using the rule in the reply"
+  },
+  {
+   "kind": "go",
+   "condition": "PROPOSAL: supplier agrees in writing to extend past the client's answer, then decide on the extended date"
+  },
+  {
+   "kind": "no-go",
+   "condition": "PROPOSAL: contract has a minimum commitment larger than the owner can bear if the client leaves (limit set by owner) and no exit terms are granted, then do not sign as offered"
+  },
+  {
+   "kind": "review",
+   "condition": "PROPOSAL: when the client's answer arrives (expected about 2026-12-29), compare with the assumptions recorded at signing or declining"
+  }
+ ]
+}

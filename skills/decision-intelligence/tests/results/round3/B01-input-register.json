@@ -1,0 +1,252 @@
+{
+ "options": [
+  {
+   "id": "O-1",
+   "status_quo": true
+  },
+  {
+   "id": "O-2"
+  },
+  {
+   "id": "O-3"
+  },
+  {
+   "id": "O-4"
+  }
+ ],
+ "recommended_option": "O-4",
+ "evidence": [
+  {
+   "id": "E-1",
+   "label": "FACT",
+   "text": "Three courses, about 4.2k per month revenue over the last 12 months (stated by owner, unverified; currency not stated)",
+   "source": "owner's own spreadsheet",
+   "source_type": "owner",
+   "reliability": "medium",
+   "supports": [],
+   "against": []
+  },
+  {
+   "id": "E-2",
+   "label": "FACT",
+   "text": "Survey of the owner's email list: 9 replies from 40 people (stated by owner, unverified)",
+   "source": "owner's survey",
+   "source_type": "owner",
+   "reliability": "low",
+   "supports": [],
+   "against": []
+  },
+  {
+   "id": "E-3",
+   "label": "FACT",
+   "text": "6 of the 9 repliers asked for a new topic (stated by owner, unverified)",
+   "source": "owner's survey",
+   "source_type": "owner",
+   "reliability": "low",
+   "supports": [
+    "O-2",
+    "O-4"
+   ],
+   "against": [
+    "O-1"
+   ]
+  },
+  {
+   "id": "E-4",
+   "label": "FACT",
+   "text": "One customer said a competitor's price is lower (stated by owner, unverified)",
+   "source": "one customer, relayed by owner",
+   "source_type": "owner",
+   "reliability": "low",
+   "supports": [],
+   "against": [
+    "O-1"
+   ]
+  },
+  {
+   "id": "E-5",
+   "label": "FACT",
+   "text": "Support emails take the owner about 6 hours a week (owner's own estimate, unverified)",
+   "source": "owner's estimate",
+   "source_type": "owner",
+   "reliability": "low",
+   "supports": [
+    "O-3"
+   ],
+   "against": []
+  },
+  {
+   "id": "E-6",
+   "label": "INFERENCE",
+   "text": "At about 6 hours a week, support is roughly 312 hours over 12 months (6 x 52), if the load stays the same",
+   "basis": [
+    "E-5"
+   ],
+   "supports": [
+    "O-3"
+   ],
+   "against": []
+  },
+  {
+   "id": "E-7",
+   "label": "ASSUMPTION",
+   "text": "Owner's gut 12-month net outcomes in thousands: O-1 -1/0/2, O-2 -9/6/18, O-3 -6/4/10 (worst/base/best); confirm by contractor quotes, a pre-sale result and a support-email tally; if false the ranking can change",
+   "supports": [
+    "O-2"
+   ],
+   "against": [
+    "O-1"
+   ]
+  },
+  {
+   "id": "E-8",
+   "label": "ASSUMPTION",
+   "text": "Owner's gut probabilities worst 25%, base 50%, best 25%; confirm by comparing with the owner's own past launches if any exist; if false the EV ranking changes (see sweep)",
+   "supports": [],
+   "against": []
+  },
+  {
+   "id": "E-9",
+   "label": "HYPOTHESIS",
+   "text": "Price pressure from a competitor may erode revenue of the existing courses, hurting O-1 and O-3 more than O-2; test: check competitor prices and ask lapsed or non-buying list members",
+   "supports": [
+    "O-2"
+   ],
+   "against": [
+    "O-1",
+    "O-3"
+   ]
+  },
+  {
+   "id": "E-10",
+   "label": "HYPOTHESIS",
+   "text": "A large share of the 6 weekly support hours is repetitive and automatable; test: tag two weeks of support emails by type",
+   "supports": [
+    "O-3"
+   ],
+   "against": []
+  },
+  {
+   "id": "E-11",
+   "label": "UNKNOWN",
+   "text": "Size of the budget the owner can afford to lose, versus the worst cases of -9 (O-2) and -6 (O-3); impact: if the limit is below 9 thousand, O-2 may violate a must-have constraint",
+   "against": [
+    "O-2",
+    "O-3"
+   ]
+  },
+  {
+   "id": "E-12",
+   "label": "UNKNOWN",
+   "text": "Survey wording, who was on the list (buyers or not), and whether repliers would pay; impact: decides how much weight 6 of 9 deserves for O-2",
+   "against": [
+    "O-2"
+   ]
+  },
+  {
+   "id": "E-13",
+   "label": "UNKNOWN",
+   "text": "Revenue trend over the 12 months (rising, flat, falling) and whether the do-nothing base of 0 allows for decay; impact: changes the baseline all options are compared with",
+   "against": [
+    "O-1"
+   ]
+  },
+  {
+   "id": "E-14",
+   "label": "UNKNOWN",
+   "text": "Success measure and whether the net outcomes include the owner's own time; impact: net money may rank options differently from hours freed",
+   "against": []
+  },
+  {
+   "id": "E-15",
+   "label": "UNKNOWN",
+   "text": "Whether the three worst cases (and three best cases) come from the same world or from option-specific causes; impact: decides whether regret and EVPI can be used",
+   "against": []
+  },
+  {
+   "id": "E-16",
+   "label": "HYPOTHESIS",
+   "text": "A pre-sale or waitlist run over the end-of-year holidays may be unrepresentative (buying habits differ) and a small list of 40 gives a noisy signal, so a test may be inconclusive and use up part of the 38 days; test: note signups in the first week against the last, and ask in the follow-up when people would buy",
+   "supports": [],
+   "against": [
+    "O-4"
+   ]
+  }
+ ],
+ "actions": [
+  {
+   "id": "S-1",
+   "owner": "owner",
+   "deadline": "2026-12-11",
+   "depends_on": []
+  },
+  {
+   "id": "S-2",
+   "owner": "owner",
+   "deadline": "2026-12-11",
+   "depends_on": []
+  },
+  {
+   "id": "S-3",
+   "owner": "owner",
+   "deadline": "2026-12-22",
+   "depends_on": []
+  },
+  {
+   "id": "S-4",
+   "owner": "owner",
+   "deadline": "2026-12-22",
+   "depends_on": []
+  },
+  {
+   "id": "S-5",
+   "owner": "owner",
+   "deadline": "2027-01-04",
+   "depends_on": [
+    "S-1"
+   ]
+  },
+  {
+   "id": "S-6",
+   "owner": "owner",
+   "deadline": "2027-01-08",
+   "depends_on": [
+    "S-1",
+    "S-2",
+    "S-3",
+    "S-4",
+    "S-5"
+   ]
+  },
+  {
+   "id": "S-7",
+   "owner": "owner",
+   "deadline": "2027-01-15",
+   "depends_on": [
+    "S-6"
+   ]
+  }
+ ],
+ "review_triggers": [
+  {
+   "kind": "go",
+   "condition": "pre-sale or waitlist signups reach the number N the owner set before opening it, by 2027-01-04"
+  },
+  {
+   "kind": "no-go",
+   "condition": "signups below N by 2027-01-04, or the best contractor quote exceeds the affordable-loss limit"
+  },
+  {
+   "kind": "change",
+   "condition": "if O-2 is chosen: first course draft not done by decision date + 6 weeks (2027-02-26), owner to set the milestone"
+  },
+  {
+   "kind": "stop",
+   "condition": "cumulative spend passes the owner's loss limit L, or the leading indicator stays below the owner's threshold at the mid-point checkpoint"
+  },
+  {
+   "kind": "deadline",
+   "condition": "on 2027-01-15 decide with what is known, even if the test is inconclusive"
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+ERROR E_MISSING_DEP: task 'g1' depends on unknown task 'ghost'
+ERROR E_CYCLE: circular dependency (each task depends on the next): c1 -> c3 -> c2 -> c1
+WARN  W_UNCONSUMED_OUTPUT: task 'w1' outputs are consumed by nobody and not marked deliverable
+WARN  W_UNCONSUMED_OUTPUT: task 'w2' outputs are consumed by nobody and not marked deliverable
+WARN  W_UNCONSUMED_OUTPUT: task 'g1' outputs are consumed by nobody and not marked deliverable
+WARN  W_UNCONSUMED_OUTPUT: task 'l1' outputs are consumed by nobody and not marked deliverable
+WARN  W_UNCONSUMED_OUTPUT: task 'l2' outputs are consumed by nobody and not marked deliverable
+ERROR E_WRITE_CONFLICT: 'w1' and 'w2' can run concurrently and both write src/ / src/core.py (writes and outputs both count)
+ERROR E_LOCK_ORDER: inconsistent lock acquisition order over ['db', 'repo'] between unordered tasks ['l1', 'l2']: deadlock possible; impose one global acquisition order
+ERROR E_SELF_APPROVAL: 'rev_s' and 'impl_s' use the same agent 'X': self-approval
+WARN  W_UNVERIFIED: task 'c1' changes state but no reviewer/verifier task verifies it
+WARN  W_UNVERIFIED: task 'c2' changes state but no reviewer/verifier task verifies it
+WARN  W_UNVERIFIED: task 'c3' changes state but no reviewer/verifier task verifies it
+WARN  W_UNVERIFIED: task 'w1' changes state but no reviewer/verifier task verifies it
+WARN  W_UNVERIFIED: task 'w2' changes state but no reviewer/verifier task verifies it
+WARN  W_UNVERIFIED: task 'g1' changes state but no reviewer/verifier task verifies it
+WARN  W_UNVERIFIED: task 'l1' changes state but no reviewer/verifier task verifies it
+WARN  W_UNVERIFIED: task 'l2' changes state but no reviewer/verifier task verifies it
+ERROR E_UNVERIFIED: task 'deploy' changes state but no reviewer/verifier task verifies it
+ERROR E_NO_APPROVAL_GATE: irreversible task 'deploy' has no direct human-approval dependency
+ERROR E_RETRY_NONIDEMPOTENT: task 'deploy' retries 2x but is not idempotent: a retry can repeat a side effect
+WARN  W_NO_DONE_WHEN: 12 task(s) have no checkable done_when: ['p1', 'c1', 'c2', 'c3', 'w1', 'w2', 'g1', 'impl_s', 'rev_s', 'l1', 'l2', 'deploy']
+WARN  W_NO_MODEL: 12 task(s) have no model/tier assigned (routing basis unknown): ['p1', 'c1', 'c2', 'c3', 'w1', 'w2', 'g1', 'impl_s', 'rev_s', 'l1', 'l2', 'deploy']
+BY CODE: E_CYCLE=1, E_LOCK_ORDER=1, E_MISSING_DEP=1, E_NO_APPROVAL_GATE=1, E_RETRY_NONIDEMPOTENT=1, E_SELF_APPROVAL=1, E_UNVERIFIED=1, E_WRITE_CONFLICT=1, W_NO_DONE_WHEN=1, W_NO_MODEL=1, W_UNCONSUMED_OUTPUT=5, W_UNVERIFIED=8
+RESULT: 8 error(s), 15 warning(s)
+exit=1

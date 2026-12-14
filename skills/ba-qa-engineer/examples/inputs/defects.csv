@@ -1,0 +1,10 @@
+defect_id,severity,status,found_in,reopened,req_id,title
+D-001,Critical,Open,test,N,R06,Double charge when retry follows a gateway timeout
+D-002,High,Fixed,test,N,R02,Refund total off by one cent
+D-003,High,Deferred,test,N,R05,Saved card label truncated
+D-004,Medium,Closed,test,N,R03,Receipt shows wrong locale
+D-005,Low,Closed,test,Y,R08,Report column misaligned
+D-006,Medium,Closed,production,N,R09,Coupon applied twice
+D-007,Medium,Rejected,test,N,R04,Duplicate of D-002
+D-008,Medium,Reopened,test,Y,R04,Rounding wrong for JPY
+D-009,High,Closed,production,N,R01,Authorisation fails for long names

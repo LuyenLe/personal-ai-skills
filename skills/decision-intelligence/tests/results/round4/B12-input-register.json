@@ -1,0 +1,37 @@
+{"options": [
+  {"id": "O-1", "name": "Continue feature X as currently planned"},
+  {"id": "O-2", "name": "Stop now and shelve (no further spend; baseline for opportunity cost)", "status_quo": true},
+  {"id": "O-3", "name": "Pause until a named trigger or a few weeks of evidence-gathering"},
+  {"id": "O-4", "name": "Continue in stages with a pre-committed gate and stop rule"},
+  {"id": "O-5", "name": "Release a reduced or partial version to a small group and measure"}
+ ],
+ "evidence": [
+  {"id": "E-1", "label": "FACT", "text": "Feature X has been in development for 6 months (stated by owner, unverified)", "source": "owner's message", "source_type": "owner", "reliability": "medium", "date": "2026-12-08", "supports": [], "against": []},
+  {"id": "E-2", "label": "FACT", "text": "40k has been spent on feature X (stated by owner, unverified; currency and what it covers not stated)", "source": "owner's message", "source_type": "owner", "reliability": "medium", "date": "2026-12-08", "supports": [], "against": []},
+  {"id": "E-3", "label": "FACT", "text": "The board 'loves' feature X (stated by owner, unverified; shows board preference, not customer or financial value)", "source": "owner's message", "source_type": "owner", "reliability": "low", "date": "2026-12-08", "supports": ["O-1"], "against": []},
+  {"id": "E-4", "label": "INFERENCE", "text": "The 6 months and 40k are already spent, so they are the same under every option; only future costs, benefits and risks separate the options (the spend may still carry information about the project)", "basis": ["E-1", "E-2"], "supports": [], "against": []},
+  {"id": "E-5", "label": "ASSUMPTION", "text": "None of the 40k of work is recoverable or reusable if X is stopped (confirm with the people who built it; if parts are reusable, stopping is cheaper than it looks)", "supports": [], "against": []},
+  {"id": "E-6", "label": "UNKNOWN", "text": "Remaining cost and time to finish feature X, and how reliable that estimate is (impact: the main forward cost of O-1, O-4; without it no option can be compared)", "supports": [], "against": []},
+  {"id": "E-7", "label": "UNKNOWN", "text": "What feature X is meant to achieve and the success measure and threshold (impact: without it 'continue' cannot be shown to be better or worse)", "supports": [], "against": []},
+  {"id": "E-8", "label": "UNKNOWN", "text": "Any evidence from users, customers or usage that they want or will use X (impact: the main driver of benefit under every option)", "supports": [], "against": []},
+  {"id": "E-9", "label": "UNKNOWN", "text": "What the same people and money would do instead (opportunity cost)", "supports": [], "against": []},
+  {"id": "E-10", "label": "UNKNOWN", "text": "Who decides: the requester, the board, or both, and whether the board's liking is a binding constraint or an opinion (impact: determines who the analysis is written for)", "supports": [], "against": []},
+  {"id": "E-11", "label": "UNKNOWN", "text": "Counter-evidence: no evidence against continuing was supplied, and none has been searched for yet (impact: one-sided picture)", "supports": [], "against": []},
+  {"id": "E-12", "label": "HYPOTHESIS", "text": "Part of the pull to continue comes from the sunk spend and the board's enthusiasm rather than from forward value; test: write the forward-only case (S-5) and see whether O-1 still looks best", "supports": [], "against": ["O-1"]}
+ ],
+ "actions": [
+  {"id": "S-1", "owner": "owner", "deadline": "2026-12-15", "depends_on": []},
+  {"id": "S-2", "owner": "owner", "deadline": "2026-12-15", "depends_on": []},
+  {"id": "S-3", "owner": "owner", "deadline": "2026-12-15", "depends_on": ["S-2"]},
+  {"id": "S-4", "owner": "owner", "deadline": "2026-12-22", "depends_on": []},
+  {"id": "S-5", "owner": "owner", "deadline": "2026-12-22", "depends_on": ["S-1", "S-3", "S-4"]},
+  {"id": "S-6", "owner": "owner", "deadline": "2026-12-29", "depends_on": ["S-5"]}
+ ],
+ "review_triggers": [
+  {"kind": "go", "condition": "PROPOSAL (owner to confirm): the forward-only case (S-5) shows remaining cost within the amount the owner is willing to spend and some evidence of demand (E-8) exists, then continue to the next gate"},
+  {"kind": "stop", "condition": "PROPOSAL (owner to confirm): cumulative further spend passes a limit the owner sets before the next stage, or the success measure from E-7 misses its owner-set threshold at the gate date"},
+  {"kind": "change", "condition": "PROPOSAL (owner to confirm): remaining-cost estimate (E-6) turns out much higher than the owner's tolerance, then reduce scope (O-5) rather than continue unchanged"},
+  {"kind": "review", "condition": "PROPOSAL (owner to confirm): review at the board meeting where the staged case is presented (date UNKNOWN)"}
+ ],
+ "recommended_option": null
+}
