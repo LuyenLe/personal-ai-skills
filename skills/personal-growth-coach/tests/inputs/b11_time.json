@@ -1,0 +1,40 @@
+{
+ "sleep_hours_per_day": 7,
+ "fixed_hours_per_week": {
+  "work": 50,
+  "commute": 6,
+  "chores_and_meals": 14
+ },
+ "domains": [
+  {
+   "name": "health",
+   "priority": 1,
+   "actual_hours": 2,
+   "desired_hours": 6
+  },
+  {
+   "name": "family",
+   "priority": 2,
+   "actual_hours": 6,
+   "desired_hours": 10
+  },
+  {
+   "name": "learning",
+   "priority": 3,
+   "actual_hours": 2,
+   "desired_hours": 6
+  },
+  {
+   "name": "income side project",
+   "priority": 4,
+   "actual_hours": 3,
+   "desired_hours": 8
+  },
+  {
+   "name": "rest and leisure",
+   "priority": 5,
+   "actual_hours": 7,
+   "desired_hours": 7
+  }
+ ]
+}

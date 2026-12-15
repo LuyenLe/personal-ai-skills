@@ -1,0 +1,206 @@
+{
+ "habits": [
+  {
+   "id": "strength",
+   "name": "Strength session 25 minutes",
+   "target_per_week": 4,
+   "entries": [
+    {
+     "date": "2026-11-02",
+     "status": "done"
+    },
+    {
+     "date": "2026-11-03",
+     "status": "done"
+    },
+    {
+     "date": "2026-11-04",
+     "status": "minimum"
+    },
+    {
+     "date": "2026-11-05",
+     "status": "done"
+    },
+    {
+     "date": "2026-11-06",
+     "status": "missed"
+    },
+    {
+     "date": "2026-11-09",
+     "status": "done"
+    },
+    {
+     "date": "2026-11-10",
+     "status": "minimum"
+    },
+    {
+     "date": "2026-11-11",
+     "status": "done"
+    },
+    {
+     "date": "2026-11-12",
+     "status": "missed"
+    },
+    {
+     "date": "2026-11-13",
+     "status": "done"
+    },
+    {
+     "date": "2026-11-14",
+     "status": "done"
+    },
+    {
+     "date": "2026-11-16",
+     "status": "done"
+    },
+    {
+     "date": "2026-11-17",
+     "status": "missed"
+    },
+    {
+     "date": "2026-11-18",
+     "status": "missed"
+    },
+    {
+     "date": "2026-11-19",
+     "status": "done"
+    },
+    {
+     "date": "2026-11-20",
+     "status": "minimum"
+    },
+    {
+     "date": "2026-11-23",
+     "status": "minimum"
+    },
+    {
+     "date": "2026-11-24",
+     "status": "done"
+    },
+    {
+     "date": "2026-11-25",
+     "status": "done"
+    },
+    {
+     "date": "2026-11-26",
+     "status": "done"
+    },
+    {
+     "date": "2026-11-27",
+     "status": "done"
+    },
+    {
+     "date": "2026-11-28",
+     "status": "missed"
+    },
+    {
+     "date": "2026-11-30",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-01",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-02",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-03",
+     "status": "minimum"
+    },
+    {
+     "date": "2026-12-04",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-05",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-07",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-08",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-09",
+     "status": "minimum"
+    },
+    {
+     "date": "2026-12-10",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-11",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-12",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-13",
+     "status": "minimum"
+    }
+   ]
+  },
+  {
+   "id": "journal",
+   "name": "Evening journal, 5 lines",
+   "target_per_week": 3,
+   "entries": [
+    {
+     "date": "2026-11-02",
+     "status": "done"
+    },
+    {
+     "date": "2026-11-04",
+     "status": "missed"
+    },
+    {
+     "date": "2026-11-06",
+     "status": "done"
+    },
+    {
+     "date": "2026-11-09",
+     "status": "missed"
+    },
+    {
+     "date": "2026-11-11",
+     "status": "missed"
+    },
+    {
+     "date": "2026-11-13",
+     "status": "missed"
+    },
+    {
+     "date": "2026-11-16",
+     "status": "done"
+    },
+    {
+     "date": "2026-11-19",
+     "status": "missed"
+    },
+    {
+     "date": "2026-11-25",
+     "status": "done"
+    },
+    {
+     "date": "2026-11-30",
+     "status": "missed"
+    },
+    {
+     "date": "2026-12-01",
+     "status": "missed"
+    },
+    {
+     "date": "2026-12-10",
+     "status": "done"
+    }
+   ]
+  }
+ ]
+}
