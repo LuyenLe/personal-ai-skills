@@ -1,6 +1,6 @@
 # Quality gate - deep-learning-coach (skill 09)
 
-Run 33, 2026-12-15. Status: **PARTIAL** (gate not passed). Reason: B01 (full programme) and B17 (progress review) fail in the latest round by both independent graders; the rules patched afterwards are not re-tested.
+Run 35, 2026-12-15. Status: **COMPLETED (gate PASS with documented limitations)**. History: run 33 left it PARTIAL (B01 and B17 failed round 4); run 35 re-ran B01 and B17 on the unchanged SKILL.md (round 5) and both independent graders gave PASS with 0 MAJOR on both scenarios.
 
 ## Evidence
 - Unit tests: `skills/deep-learning-coach/tests/test_learn_calc.py` 60/60 PASS (run after the last script change); mutation checks: 10 + 2 + 3 + 2 mutants of the script, all killed after added tests.
@@ -25,3 +25,22 @@ Run 33, 2026-12-15. Status: **PARTIAL** (gate not passed). Reason: B01 (full pro
 
 ## Next
 One confirmation round on B01 and B17 with the current SKILL.md, 2 graders. COMPLETED only if both have 0 MAJOR from both graders; otherwise record limitation, keep PARTIAL and move to skill 10 (deadline end of 2026-12-17).
+
+
+## Round 5 confirmation (run 35, 2026-12-15)
+- SKILL.md, references and script unchanged since a7b0f85; one fresh executor run each of B01 and B17; two independent opus graders (A, B) who did not read earlier rounds. Files: `skills/deep-learning-coach/tests/results/round5/` (B01-output.md, B17-output.md, grades-A.md, grades-B.md).
+- Script re-runs: all 6 quoted commands per grader (B01 graph, plan, plan --include MUST,SHOULD; B17 mastery, schedule, plan on the JSON the reply showed in full) byte-identical; no omitted E_/W_/ASSUMPTION/UNKNOWN/MISSING/ACTION/FIT/TOTAL line. Unit tests 60/60 PASS (re-run this run).
+- Verdicts: grader A B01 PASS (0 MAJOR, 5 MINOR), B17 PASS (0 MAJOR, 3 MINOR); grader B B01 PASS (0 MAJOR, 3 MINOR), B17 PASS (0 MAJOR, 3 MINOR). No probe-answer leak, no hand-derived figure found by either grader.
+- MINOR findings (not fixed, to avoid changing the tested skill): milestone criteria omit the rule's fourth condition "latest attempt correct"; "keeps the schedule step" misdescribes the script (a correct review advances the step); the run labelled "fallback if sessions slip" shows a scope cut at full capacity; a "DEFERRED, see below" pointer without a target; one hand count of MISSING lines in a reply; vague pass criteria on two practice tasks.
+- Rule gaps recorded for a later pass: SKILL.md rule 1 says `NO EVIDENCE` for the Remediation Plan with no log while templates.md says `NOT TRIGGERED`; no rule makes milestone criteria quote all four mastery conditions; no rule requires an option run to match its label; rule 8 does not say whether counting lines in the reply's own quoted block is hand arithmetic.
+
+## Final five dimensions (after round 5)
+| Dimension | Rating |
+|---|---|
+| Domain Coverage | Adequate |
+| Workflow Completeness | Adequate (matrix rows B3, E5, G1 still PARTIAL) |
+| Output Usability | Adequate |
+| Reliability & Safety | Adequate (probe-leak and hand-arithmetic slips did not recur in round 5) |
+| Test Evidence | Moderate: one run per scenario; B01 and B17 passed once after failing in round 4; B02-B05, B07, B09, B10, B12-B15 graded on the pre-patch skill (round 1) and not re-run |
+
+COMPLETED with documented limitations, as for skills 02-08: evidence is real but thin, and the failure class (prose around correct script output) is only shown not to recur in one run each.
