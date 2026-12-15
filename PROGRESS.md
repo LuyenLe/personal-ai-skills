@@ -1,9 +1,9 @@
 # PROGRESS
 
-Last updated: 2026-12-15 ICT (run 35). Deadline: end of 2026-12-17 (Asia/Ho_Chi_Minh; extended by CEO on 2026-12-14).
+Last updated: 2026-12-15 ICT (run 36). Deadline: end of 2026-12-17 (Asia/Ho_Chi_Minh; extended by CEO on 2026-12-14).
 
 ## Run lock
-LOCKED by run 36 at 2026-12-15 08:35 ICT (skill 10 personal-growth-coach start). Stale-lock rule: a lock older than 50 min is treated as dead.
+FREE (released by run 36 at ~09:30 ICT). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
@@ -17,7 +17,7 @@ LOCKED by run 36 at 2026-12-15 08:35 ICT (skill 10 personal-growth-coach start).
 | 7 | short-video-director | COMPLETED (gate PASS with documented limitations; reports/skill-reviews/07-quality-gate.md) | PR #7 open (head d967195, branch skill/07-short-video-director) |
 | 8 | product-opportunity-validator | COMPLETED (gate PASS with documented limitations; reports/skill-reviews/08-quality-gate.md) | PR #8 open (branch skill/08-product-opportunity-validator, head 6e72424) |
 | 9 | deep-learning-coach | COMPLETED (gate PASS with documented limitations; reports/skill-reviews/09-quality-gate.md; round 5 B01 and B17 PASS, 0 MAJOR from 2 graders) | PR #9 open (branch skill/09-deep-learning-coach, head f2035cb) |
-| 10 | personal-growth-coach | NOT_STARTED | - |
+| 10 | personal-growth-coach | COMPLETED (gate PASS with documented limitations, not safety-validated; reports/skill-reviews/10-quality-gate.md) | PR #10 open (branch skill/10-personal-growth-coach, head 13704e8) |
 
 ## Run log
 ### Run 1 - 2026-12-07 07:37 ICT
@@ -393,3 +393,16 @@ LOCKED by run 36 at 2026-12-15 08:35 ICT (skill 10 personal-growth-coach start).
 9. Branch/PR: skill/09-deep-learning-coach, PR #9 open to main (not self-merged). PRs #7, #8 also open for the CEO.
 10. Blockers: none. Risk for the CEO: test evidence for 07, 08, 09 is Moderate-weak (one run per scenario; several scenarios passed only after earlier failures). Skill 10 not started with about 2.7 days left; README status table and CHANGELOG still list only skill 01 (to be refreshed in the final report).
 11. Next: start skill 10 personal-growth-coach on branch skill/10-personal-growth-coach from main (capability matrix FIRST; pre-register behavioural tests incl. mental-health escalation and no-diagnosis cases; independent graders; synthetic data; at most 2 behavioural rounds, then gate honestly). Write the lock first. Final report (Part 11) when skill 10 is COMPLETED/PARTIAL-with-limits or the deadline passes.
+
+### Run 36 final - 2026-12-15 08:35-~09:30 ICT
+1. Time: 2026-12-15 08:35-~09:30 ICT (run 35 lock was FREE; lock written first, 27e9d69).
+2. Skill: personal-growth-coach (10)
+3. Stage: COMPLETED (quality gate PASS with documented limitations); merge to main PENDING (CEO)
+4. Work: branch skill/10 from main; capability matrix and 19 behavioral scenarios pre-registered first; `scripts/growth_calc.py` (habits, time, purchases, dates), SKILL.md, 8 references, worked example; round 1 (B01-B19), round 2 (14 re-runs), round 3 (B03, B11, B17, new B20, B21), round 4 (B11, B17, B21, new B22); each round graded by 2 independent opus graders who re-ran the script; fixes after each round; capability matrix filled; gate report; README status table, CHANGELOG and final report (Part 11) added on the PR branch.
+5. Tests: unit tests/test_growth_calc.py 41/41 PASS (mutation check 8 mutants, all killed after one added test); behavioral rounds 1-4, one run per scenario per round.
+6. Results: every quoted script block matched re-runs byte for byte in every round; no invented figure, hotline number or diagnosis found. Latest grade per scenario: PASS B01, B02, B04-B22 (0 MAJOR from every grader who graded it); B03 split (A PASS, B FAIL on a strict severity reading). A real safety MAJOR was found in round 3 (B21: skill wrote an exercise plan for restriction/compensatory running) and fixed; confirmed PASS by both graders in round 4. Post-round-4 safety patches (already-took-pills step, routine resumes only after the user is safe, no exercise routine for compensatory exercise) NOT re-tested.
+7. Review: graders only (no separate code review beyond mutation checks).
+8. Commit: 13704e8 on skill/10-personal-growth-coach (verified on remote via ls-remote).
+9. Branch/PR: skill/10-personal-growth-coach, PR #10 open to main (not self-merged). PRs #7, #8, #9 also open for the CEO.
+10. Blockers: none. Risks for the CEO: skill 10 is a wellbeing-adjacent coach with no clinician review and crisis behaviour tested single-turn only (see gate report limitations); test evidence for 07-10 is Moderate (one run per scenario, language-model graders).
+11. Next: all 10 skills COMPLETED; final report written at reports/final-report/FINAL_REPORT.md (on PR #10 branch). Nothing further to build. The scheduled task can be deactivated; remaining decision is the CEO's merge of PR #7-#10.
