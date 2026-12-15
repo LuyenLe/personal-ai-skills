@@ -1,0 +1,17 @@
+{
+ "characters": [
+  {
+   "id": "MAI",
+   "descriptor": "woman in her thirties, shoulder-length black hair tied back, round face, mustard apron over white shirt",
+   "clothing": "mustard apron over white shirt",
+   "default_props": []
+  }
+ ],
+ "environments": [
+  {
+   "name": "home kitchen",
+   "descriptor": "small bright home kitchen, white tiled wall, wooden counter, window on the left"
+  }
+ ],
+ "negative": "extra fingers, changing clothes, text artifacts, warped hands, duplicate people, frozen pose"
+}

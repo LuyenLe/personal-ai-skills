@@ -1,0 +1,44 @@
+{
+ "clips": [
+  {
+   "shot_id": "S01",
+   "file": "S01.mp4",
+   "duration_s": 3,
+   "width": 1080,
+   "height": 1920,
+   "has_audio": true
+  },
+  {
+   "shot_id": "S02",
+   "file": "S02.mp4",
+   "duration_s": 5,
+   "width": 1080,
+   "height": 1920,
+   "has_audio": true
+  },
+  {
+   "shot_id": "S04",
+   "file": "S04.mp4",
+   "duration_s": 4,
+   "width": 1080,
+   "height": 1920,
+   "has_audio": true
+  },
+  {
+   "shot_id": "S05",
+   "file": "S05.mp4",
+   "duration_s": 3,
+   "width": 1920,
+   "height": 1080,
+   "has_audio": true
+  },
+  {
+   "shot_id": "S02",
+   "file": "S02.mp4",
+   "duration_s": 5,
+   "width": 1080,
+   "height": 1920,
+   "has_audio": true
+  }
+ ]
+}

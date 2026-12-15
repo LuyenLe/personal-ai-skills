@@ -1,0 +1,208 @@
+{
+ "meta": {
+  "title": "Rice cooker 3-step lunch (synthetic)",
+  "target_duration_s": 20,
+  "aspect": "9:16",
+  "resolution": "1080x1920",
+  "max_duration_s": null,
+  "max_wps": 3.5,
+  "cta_shot": "S05"
+ },
+ "shots": [
+  {
+   "id": "S01",
+   "scene": "1",
+   "duration_s": 3,
+   "location": "home kitchen",
+   "time_of_day": "morning",
+   "lighting": "soft window light from left",
+   "characters": [
+    {
+     "id": "MAI",
+     "position": "centre, behind counter",
+     "side": "center",
+     "facing": "camera",
+     "clothing": "mustard apron over white shirt",
+     "action": "lifts the rice cooker lid and waves steam away with her right hand",
+     "holding": [
+      "rice cooker lid"
+     ]
+    }
+   ],
+   "camera_angle": "eye level medium shot",
+   "camera_movement": "slow push-in",
+   "composition": "subject centred, cooker lower third",
+   "props": [
+    "rice cooker",
+    "rice cooker lid"
+   ],
+   "background": "tiled wall, hanging ladle",
+   "audio": {
+    "dialogue": "",
+    "voiceover": "Lunch in three steps.",
+    "sfx": "lid click, steam",
+    "music": "light acoustic"
+   },
+   "text_overlay": "Lunch in 3 steps",
+   "transition": "cut"
+  },
+  {
+   "id": "S02",
+   "scene": "1",
+   "duration_s": 5,
+   "location": "home kitchen",
+   "time_of_day": "morning",
+   "lighting": "soft window light from left",
+   "characters": [
+    {
+     "id": "MAI",
+     "position": "left of counter",
+     "side": "left",
+     "facing": "right",
+     "clothing": "mustard apron over white shirt",
+     "action": "pours a measuring cup of rinsed rice into the cooker pot and levels it with a finger",
+     "holding": [
+      "measuring cup"
+     ]
+    }
+   ],
+   "camera_angle": "high angle over the shoulder",
+   "camera_movement": "static",
+   "composition": "pot centred, hands in frame",
+   "props": [
+    "rice cooker",
+    "measuring cup"
+   ],
+   "background": "tiled wall",
+   "audio": {
+    "dialogue": "",
+    "voiceover": "Rinse the rice, add one cup.",
+    "sfx": "rice pouring",
+    "music": "light acoustic"
+   },
+   "text_overlay": "1 cup rice",
+   "transition": "cut",
+   "changes": [
+    "position",
+    "props"
+   ]
+  },
+  {
+   "id": "S03",
+   "scene": "1",
+   "duration_s": 5,
+   "location": "home kitchen",
+   "time_of_day": "morning",
+   "lighting": "soft window light from left",
+   "characters": [
+    {
+     "id": "MAI",
+     "position": "left of counter",
+     "side": "left",
+     "facing": "right",
+     "clothing": "mustard apron over white shirt",
+     "action": "presses the cook button with her index finger and the indicator light turns on",
+     "holding": []
+    }
+   ],
+   "camera_angle": "close-up on control panel",
+   "camera_movement": "static",
+   "composition": "button right third",
+   "props": [
+    "rice cooker"
+   ],
+   "background": "blurred counter",
+   "audio": {
+    "dialogue": "",
+    "voiceover": "Press cook.",
+    "sfx": "beep",
+    "music": "light acoustic"
+   },
+   "text_overlay": "",
+   "transition": "cut",
+   "changes": [
+    "props"
+   ]
+  },
+  {
+   "id": "S04",
+   "scene": "1",
+   "duration_s": 4,
+   "location": "home kitchen",
+   "time_of_day": "morning",
+   "lighting": "soft window light from left",
+   "characters": [
+    {
+     "id": "MAI",
+     "position": "centre",
+     "side": "center",
+     "facing": "camera",
+     "clothing": "mustard apron over white shirt",
+     "action": "opens the lid, stirs the rice with a paddle and spoons a portion into a bowl",
+     "holding": [
+      "rice paddle",
+      "bowl"
+     ]
+    }
+   ],
+   "camera_angle": "eye level medium shot",
+   "camera_movement": "slow pull-out",
+   "composition": "subject centred",
+   "props": [
+    "rice cooker",
+    "rice paddle",
+    "bowl"
+   ],
+   "background": "tiled wall",
+   "audio": {
+    "dialogue": "",
+    "voiceover": "Fluff and serve.",
+    "sfx": "steam",
+    "music": "light acoustic"
+   },
+   "text_overlay": "",
+   "transition": "cut",
+   "changes": [
+    "position",
+    "props"
+   ]
+  },
+  {
+   "id": "S05",
+   "scene": "1",
+   "duration_s": 3,
+   "location": "home kitchen",
+   "time_of_day": "morning",
+   "lighting": "soft window light from left",
+   "characters": [
+    {
+     "id": "MAI",
+     "position": "centre",
+     "side": "center",
+     "facing": "camera",
+     "clothing": "mustard apron over white shirt",
+     "action": "sets the bowl on the table and points to the product link text with her right hand",
+     "holding": []
+    }
+   ],
+   "camera_angle": "eye level medium shot",
+   "camera_movement": "static",
+   "composition": "subject left, text right",
+   "props": [
+    "bowl"
+   ],
+   "background": "tiled wall",
+   "audio": {
+    "dialogue": "",
+    "voiceover": "Link in bio. Sponsored link.",
+    "sfx": "",
+    "music": "light acoustic"
+   },
+   "text_overlay": "Link in bio - affiliate link",
+   "transition": "cut",
+   "changes": [
+    "props"
+   ]
+  }
+ ]
+}
