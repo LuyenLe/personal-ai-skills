@@ -1,0 +1,11 @@
+{"skills":[
+{"id":"select-where","taught":"2026-12-01","attempts":[
+{"date":"2026-12-01","item":"q1","kind":"recall","correct":true,"hint":false},
+{"date":"2026-12-03","item":"q2","kind":"apply","correct":true,"hint":false},
+{"date":"2026-12-09","item":"q3","kind":"apply","correct":true,"hint":false},
+{"date":"2026-12-10","item":"q4","kind":"transfer","correct":true,"hint":false}]},
+{"id":"group-by","taught":"2026-12-08","attempts":[
+{"date":"2026-12-08","item":"q1","kind":"recall","correct":true,"hint":false},
+{"date":"2026-12-10","item":"q2","kind":"apply","correct":false,"hint":false,"tag":"where-vs-having"},
+{"date":"2026-12-15","item":"q3","kind":"apply","correct":false,"hint":false,"tag":"where-vs-having"}]},
+{"id":"joins","taught":"2026-12-14","attempts":[]}]}

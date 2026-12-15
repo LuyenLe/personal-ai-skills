@@ -1,0 +1,9 @@
+{"goal":"Statistics for A/B testing (synthetic)","nodes":[
+{"id":"S1","title":"Mean, variance, distributions","tier":"MUST","hours":3,"level":"understand","prereqs":[]},
+{"id":"S2","title":"Sampling and randomisation","tier":"MUST","hours":2,"level":"understand","prereqs":["S1"]},
+{"id":"S3","title":"Confidence intervals","tier":"MUST","hours":4,"level":"apply","prereqs":["S1","S2"]},
+{"id":"S4","title":"Hypothesis tests and p-values","tier":"MUST","hours":4,"level":"apply","prereqs":["S3","S6"]},
+{"id":"S5","title":"Sample size and power","tier":"SHOULD","hours":4,"level":"apply","prereqs":["S4"]},
+{"id":"S6","title":"Central limit theorem intuition","tier":"COULD","hours":2,"level":"understand","prereqs":["S1"]},
+{"id":"S7","title":"Multiple comparisons","tier":"SHOULD","hours":2,"level":"know","prereqs":["S4"]},
+{"id":"S8","title":"Bayesian A/B testing","tier":"COULD","hours":5,"level":"know","prereqs":["S4"]}]}
