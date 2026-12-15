@@ -3,7 +3,7 @@
 Last updated: 2026-12-15 ICT (run 33). Deadline: end of 2026-12-17 (Asia/Ho_Chi_Minh; extended by CEO on 2026-12-14).
 
 ## Run lock
-LOCKED by run 34 (skill 09 confirmation), started 2026-12-15 05:35 ICT. Stale-lock rule: a lock older than 50 min is treated as dead.
+LOCKED by run 35 (skill 09 confirmation, retry after run 34 left no checkpoint), started 2026-12-15 07:32 ICT. Stale-lock rule: a lock older than 50 min is treated as dead. Run 34 lock (05:35 ICT) was stale (~115 min) and produced no commit on main or skill/09.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
