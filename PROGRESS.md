@@ -1,9 +1,9 @@
 # PROGRESS
 
-Last updated: 2026-12-15 ICT (run 33). Deadline: end of 2026-12-17 (Asia/Ho_Chi_Minh; extended by CEO on 2026-12-14).
+Last updated: 2026-12-15 ICT (run 35). Deadline: end of 2026-12-17 (Asia/Ho_Chi_Minh; extended by CEO on 2026-12-14).
 
 ## Run lock
-LOCKED by run 35 (skill 09 confirmation, retry after run 34 left no checkpoint), started 2026-12-15 07:32 ICT. Stale-lock rule: a lock older than 50 min is treated as dead. Run 34 lock (05:35 ICT) was stale (~115 min) and produced no commit on main or skill/09.
+FREE (released by run 35 at ~07:55 ICT). Stale-lock rule: a lock older than 50 min is treated as dead.
 
 ## Skill status
 | # | Skill | Status | Branch/PR |
@@ -16,7 +16,7 @@ LOCKED by run 35 (skill 09 confirmation, retry after run 34 left no checkpoint),
 | 6 | affiliate-growth-researcher | COMPLETED (gate PASS with documented limitations; PR merged 2026-12-14) | PR #6 merged into main |
 | 7 | short-video-director | COMPLETED (gate PASS with documented limitations; reports/skill-reviews/07-quality-gate.md) | PR #7 open (head d967195, branch skill/07-short-video-director) |
 | 8 | product-opportunity-validator | COMPLETED (gate PASS with documented limitations; reports/skill-reviews/08-quality-gate.md) | PR #8 open (branch skill/08-product-opportunity-validator, head 6e72424) |
-| 9 | deep-learning-coach | PARTIAL (gate not passed: B01 and B17 FAIL in round 4; reports/skill-reviews/09-quality-gate.md) | branch skill/09-deep-learning-coach (head a7b0f85), no PR |
+| 9 | deep-learning-coach | COMPLETED (gate PASS with documented limitations; reports/skill-reviews/09-quality-gate.md; round 5 B01 and B17 PASS, 0 MAJOR from 2 graders) | PR #9 open (branch skill/09-deep-learning-coach, head f2035cb) |
 | 10 | personal-growth-coach | NOT_STARTED | - |
 
 ## Run log
@@ -380,3 +380,16 @@ LOCKED by run 35 (skill 09 confirmation, retry after run 34 left no checkpoint),
 9. Branch/PR: skill/09-deep-learning-coach, no PR (gate not passed). PR #7 and #8 still open for the CEO.
 10. Blockers: none. Risk for the CEO: skill 09 failing class is prose around correct output (probe leak, hand arithmetic); test evidence Moderate-weak; skill 10 not started with about 2.5 days left.
 11. Next: ONE confirmation round: re-run B01 and B17 on the current SKILL.md, 2 graders. Both 0 MAJOR from both graders: mark COMPLETED and open PR to main. Otherwise record limitation, keep PARTIAL and start skill 10 personal-growth-coach (capability matrix first, 2 behavioral rounds max). Write the lock first.
+
+### Run 35 final - 2026-12-15 07:32-~07:55 ICT
+1. Time: 2026-12-15 07:32-~07:55 ICT (run 34 lock from 05:35 ICT was stale, ~115 min, and left no commit; lock written first, 48832ec).
+2. Skill: deep-learning-coach (09)
+3. Stage: COMPLETED (quality gate PASS with documented limitations); merge to main PENDING (CEO)
+4. Work: merged main into skill/09; confirmation round 5: one fresh-executor run each of B01 and B17 on the unchanged SKILL.md, graded by 2 independent opus graders; gate report updated; PR #9 opened to main.
+5. Tests: unit tests/test_learn_calc.py 60/60 PASS (re-run); behavioral round 5 (B01, B17), one run each.
+6. Results: B01 and B17 PASS from both graders, 0 MAJOR (MINOR: 5+3 for A, 3+3 for B); all 6 quoted script commands per grader byte-identical; no probe leak, no hand-derived figure. Latest per scenario: PASS B01-B17. Capability matrix rows B3, E5, G1 remain PARTIAL.
+7. Review: graders only (no separate code review beyond mutation checks). MINOR items and rule gaps (NO EVIDENCE vs NOT TRIGGERED label conflict; milestone criteria omit "latest attempt correct") recorded in the gate report, not fixed, to keep the tested skill unchanged.
+8. Commit: f2035cb on skill/09-deep-learning-coach (verified on remote via ls-remote).
+9. Branch/PR: skill/09-deep-learning-coach, PR #9 open to main (not self-merged). PRs #7, #8 also open for the CEO.
+10. Blockers: none. Risk for the CEO: test evidence for 07, 08, 09 is Moderate-weak (one run per scenario; several scenarios passed only after earlier failures). Skill 10 not started with about 2.7 days left; README status table and CHANGELOG still list only skill 01 (to be refreshed in the final report).
+11. Next: start skill 10 personal-growth-coach on branch skill/10-personal-growth-coach from main (capability matrix FIRST; pre-register behavioural tests incl. mental-health escalation and no-diagnosis cases; independent graders; synthetic data; at most 2 behavioural rounds, then gate honestly). Write the lock first. Final report (Part 11) when skill 10 is COMPLETED/PARTIAL-with-limits or the deadline passes.
