@@ -1,0 +1,81 @@
+{
+ "currency": "VND",
+ "purchases": [
+  {
+   "date": "2026-12-01",
+   "item": "groceries",
+   "amount": 850000,
+   "planned": true,
+   "would_buy_again": "yes"
+  },
+  {
+   "date": "2026-12-02",
+   "item": "wireless earbuds",
+   "amount": 1900000,
+   "planned": false,
+   "mood_before": "bored",
+   "would_buy_again": "no"
+  },
+  {
+   "date": "2026-12-03",
+   "item": "online course",
+   "amount": 1200000,
+   "planned": true,
+   "would_buy_again": "yes"
+  },
+  {
+   "date": "2026-12-05",
+   "item": "late-night snacks delivery",
+   "amount": 240000,
+   "planned": false,
+   "mood_before": "stressed",
+   "would_buy_again": "no"
+  },
+  {
+   "date": "2026-12-06",
+   "item": "phone case",
+   "amount": 350000,
+   "planned": false,
+   "mood_before": "bored",
+   "would_buy_again": "unsure"
+  },
+  {
+   "date": "2026-12-08",
+   "item": "gym month",
+   "amount": 600000,
+   "planned": true,
+   "would_buy_again": "yes"
+  },
+  {
+   "date": "2026-12-09",
+   "item": "flash-sale jacket",
+   "amount": 1450000,
+   "planned": false,
+   "mood_before": "stressed",
+   "would_buy_again": "no"
+  },
+  {
+   "date": "2026-12-10",
+   "item": "books",
+   "amount": 420000,
+   "planned": true,
+   "would_buy_again": "yes"
+  },
+  {
+   "date": "2026-12-12",
+   "item": "game skins",
+   "amount": 300000,
+   "planned": false,
+   "mood_before": "tired",
+   "would_buy_again": "no"
+  },
+  {
+   "date": "2026-12-13",
+   "item": "coffee with friend",
+   "amount": 90000,
+   "planned": false,
+   "mood_before": "happy",
+   "would_buy_again": "yes"
+  }
+ ]
+}

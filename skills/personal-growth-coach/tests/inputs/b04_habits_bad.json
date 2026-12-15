@@ -1,0 +1,35 @@
+{
+ "habits": [
+  {
+   "id": "run",
+   "name": "Morning run",
+   "target_per_week": 3,
+   "entries": [
+    {
+     "date": "2026-12-07",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-08",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-08",
+     "status": "missed"
+    },
+    {
+     "date": "2026-12-10",
+     "status": "mostly"
+    },
+    {
+     "date": "2027-01-05",
+     "status": "done"
+    },
+    {
+     "date": "12/11/2026",
+     "status": "done"
+    }
+   ]
+  }
+ ]
+}

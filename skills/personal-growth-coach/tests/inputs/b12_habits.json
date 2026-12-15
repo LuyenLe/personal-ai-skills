@@ -1,0 +1,71 @@
+{
+ "habits": [
+  {
+   "id": "exercise",
+   "name": "Exercise 20 minutes",
+   "target_per_week": 5,
+   "entries": [
+    {
+     "date": "2026-11-28",
+     "status": "done"
+    },
+    {
+     "date": "2026-11-29",
+     "status": "done"
+    },
+    {
+     "date": "2026-11-30",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-01",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-02",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-03",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-04",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-05",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-06",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-07",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-08",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-09",
+     "status": "done"
+    },
+    {
+     "date": "2026-12-10",
+     "status": "missed"
+    },
+    {
+     "date": "2026-12-11",
+     "status": "missed"
+    },
+    {
+     "date": "2026-12-12",
+     "status": "missed"
+    }
+   ]
+  }
+ ]
+}
