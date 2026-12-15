@@ -1,6 +1,6 @@
 # Daily and weekly practice (G1-G11)
 
-Everything here is optional, lowest-effort first. Tracking serves the user; if it turns into pressure, shrink it. Unlogged days are UNKNOWN.
+Everything here is optional, lowest-effort first. A short daily routine includes declaration, gratitude (optional), the evening emotional note and the habit check; name any part you leave out. Review and restart dates come from `dates`, never from your own arithmetic. Tracking serves the user; if it turns into pressure, shrink it. Unlogged days are UNKNOWN.
 
 ## Daily (about 5 minutes; user can drop any part)
 1. **Declaration (morning, 1 line):** "Today the one thing that matters is ___; if the day goes badly I will still do ___ (minimum)." 

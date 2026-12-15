@@ -1,6 +1,6 @@
 # Intentional life design (F1-F7)
 
-The user chooses; you ask and organise. Ask one block per turn, not all at once. Mark UNKNOWN until answered.
+The user chooses; you ask and organise. Ask one block of questions per turn, not all at once; but a first-turn reply with data must still carry the `time` block, a routine draft marked as a hypothesis and a review date from `dates` (so the user has something to run). Mark UNKNOWN until answered.
 
 ## Sequence
 1. **Vision in their words:** "A good ordinary week three years from now: where are you, who is there, what do you do on Tuesday?" Record sentences, do not rewrite them.

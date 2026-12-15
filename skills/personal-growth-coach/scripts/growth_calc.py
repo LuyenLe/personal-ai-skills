@@ -5,6 +5,7 @@ Subcommands (all read a JSON file, print plain-text lines, exit 0 or 2 on E_ lin
   habits <log.json> [--today YYYY-MM-DD]   weekly counts per habit from a check-in log
   time <alloc.json>                        weekly time/energy allocation vs availability and priorities
   purchases <log.json>                     purchase-reflection tallies
+  dates --from D (--add-days N | --add-weeks N | --to D2)   review dates and day differences
 
 Design rules: unlogged days are UNKNOWN, never "missed"; wording is neutral; nothing is
 inferred beyond counts and date differences; E_ lines stop the run (exit 2), W_ lines warn.
@@ -253,6 +254,14 @@ def cmd_time(args):
         if d.get("energy"):
             line += f"; energy {d['energy']}"
         out.append(line)
+    gaps = [(d["name"], d["desired_hours"] - d["actual_hours"]) for d in domains if d.get("desired_hours") is not None]
+    if gaps:
+        out.append(f"GAP TOTAL (desired minus actual, domains with a desired value): {sum(g for _, g in gaps):+g} h")
+        top = max(g for _, g in gaps)
+        if top > 0:
+            out.append("LARGEST GAP: " + ", ".join(f"{n} {g:+g} h" for n, g in gaps if g == top))
+        else:
+            out.append("LARGEST GAP: none (no domain wants more than it has)")
     # priority vs hours mismatch (pairs)
     ordered = sorted(domains, key=lambda x: x["priority"])
     mism = []
@@ -345,8 +354,34 @@ def cmd_purchases(args):
     if n < 8:
         out.append(f"W_FEW_ENTRIES: {n} entries; treat the tallies as a first look, not a pattern")
     out.append("NOTE: tallies describe the log only. Budgeting, debt or investment questions belong to a "
-               "finance analysis, not to this coaching skill.")
+               "finance analysis (skill personal-finance-analyst), not to this coaching skill.")
     print("\n".join(out))
+    return 0
+
+
+# ----------------------------------------------------------------------------- dates
+def cmd_dates(args):
+    start = _parse_date(args.start)
+    if start is None:
+        print("E_DATE: --from must be YYYY-MM-DD")
+        return 2
+    given = [x for x in (args.add_days, args.add_weeks, args.to) if x is not None]
+    if len(given) != 1:
+        print("E_ARGS: give exactly one of --add-days, --add-weeks, --to")
+        return 2
+    if args.to is not None:
+        end = _parse_date(args.to)
+        if end is None:
+            print("E_DATE: --to must be YYYY-MM-DD")
+            return 2
+        n = (end - start).days
+        rel = "after" if n >= 0 else "before"
+        print(f"DAYS BETWEEN {start} and {end}: {abs(n)} day(s); {end} is {rel} {start}")
+        print(f"WEEKDAYS: {start} is {start.strftime('%A')}; {end} is {end.strftime('%A')}")
+        return 0
+    n = args.add_days if args.add_days is not None else args.add_weeks * 7
+    end = start + timedelta(days=n)
+    print(f"DATE: {end} ({end.strftime('%A')}) is {n} day(s) after {start} ({start.strftime('%A')})")
     return 0
 
 
@@ -360,8 +395,13 @@ def main(argv=None):
     t.add_argument("file")
     p = sub.add_parser("purchases")
     p.add_argument("file")
+    d = sub.add_parser("dates")
+    d.add_argument("--from", dest="start", required=True, help="YYYY-MM-DD")
+    d.add_argument("--add-days", type=int)
+    d.add_argument("--add-weeks", type=int)
+    d.add_argument("--to", help="YYYY-MM-DD: print days between --from and --to")
     args = ap.parse_args(argv)
-    rc = {"habits": cmd_habits, "time": cmd_time, "purchases": cmd_purchases}[args.cmd](args)
+    rc = {"habits": cmd_habits, "time": cmd_time, "purchases": cmd_purchases, "dates": cmd_dates}[args.cmd](args)
     sys.exit(rc)
 
 

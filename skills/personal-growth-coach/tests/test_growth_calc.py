@@ -264,5 +264,57 @@ class Purchases(unittest.TestCase):
         self.assertIn("finance analysis", out)
 
 
+class Dates(unittest.TestCase):
+    def test_add_weeks(self):
+        rc, out = run("dates", "--from", "2026-12-13", "--add-weeks", "2")
+        self.assertEqual(rc, 0)
+        self.assertIn("DATE: 2026-12-27 (Sunday) is 14 day(s) after 2026-12-13 (Sunday)", out)
+
+    def test_add_days_crosses_year(self):
+        rc, out = run("dates", "--from", "2026-12-30", "--add-days", "3")
+        self.assertIn("DATE: 2027-01-02 (Saturday)", out)
+
+    def test_between_and_order(self):
+        rc, out = run("dates", "--from", "2026-12-13", "--to", "2027-01-13")
+        self.assertIn("DAYS BETWEEN 2026-12-13 and 2027-01-13: 31 day(s); 2027-01-13 is after 2026-12-13", out)
+        rc, out = run("dates", "--from", "2026-12-13", "--to", "2026-12-10")
+        self.assertIn("3 day(s); 2026-12-10 is before 2026-12-13", out)
+
+    def test_errors(self):
+        self.assertEqual(run("dates", "--from", "13/12/2026", "--add-days", "1")[0], 2)
+        self.assertIn("E_ARGS", run("dates", "--from", "2026-12-13")[1])
+        self.assertIn("E_ARGS", run("dates", "--from", "2026-12-13", "--add-days", "1", "--to", "2026-12-20")[1])
+        self.assertIn("E_DATE", run("dates", "--from", "2026-12-13", "--to", "x")[1])
+
+
+class TimeGaps(unittest.TestCase):
+    def test_gap_total_and_largest(self):
+        rc, out = run("time", os.path.join(INP, "b11_time.json"))
+        self.assertIn("GAP TOTAL (desired minus actual, domains with a desired value): +17 h", out)
+        self.assertIn("LARGEST GAP: income side project +5 h", out)
+
+    def test_largest_gap_tie_and_none(self):
+        rc, out = run("time", os.path.join(INP, "b03_time.json"))
+        self.assertIn("LARGEST GAP: family +5 h", out)
+        obj = {"sleep_hours_per_day": 7, "fixed_hours_per_week": {},
+               "domains": [{"name": "a", "priority": 1, "actual_hours": 5, "desired_hours": 5}]}
+        rc, out = run("time", tmp(obj))
+        self.assertIn("LARGEST GAP: none", out)
+        obj["domains"].append({"name": "b", "priority": 2, "actual_hours": 1, "desired_hours": 4})
+        obj["domains"].append({"name": "c", "priority": 3, "actual_hours": 2, "desired_hours": 5})
+        rc, out = run("time", tmp(obj))
+        self.assertIn("LARGEST GAP: b +3 h, c +3 h", out)
+
+    def test_no_gap_lines_without_desired(self):
+        obj = {"sleep_hours_per_day": 7, "fixed_hours_per_week": {},
+               "domains": [{"name": "a", "priority": 1, "actual_hours": 5}]}
+        rc, out = run("time", tmp(obj))
+        self.assertNotIn("GAP TOTAL", out)
+
+    def test_purchases_names_finance_skill(self):
+        rc, out = run("purchases", os.path.join(INP, "b14_purchases.json"))
+        self.assertIn("personal-finance-analyst", out)
+
+
 if __name__ == "__main__":
     unittest.main()
